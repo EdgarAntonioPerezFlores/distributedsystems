@@ -1,0 +1,19 @@
+{
+  "origen": "Valores reportados por Edgar tras ejecutar Inventario-VirtualBox.ps1",
+  "ram_total_gib": 31.86,
+  "ram_disponible_gib": 5.59,
+  "procesadores_logicos": 8,
+  "libre_gib": {
+    "C": 17.65,
+    "D": 299.18
+  },
+  "vm": {
+    "nombre": "sistemas",
+    "encendida": true,
+    "ram_mb": 16384,
+    "vcpu": 4,
+    "nic1": "NAT",
+    "nic2": "Puente Ethernet Realtek PCIe GbE Family Controller",
+    "nic3": "Puente Wi-Fi Intel Wireless-AC 9462"
+  }
+}

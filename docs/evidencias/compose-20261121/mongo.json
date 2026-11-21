@@ -1,0 +1,1 @@
+[{"miembro":"mongo1:27017","estado":"PRIMARY","salud":1},{"miembro":"mongo2:27017","estado":"SECONDARY","salud":1},{"miembro":"mongo3:27017","estado":"SECONDARY","salud":1}]

@@ -1,0 +1,6 @@
+Directorio privado: /home/ed/distributedsystems/backups/validacion-monitor-mongo-jyHxReWc
+2026-11-21T17:19:24-05:00
+Nagios OK
+mongo.archive.gz: OK
+Tres reseñas restauradas y comparadas con el primario.
+Restauración MongoDB OK

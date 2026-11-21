@@ -1,0 +1,13 @@
+services:
+  application-keepalived-backup:
+    tmpfs:
+      - /run:size=4m,mode=0755,nosuid,nodev,noexec
+  application-keepalived-master:
+    tmpfs:
+      - /run:size=4m,mode=0755,nosuid,nodev,noexec
+  presentation-keepalived-backup:
+    tmpfs:
+      - /run:size=4m,mode=0755,nosuid,nodev,noexec
+  presentation-keepalived-master:
+    tmpfs:
+      - /run:size=4m,mode=0755,nosuid,nodev,noexec

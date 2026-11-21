@@ -1,0 +1,119 @@
+# Capacidad y decisión de despliegue de K3s
+
+**Universidad del Caribe · Sistemas Distribuidos · 21 de noviembre de 2026**
+
+Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista el 30 de noviembre. Base de la migración revisada: `fec51623`. El alcance de esta etapa es planificación y diagnóstico de lectura.
+
+## Decisión
+
+**Mantener Compose en `sistemas` y asignar cero VMs K3s adicionales al Windows actual con la carga observada.** Los 5.59 GiB disponibles en Windows ya reflejan la VM encendida. Agregar una VM de 4 GiB dejaría aproximadamente 1.59 GiB para variaciones del host y sobrecarga de VirtualBox. Tres servidores al mínimo publicado de 2 GB cada uno consumirían unos 5.59 GiB incluso antes del SO invitado adicional, el hipervisor y las aplicaciones. El espacio libre en D permite alojar discos; la RAM y la competencia por CPU limitan el despliegue. La RAM disponible *dentro* de Ubuntu ya pertenece al invitado y no se debe sumar al saldo de Windows.
+
+**Propuesta de laboratorio:** tres servidores K3s con etcd en tres equipos físicos disponibles en la misma LAN cableada. Todavía falta inventariar esos candidatos. Conservar el Windows actual como host de Compose durante el paralelo. Si el equipo sólo consigue dos hosts, el reparto 2+1 permite ensayar la pérdida de un nodo y del host minoritario. Si cae el host con dos votos se pierde la mayoría. Una demostración virtual con tres nodos en un host suficiente también sirve para fallos de proceso; el fallo o apagado del host detiene los tres. [Requisitos oficiales de K3s](https://docs.k3s.io/installation/requirements) · [Plan académico](../PLATFORM-MIGRATION-PLAN.md).
+
+## Recursos medidos
+
+| Ámbito | Evidencia del 21 de noviembre | Interpretación |
+|---|---|---|
+| Windows físico, inventario comunicado por el equipo | 31.86 GiB totales, 5.59 GiB disponibles, 8 procesadores lógicos. C libre 17.65 GiB; D libre 299.18 GiB | 26.27 GiB no disponibles en esa captura. Falta una serie de CPU y RAM de Windows durante carga; se recomienda repetir con sus aplicaciones habituales abiertas. |
+| Ubuntu, muestra 18:20:45–18:20:53 UTC−05:00 | 4 vCPU; 15.11 GiB totales, 6.49 GiB usados, 8.62 GiB disponibles; 668 KiB de swap ocupados sobre 4 GiB | El valor disponible incluye caché recuperable. En otra muestra a las 17:43 había 8.94 GiB disponibles. |
+| CPU Ubuntu | `vmstat`, ocho intervalos de un segundo, ignorando la primera línea histórica: media de usuario+sistema 46 %, máximo 86 %; carga 1/5/15 min 3.35 / 1.99 / 1.91 | Medición breve con el laboratorio en funcionamiento. Hace falta una serie sostenida para dimensionar picos y capacidad del host físico. |
+| Disco Ubuntu | `/dev/sda2` ext4: 163.46 GiB de sistema de archivos, 34.11 GiB usados, 122.44 GiB disponibles | La cifra anterior de 127 ya no describe el saldo actual. El espacio libre del invitado y el del VDI en D son capas diferentes. |
+| Docker, muestra del kernel a las 18:20 | 33 cgroups de contenedor; 1.85 GiB de memoria contabilizada, 1.41 GiB restando `inactive_file`. Delta de CPU en 8.068 s: 59.68 % de un núcleo, equivalente al 14.92 % de cuatro vCPU | Son dos vistas de la misma memoria. Las cifras ya forman parte del consumo de Ubuntu. No sumarlas a la RAM usada del invitado. |
+| Huella Docker en disco, última consulta al daemon a las 16:13 | Imágenes 6.937 GB, volúmenes 2.916 GB, caché 548.6 MB | Los respaldos alojados en el proyecto también ocupan ext4. Usar la sonda de lectura para actualizar la huella después de las recuperaciones. |
+
+[Medición de Ubuntu y del kernel](evidencias/capacidad-20261121/medicion-ubuntu.json) · [Muestra por contenedor](evidencias/capacidad-20261121/contenedores-cgroups.csv).
+
+### Docker por componente
+
+Última muestra nominal de `docker stats`, 17:15, 33 contenedores. La CPU se expresa como porcentaje de un núcleo. Esta muestra y la agregada del kernel se tomaron en momentos distintos.
+
+| Componente | Contenedores | Memoria MiB | CPU % |
+|---|---:|---:|---:|
+| MongoDB | 3 | 544.5 | 3.95 |
+| MariaDB Galera | 3 | 423.8 | 1.10 |
+| API | 3 | 297.0 | 1.92 |
+| HAProxy | 7 | 245.3 | 1.35 |
+| Nagios | 1 | 112.9 | 16.06 |
+| Sondas Galera | 3 | 38.2 | 0.08 |
+| Frontend | 3 | 15.4 | 0.27 |
+| Redis | 3 | 14.2 | 2.28 |
+| Sentinel | 3 | 13.6 | 3.49 |
+| Keepalived | 4 | 3.9 | 1.06 |
+| **Total** | **33** | **1708.7** | **31.56** |
+
+[Salida nominal de Docker](evidencias/capacidad-20261121/docker-stats-1715.txt).
+
+## Datos y protección
+
+- **Galera.** Los tres miembros originales alcanzaron Primary/Synced, tamaño 3, UUID común; sus 12 productos coincidieron con el respaldo. A las 17:21:50 las tres sondas devolvieron HTTP 200 desde Nagios. Hoy se recalcularon las sumas de los tres archivos físicos y del dump lógico: los cuatro coincidieron. Se conservan las copias y el contenedor histórico de recuperación.
+- **MongoDB.** Un primario y dos secundarios sanos en la comprobación de las 17:15. A las 17:19:34 se verificó la restauración aislada de las tres reseñas y la comparación de contenido con el primario. Se revalidó el SHA-256 del archivo. Falta probar el arranque y la integridad del replica set completo tras reinicio.
+- **Redis.** Los tres Sentinel acreditaron quórum y la API pudo usar la caché. Esas pruebas no identifican una clave persistida. La configuración Compose contiene `save ""`, `appendonly no`, límite 128 MB y política `allkeys-lru`; la entrada de catálogo puede expirar o ser desalojada. La replicación puede conservarla durante un fallo parcial. Tras apagar todos los miembros se debe prever la reconstrucción desde SQL. Si el requisito académico exige conservar claves Redis tras apagado total, proponer persistencia AOF/RDB y PVC, presupuesto de I/O y prueba de restauración en un entorno separado antes de autorizar cambios al actual.
+- **Límite de esta sesión.** El kernel permitió tomar CPU y memoria Docker en vivo. El socket Docker denegó las consultas de aplicación y el acceso a netlink estaba restringido. Para refrescar el mismo corte desde la terminal normal de Ubuntu, `python3 scripts/preflight-capacidad.py` relee wsrep y filas, compara las reseñas con la restauración verificada, consulta roles, DBSIZE, quórum y la huella del valor de `store:products:cheapest`. Un valor ausente se registra como ausente. No se escribe una clave artificial. El resultado privado queda en `~/distributedsystems/backups/preflight-k3s-*/resultado.json`.
+
+Continuar usando el checkout Compose y sus volúmenes actuales; el checkout K3s tiene sus propios nombres, almacenamiento, secretos y estado Terraform. Antes de importar datos, hacer copia actual, comprobar checksum, restaurar en destino vacío y comparar contenido. Guardar otra copia cifrada en un medio independiente autorizado; los respaldos actuales comparten disco físico con la VM. [Evidencias de restauración](RECUPERACION-COMPOSE-2026-11-21.md).
+
+## Memoria de los componentes K3s
+
+GiB para **el clúster completo**. La columna de planificación es una reserva de laboratorio antes de mediciones, no un límite impuesto ni una garantía. La base de K3s ya empaqueta componentes de red; se desglosan a efectos conservadores. Con Wazuh hay que renderizar el overlay real: puede usar más réplicas y RAM que la instalación compacta de referencia.
+
+| Componente | Réplicas o alcance | RAM de planificación (GiB) | Procedencia |
+|---|---:|---:|---|
+| Ubuntu Server y servicios del huésped | 3 × 0.75–1 | 2.25–3 | Estimación para invitados sin escritorio |
+| K3s, etcd y servicios base | 3 × 1.5–2 | 4.5–6 | Reserva de proceso aparte del SO. Mínimo del fabricante para el servidor completo: 2 núcleos y 2 GB por nodo antes de cargas |
+| Traefik | 1–2 | 0.125–0.25 | Estimación para el ingreso de laboratorio; para continuidad de ingreso probar dos réplicas en nodos distintos |
+| Flux CD | controladores instalados | 0.375–0.75 | Estimación; medir en reconciliación y render de Helm |
+| MetalLB, cert-manager y operadores | conjunto | 0.75–1.5 | Estimación que depende de versiones y webhooks |
+| MariaDB Galera | 3 × 0.5–1 | 1.5–3 | Compose medido: 423.8 MiB en conjunto; reservar SST y buffers |
+| MaxScale | 2 | 0.25–0.5 | Estimación adicional |
+| MongoDB y agente de operador | 3 × 0.75–1.25 | 2.25–3.75 | Compose medido: 544.5 MiB; configurar caché y comprobar procesos auxiliares |
+| Redis + Sentinel | 3 pods como hipótesis del chart | 0.75–1.5 | Incluir procesos Sentinel y replicación; confirmar manifiesto renderizado |
+| RabbitMQ | 3 × 2 | 6 | CR sin override; el operador documenta 2 GiB y 1 CPU de request por pod, 2 CPU de límite |
+| Web, API, worker | 3 + 3 + 1 | 0.656–1.5 | Request declarado 672 MiB / 700m; límite agregado 2688 MiB / 7 CPU. Job de siembra añade 96 MiB/100m mientras dure |
+| OpenTelemetry | gateway y 3 agentes | 0.5–1 | Requests declarados 512 MiB / 200m; límites agregados 2 GiB / 8 CPU |
+| Grafana, Loki y Tempo dentro de LGTM | 1 paquete | 1–2 | Request conjunto 1 GiB, límite 3 GiB. Contarlos juntos evita sumar Grafana dos veces |
+| Mimir separado | 1 | 0.25–1 | Request 256 MiB, límite 2 GiB. PVC 4 GiB |
+| Wazuh agentes | 3 | 0.281–0.75 | 96 MiB request y 256 MiB límite por agente |
+| Wazuh manager, indexer y dashboard | centrales | 8–12 | Referencia compacta oficial de 1–25 agentes: 4 vCPU, **8 GiB** y 50 GB; 12 GiB es una hipótesis de laboratorio, no un máximo del overlay |
+
+**Suma de planificación:** 29.44–44.50 GiB con Wazuh central; 21.44–32.50 GiB si los centrales se alojan aparte. Añadir 25 % como margen inicial para rollouts, cachés y picos da **36.80–55.63 GiB**, o **26.80–40.63 GiB** sin los centrales. El Job, HPA y almacenamiento de trazas pueden elevar el pico; confirmar la carga por nodo y límites antes de promover una fase. Terraform CLI, GitHub Actions alojado y Nagios externo no se presupuestan como pods del clúster.
+
+PVC explícitos para Galera, RabbitMQ y Mimir: **22 GiB** antes de Redis, Mongo, Wazuh y retención. El chart Redis declara 2 GiB por réplica. Validar el tamaño efectivo de cada PVC y comprobar dónde quedan los dos miembros supervivientes tras perder un nodo. En la configuración observada LGTM no tiene PVC de datos; Mimir sí. Para conservar dashboards no declarados, logs y trazas tras recreación del pod, dimensionar retención y almacenamiento persistente antes de afirmar que se preservan.
+
+[Manifiestos de aplicaciones](../deploy/base/apps.yaml) · [Datos](../deploy/platform/data/resources.yaml) · [Observabilidad](../deploy/platform/observability/stack.yaml) · [RabbitMQ Operator](https://www.rabbitmq.com/kubernetes/operator/using-operator) · [Wazuh quickstart](https://documentation.wazuh.com/current/quickstart.html).
+
+## Distribución concreta y tolerancia
+
+| Servidor propuesto | Dominio físico | Perfil base de clase | Perfil completo recomendado |
+|---|---|---|---|
+| catalog-0 | equipo A pendiente de inventario | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
+| catalog-1 | equipo B independiente | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
+| catalog-2 | equipo C independiente | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
+
+Los tres son **servidores** con etcd integrado y cargas distribuidas. Procurar una réplica de cada base o broker por nodo; verificar con `kubectl get pods -A -o wide`. Base: 48 GiB totales; usar fases y mantener Wazuh central en otro equipo o aplazar esa fase si las mediciones no dejan margen. Completo: 72 GiB totales. Tras perder un host quedan 48 GiB, menos que el extremo alto de 55.63 GiB con margen; en ese caso el objetivo es servicio degradado y mayoría de dos. Para recuperar toda la capacidad con un host ausente harían falta otros recursos y revisar anti-afinidad y almacenamiento. Una tercera réplica con anti-afinidad obligatoria o PVC local no se reubica automáticamente en uno de los dos supervivientes.
+
+En Windows actual, incluso dos VMs mínimas de 2 GB dejarían aproximadamente 1.86 GiB disponibles, sin margen para picos; tres agotarían el saldo. Tampoco se recomienda anidar tres servidores dentro de `sistemas`: competirían por cuatro vCPU con Compose, compartirían VDI y punto de fallo, y complicarían el uso de 80/443 y redes. Un laboratorio sólo de control con tres equipos de 2 vCPU/4 GiB cada uno puede ensayar etcd/Flux ligero por etapas; no acredita la pila completa. Para validar los candidatos medir RAM disponible, CPU habitual, SSD libre y tiempo con alimentación/red estables. El margen del anfitrión debe permanecer disponible **después** de asignar cada VM. Un equipo remoto en otra Wi-Fi puede ser cliente; ser nodo del clúster exige además la conectividad interna descrita a continuación.
+
+## Dos redes y un nombre TLS
+
+**Red interna.** El inventario real indica NAT en adaptador 1, puente Ethernet Realtek en 2 y puente Wi-Fi Intel en 3. En la última tabla de rutas de Ubuntu, enp0s3 tenía 10.0.2.15 y ruta predeterminada métrica 100; enp0s9 tenía 192.168.1.88 y la LAN 192.168.1.0/24, métrica 101. enp0s8 figuraba UP sin IPv4. En la lectura actual Linux informa enlace en las tres interfaces; falta validar IP efectiva, MAC, cable y switch desde los equipos candidatos. Dejar intacta la red actual. Para el nuevo clúster, preferir Ethernet puente en una LAN común con DHCP reservado por MAC o direcciones asignadas, NTP y una VIP libre fuera del pool. Probar Wi-Fi puente sólo si permite tráfico entre clientes y anuncia correctamente la VIP. NAT sirve para salida; repetir 10.0.2.15 en VMs NAT independientes no aporta tres endpoints alcanzables.
+
+Por cada par de nodos validar API 6443/TCP, etcd 2379–2380/TCP, kubelet 10250/TCP, VXLAN 8472/UDP si se usa Flannel VXLAN y speakers MetalLB 7946/TCP+UDP. Comprobar además DNS entre pods y conectividad entre pods en distintos nodos; una conexión TCP no valida UDP. Seleccionar explícitamente la IP y la interfaz Flannel si hay varias NIC. El instalador fija `--node-ip` y desactiva ServiceLB; revisar `--flannel-iface` por host. Separar la VIP del ingreso de un endpoint estable de administración K3s, incluido en los SAN del certificado de la API. El instalador actual usa la IP del primer servidor para la unión; ensayar administración desde otro servidor si éste cae.
+
+**Cliente Windows en otra red.** Mantener el ingreso privado con Traefik, host y certificado `catalog.lab.test`. Usar un router Tailscale aprobado con acceso LAN a la VIP reservada. Anunciar sólo esa `/32`, permitir a Ana TCP 443 y verificar que su cliente acepta la ruta. El script envía SNI y Host correctos mediante `curl.exe --resolve` y comprueba confianza con `--cacert`. También se puede resolver el nombre en DNS privado hacia la VIP. La dirección de Wi-Fi de la compañera puede cambiar sin editar el ingreso. MagicDNS identifica al router y no emite por sí mismo el certificado de `catalog.lab.test`. Evitar solapamientos con redes domésticas y comprobar desde un punto móvil. Comprobar que la ACL excluye bases, paneles y API administrativa. Dar servicio a Windows desde una tailnet no transporta las tramas L2 que MetalLB usa en la LAN. [Routers de subred Tailscale](https://tailscale.com/kb/1019/subnets) · [Guía PowerShell del proyecto](PRUEBAS-WINDOWS-POWERSHELL.md).
+
+## Implantación, recuperación y pruebas de aceptación
+
+| Etapa | Acción después de disponer de recursos y autorización | Prueba para avanzar |
+|---|---|---|
+| 0 · Proteger y medir | Conservar Compose, obtener copia cifrada fuera de la VM, inventariar candidatos en carga ordinaria. Reservar IP y VIP con el administrador | Hash y restauración aislada; CPU/RAM/disco del host y huésped; matriz de conectividad entre pares; sin presión sostenida de swap ni control de disco saturado |
+| 1 · Tres servidores | Provisionar tres Ubuntu dedicados por Terraform, etcd integrado y almacenamiento configurado. Habilitar el servicio K3s | Tres servidores Ready, tres miembros etcd sanos; snapshot etcd verificable, token de servidor custodiado; tiempos y uso de SSD; no introducir datos reales |
+| 2 · Ingreso y GitOps | Traefik, MetalLB, cert-manager y Flux. Escalonar en Git antes del bootstrap: en dev, datos, colas y observabilidad pueden comenzar al terminar operadores | VIP anunciada por la LAN, cadena TLS válida, fuentes y reconciliaciones Ready con SHA registrado; segundo nodo puede recibir tráfico |
+| 3 · Datos y aplicaciones | Operadores, PVC, Galera/MaxScale, Mongo y Redis; después RabbitMQ, web/API/worker y Job de muestra en un destino nuevo | Consultas wsrep, rs.status, quórum Sentinel y colas; PVC y distribución real; POST idempotente y lectura posterior. Medir `kubectl top nodes/pods`, requests y capacidad restante |
+| 4 · Observabilidad y seguridad | OTel, LGTM, Mimir y posteriormente Wazuh si caben su overlay renderizado y almacenamiento de índices | Una petición correlacionada en traza/log/métrica. Agente Wazuh por nodo y evento benigno recibido; medir p95 y disco durante carga, sin OOM ni pods Pending por recursos |
+| 5 · Windows entre redes | Tailscale en router y Windows, aprobación de ruta y permisos, certificado público verificado | Dos pruebas desde redes distintas con TLS, mismo nombre y CSV fechado. Registrar que el router vuelve a anunciar la ruta después de arrancar y que la identidad sigue vigente |
+| 6 · Fallo y recuperación | Con autorización y backups externos ensayar por separado reinicio de un invitado, caída de un host y apagado ordenado de todo el laboratorio | Registrar hora, boot ID, nodos y endpoints, quórum, SHA Flux, UID PVC/PV, 12 productos y reseñas de control antes/después, claves Redis según política, mensajes persistentes y tiempo hasta HTTP 200 estable. Comparar valor lógico y documentar intervención manual |
+| 7 · Entrega hasta 30/11 | Ejecutar demo GitOps y reversión aprobada, adjuntar evidencias reales de Windows y Ubuntu, documentar limitaciones | Revisión de main con el plan del profesor; publicación sólo con autorización. Si faltan hosts presentar la validación alcanzada y enumerar los criterios pendientes |
+
+**Arranque.** Windows debe arrancar antes que VirtualBox; configurar el autoarranque de las VMs en el host es una decisión separada. Dentro de cada invitado verificar `systemctl is-enabled k3s` y `systemctl is-active k3s`; en el router hacer lo mismo para `tailscaled`. Comprobar también el acceso tras renovación o expiración de identidad y un segundo router si se requiere tolerancia a la pérdida del primero. Tras volver la mayoría de etcd, verificar que los controladores reponen Traefik y aplicaciones, Flux vuelve a leer Git y sus dependencias quedan Ready. Un servicio systemd activo no demuestra que una base de datos esté íntegra. Un snapshot etcd conserva estado del clúster; los datos de PVC requieren sus propios respaldos. Con local-path, volver a disponer del disco del nodo o restaurar en un volumen nuevo puede ser necesario. Ante pérdida de quórum detener la promoción y aplicar el runbook de cada base; conservar los originales.
+
+**Autorizaciones pendientes.** Asignar los equipos físicos y su presupuesto; crear o redimensionar VMs; cambiar adaptadores, DHCP, rutas o firewall; reservar VIP y habilitar el router Tailscale con su política; aprobar destino externo de backups; instalar K3s, integrar Flux con GitHub y desplegar por etapas; decidir persistencia de Redis y de la telemetría; aprobar cada parada, reinicio, prueba de fallo y futuro cambio de tráfico. Esta etapa no ejecuta ninguna de esas operaciones.

@@ -1,0 +1,2 @@
+connect to address galera2 and port 9200: Connection refused
+HTTP CRITICAL - Unable to open TCP socket

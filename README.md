@@ -4,6 +4,10 @@
 
 [Demostración de GitOps con Flux, GitHub Actions y Traefik](docs/DEMO-GITOPS.md).
 
+[Diagnóstico de Ubuntu](docs/DIAGNOSTICO-2026-11-21.md) · [Pruebas desde Windows](docs/PRUEBAS-WINDOWS-POWERSHELL.md) · [Guía de evidencias](docs/GUIA-EVIDENCIAS.md).
+
+[Recuperación real de Compose](docs/RECUPERACION-COMPOSE-2026-11-21.md) · [Presupuesto de capacidad K3s](docs/CAPACIDAD-K3S.md).
+
 La siguiente documentación corresponde al sistema Compose que sirve de referencia.
 
 # Sistema distribuido de tres capas — laboratorio VirtualBox
