@@ -1,6 +1,10 @@
 # Informe de resultados — laboratorio de sistema distribuido
 
-**Estado actualizado (25-10-2026 UTC):** sistema de tres capas desplegado y probado en Ubuntu/VirtualBox; replicación Galera y prueba funcional MongoDB comprobadas; quórum Sentinel y rutas HTTP verificadas; caída reversible de `web1` y recuperación observadas. **Tres capturas PNG de Nagios ya están publicadas**, con transición visual de hosts **24 UP → 23 UP / 1 DOWN → 24 UP** y los **30 servicios OK** en esas vistas. Las mediciones externas prolongadas, fallos de balanceadores y nodos de datos, Chaos Engineering y MTTD/MTTR aún están pendientes. No se inventan resultados. [Resumen para entregar](ENTREGA.md) · [Capturas Nagios](evidencias/README.md).
+## Prueba desde Windows · 21-11-2026
+
+El anfitrión 192.168.1.70 alcanzó el puerto 80 de Ubuntu 192.168.1.88 y abrió el catálogo Compose. La salud profunda confirmó SQL, MongoDB y caché; la consulta con `nocache=1` devolvió diez productos entre 3.49 y 21.99. Los dos JSON originales y los comandos están en el [registro de Windows](evidencias/2026-11-21/windows-compose/README.md). La carga sostenida y la prueba desde otra red siguen pendientes.
+
+**Estado histórico (25-10-2026 UTC):** sistema de tres capas desplegado y probado en Ubuntu/VirtualBox; replicación Galera y prueba funcional MongoDB comprobadas; quórum Sentinel y rutas HTTP verificadas; caída reversible de `web1` y recuperación observadas. **Tres capturas PNG de Nagios ya están publicadas**, con transición visual de hosts **24 UP → 23 UP / 1 DOWN → 24 UP** y los **30 servicios OK** en esas vistas. Las mediciones externas prolongadas, fallos de balanceadores y nodos de datos, Chaos Engineering y MTTD/MTTR aún están pendientes. No se inventan resultados. [Resumen para entregar](ENTREGA.md) · [Capturas Nagios](evidencias/README.md).
 
 ### Recuperación de la ruta HTTP después de reinicio: comprobada (25-10-2026 UTC)
 

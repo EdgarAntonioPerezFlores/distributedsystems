@@ -1,0 +1,75 @@
+﻿{
+    "value":  [
+                  {
+                      "id":  3,
+                      "sku":  "ST-001",
+                      "name":  "Cotton Tote Bag",
+                      "description":  "Reusable natural cotton shopping bag.",
+                      "price":  "3.49"
+                  },
+                  {
+                      "id":  6,
+                      "sku":  "ST-002",
+                      "name":  "Wooden Pencil Set",
+                      "description":  "Pack of six graphite pencils.",
+                      "price":  "4.25"
+                  },
+                  {
+                      "id":  9,
+                      "sku":  "ST-003",
+                      "name":  "Ceramic Mug",
+                      "description":  "Everyday 350 ml stoneware mug.",
+                      "price":  "5.99"
+                  },
+                  {
+                      "id":  12,
+                      "sku":  "ST-004",
+                      "name":  "Pocket Notebook",
+                      "description":  "A6 ruled notebook with 96 pages.",
+                      "price":  "6.50"
+                  },
+                  {
+                      "id":  15,
+                      "sku":  "ST-005",
+                      "name":  "Stainless Water Bottle",
+                      "description":  "Reusable 500 ml bottle.",
+                      "price":  "8.75"
+                  },
+                  {
+                      "id":  18,
+                      "sku":  "ST-006",
+                      "name":  "Canvas Apron",
+                      "description":  "Durable cotton canvas kitchen apron.",
+                      "price":  "11.25"
+                  },
+                  {
+                      "id":  21,
+                      "sku":  "ST-007",
+                      "name":  "Desk Plant",
+                      "description":  "Small low-maintenance indoor plant.",
+                      "price":  "12.99"
+                  },
+                  {
+                      "id":  24,
+                      "sku":  "ST-008",
+                      "name":  "Wool Blend Scarf",
+                      "description":  "Soft midweight scarf for cool weather.",
+                      "price":  "15.50"
+                  },
+                  {
+                      "id":  27,
+                      "sku":  "ST-009",
+                      "name":  "Insulated Lunch Box",
+                      "description":  "Compact lunch box with thermal lining.",
+                      "price":  "18.00"
+                  },
+                  {
+                      "id":  30,
+                      "sku":  "ST-010",
+                      "name":  "Wireless Mouse",
+                      "description":  "Compact wireless mouse with USB receiver.",
+                      "price":  "21.99"
+                  }
+              ],
+    "Count":  10
+}

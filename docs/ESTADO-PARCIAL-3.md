@@ -1,5 +1,15 @@
-# Evidencia del upgrade — corte del 20 de noviembre de 2026
+# Estado del tercer parcial · corte del 21 de noviembre de 2026
 **Entrega prevista: 30 de noviembre.** [Implementación y despliegue](MIGRACION-K3S.md) · [criterios, caos y restauración](VALIDACION-K3S.md) · [PR de la migración](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/2).
+
+## Referencia Compose y pruebas pendientes
+
+La recuperación dejó tres Galera Primary/Synced con 12 productos por nodo y tres reseñas MongoDB verificadas. La última muestra tenía 33 contenedores activos, 1.42 GiB Docker y una caché Redis vacía con quórum Sentinel. El host Windows tenía 5.59 GiB disponibles con sistemas encendida. Se conserva Compose mientras se identifican hosts para los tres servidores K3s. [Capacidad](CAPACIDAD-K3S.md) · [Recuperación](RECUPERACION-COMPOSE-2026-11-21.md).
+
+Edgar comprobó desde su Windows la entrada HTTP de Compose. [Evidencias y capturas pendientes](evidencias/2026-11-21/windows-compose/README.md). El despliegue universitario de K3s sigue sin verificarse. Para la entrega del 30/11 se requieren las evidencias de aceptación de la [guía de validación](VALIDACION-K3S.md).
+
+En la revisión local se validaron 35 servicios Compose, la sintaxis de Bash y Node, la lectura de los YAML y las dependencias de Flux en dev y prod. La validación nativa de Terraform y la ejecución PowerShell/TLS de Daniela quedan pendientes en esta revisión. La ejecución histórica de CI figura a continuación.
+
+## Evidencia histórica de implementación y ensayos aislados
 
 | Qué se comprobó | Evidencia y límites |
 |---|---|
@@ -11,6 +21,6 @@
 | Carga de la revisión instrumentada, GET / | [Ejecución 3: imagen construida desde el commit ensayado](evidencias/k3s/web-instrumentada-20261120.txt). Nginx 1.30.7, c20/30 s, **709035 solicitudes, cero fallidas, 23634.44 req/s, p95 2 ms, p99 3 ms**, 100/100 sondas con HTTP 200 y 1810 bytes. No incluye API, BD, TLS ni red física. |
 | Wazuh | El instalador generó certificados y credenciales de prueba y Kustomize renderizó 22 objetos sin publicar secretos. No constituye prueba de detección en los hosts. |
 | Referencia de Compose, GET /api/products/cheapest | [Prueba del parcial 2](RESULTADOS.md): c20/600.002 s, 302663 solicitudes, 0 fallidas según AB, 504.44 req/s y p95 87 ms. Ruta, cliente y duración distintos a las pruebas web aisladas. |
-| Pendiente antes de presentar como entrega final | Inventario de PC/VM; clúster físico desplegado; prueba sostenida **del catálogo** desde LAN, p95 y errores con recursos; prueba de escritura por cola e idempotencia; failover de nodo y restauración medidos; validar alertas y controles de seguridad; ensayo de corte. Anexar informes originales, fecha, SHA e incidencias. |
+| Pendiente antes de presentar como entrega final | Inventario de los hosts K3s adicionales; clúster físico desplegado; prueba sostenida **del catálogo** desde LAN, p95 y errores con recursos; prueba de escritura por cola e idempotencia; failover de nodo y restauración medidos; validar alertas y controles de seguridad; ensayo de corte. Anexar informes originales, fecha, SHA e incidencias. |
 
 **Para cerrar el renglón pendiente:** después del despliegue, etiquetar cada nodo con el equipo físico real (ejemplo: kubectl label node catalog-0 lab-pc=pc-a). Desde un cliente de la LAN, con KUBECONFIG, BASE_URL, CURL_CA_BUNDLE y CATALOG_NETRC configurados según la guía, ejecutar `bash scripts/k3s-evidencia-equipo.sh`. El script registra los servidores etcd Ready y sus etiquetas, imágenes desplegadas, salud, ensayo de dos POST con la misma clave y carga de diez minutos. No sustituye el ensayo de pérdida física ni el de restauración.
