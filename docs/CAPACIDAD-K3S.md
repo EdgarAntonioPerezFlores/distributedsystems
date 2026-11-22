@@ -8,14 +8,53 @@ Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista
 
 **Mantener Compose en `sistemas` y asignar cero VMs K3s adicionales al Windows actual con la carga observada.** La segunda muestra del anfitrión registró 6.18 GiB de RAM disponible. Agregar una VM de 4 GiB dejaría aproximadamente 2.18 GiB para variaciones del host y sobrecarga de VirtualBox. Tres servidores al mínimo publicado de 2 GB cada uno consumirían unos 5.59 GiB incluso antes del SO invitado adicional, el hipervisor y las aplicaciones. El espacio libre en D permite alojar discos; la RAM y la competencia por CPU limitan el despliegue. La RAM disponible *dentro* de Ubuntu ya pertenece al invitado y no se debe sumar al saldo de Windows.
 
-**Propuesta de laboratorio:** tres servidores K3s con etcd en tres equipos físicos disponibles en la misma LAN cableada. Todavía falta inventariar esos candidatos. Conservar el Windows actual como host de Compose durante el paralelo. Si el equipo sólo consigue dos hosts, el reparto 2+1 permite ensayar la pérdida de un nodo y del host minoritario. Si cae el host con dos votos se pierde la mayoría. Una demostración virtual con tres nodos en un host suficiente también sirve para fallos de proceso; el fallo o apagado del host detiene los tres. [Requisitos oficiales de K3s](https://docs.k3s.io/installation/requirements) · [Plan académico](../PLATFORM-MIGRATION-PLAN.md).
+**Propuesta de laboratorio:** tres servidores K3s con etcd en tres equipos físicos disponibles en la misma LAN cableada. Los dos anfitriones disponibles se evalúan a continuación; el tercer dominio físico sigue pendiente. Conservar el Windows actual como host de Compose durante el paralelo. Si el equipo sólo consigue dos hosts, el reparto 2+1 permite ensayar la pérdida de un nodo y del host minoritario. Si cae el host con dos votos se pierde la mayoría. Una demostración virtual con tres nodos en un host suficiente también sirve para fallos de proceso; el fallo o apagado del host detiene los tres. [Requisitos oficiales de K3s](https://docs.k3s.io/installation/requirements) · [Plan académico](../PLATFORM-MIGRATION-PLAN.md).
+
+## Dos computadoras disponibles para la entrega del 30 de noviembre
+
+Inventarios comunicados por los propietarios. Edgar midió el 21 de noviembre hacia las 20:57 UTC−05:00. La muestra de Daniela carece de hora y medición de CPU en carga. Se planifica con la memoria disponible mientras Windows trabaja. La RAM dentro de `sistemas` ya está asignada.
+
+| Anfitrión | RAM instalada / disponible | CPU lógicas | Disco libre | Uso actual |
+|---|---:|---:|---|---|
+| Edgar | 31.86 / 6.18 GiB | 8 | D 298.76 GiB, C 17.88 GiB | Mantener la VM Compose con 16 GiB y 4 vCPU |
+| Daniela | 15.19 / 1.89 GiB | 16 | C 41.52 GiB de 952.60 GiB | Cliente Windows para pruebas y posible anfitrión si alcanza los umbrales |
+
+**Decisión actual.** Cero VMs locales nuevas con las mediciones disponibles. El perfil oficial por servidor parte de dos núcleos y 2 GB para K3s y sus componentes empaquetados. Para la demostración proponemos tres servidores Linux con etcd, cada uno con 2 vCPU, 4 GiB de RAM y 30 GiB de SSD. Son 6 vCPU asignadas, 12 GiB y 90 GiB de disco en total, antes de los anfitriones. Es un presupuesto de prueba para ingreso, GitOps y una web pequeña. El plan académico pide tres *servidores*. Un servidor y dos agentes permitirían ensayar scheduling, pero tendrían un único plano de control. [Requisitos K3s](https://docs.k3s.io/installation/requirements) · [Quórum de etcd](https://docs.k3s.io/datastore/ha-embedded).
+
+### Opción local condicionada a nuevas mediciones
+
+Reservar por política de laboratorio 4 GiB de RAM disponible para cada Windows, 0.5 GiB adicionales por VM para VirtualBox y 20 GiB libres en el volumen anfitrión tras presupuestar los discos completos. Son supuestos conservadores, no mínimos del proveedor. Incluir aparte el tamaño real de imágenes de instalación, snapshots o copias que se guarden en el mismo volumen.
+
+| Reparto | RAM libre necesaria antes de crear VMs | RAM adicional que liberar | Disco libre necesario | Disco adicional que liberar |
+|---|---:|---:|---:|---:|
+| Edgar, D: catalog-0 y catalog-1 | 13 GiB | 6.82 GiB | 80 GiB | 0 GiB en D |
+| Daniela, C: catalog-2 | 8.5 GiB | 6.61 GiB | 50 GiB | 8.48 GiB en C |
+
+Con las dos VMs, Edgar tendría 8 vCPU asignadas entre Compose y K3s frente a 8 procesadores lógicos físicos reportados por Windows. Medir CPU, paginación, espacio y latencia del catálogo bajo uso habitual antes y durante un piloto autorizado. Si para alcanzar el objetivo hay que reducir la VM Compose o aparece paginación sostenida o degradación de la API, descartar ese reparto. Confirmar SSD, LAN cableada común y direcciones estables antes de asignar nodos. Con etcd de tres miembros hacen falta dos votos. La caída de Daniela deja dos servidores en Edgar; la caída de Edgar deja uno. La continuidad de ingreso depende además de las réplicas, los endpoints y dónde viven los datos.
+
+### Alternativas para demostrar la plataforma
+
+1. **Preferida si hay acceso institucional o presupuesto aprobado:** alojar los tres servidores de laboratorio en una red privada de infraestructura externa, con discos persistentes. Las dos computadoras locales necesitan liberar 0 GiB para VMs y Daniela conserva su función de cliente. Confirmar cuota para las tres instancias, coste, persistencia y ubicación física o zona antes de contratar. Tres invitados en un único host externo sirven para una demostración lógica. La disponibilidad física exige dominios de fallo independientes comprobados. Sin acceso a cómputo adicional ni mayor holgura local, limitar el avance a CI y preparación de IaC.
+2. **Un servidor externo y uno en cada PC:** cada Windows necesita 8.5 GiB disponibles y 50 GiB de espacio libre en el volumen elegido. Edgar tendría que liberar 2.32 GiB de RAM y 0 GiB en D; Daniela, 6.61 GiB de RAM y 8.48 GiB en C. El tercero requiere 2 vCPU, 4 GiB y 30 GiB SSD. Un equipo prestado en la misma LAN simplifica la red. Para mezclar nube y LAN, verificar rutas privadas bidireccionales, RTT y estabilidad de etcd; una VIP anunciada por MetalLB en capa 2 queda limitada al segmento local. Preferir el clúster externo completo cuando no se pueda sostener esa red. Para pruebas desde Windows usar un nombre HTTPS estable de Traefik, DNS y certificado válidos, con acceso privado por Tailscale si procede. La prueba del cliente no sustituye la prueba entre nodos.
+
+### Alcance y aceptación por etapas
+
+| Etapa | Acción posterior a autorización | Evidencia reproducible |
+|---|---|---|
+| CI y Terraform | Correr en un runner alojado las comprobaciones de formato, validación, lint y manifiestos. Preparar aprovisionamiento para el destino elegido. El módulo actual instala sobre IP accesibles por SSH; crear máquinas exige un módulo o procedimiento de provisión explícito. | Guardar SHA, enlace a la ejecución y resumen saneado del plan. Un apply revisado y un segundo plan sin cambios acreditan la parte aplicada. |
+| Tres servidores | Instalar en máquinas aisladas y confirmar nombre, IP y disco de cada miembro. Mantener el tráfico, redes, volúmenes y credenciales de Compose independientes. | Guardar `kubectl get nodes -o wide`, `etcdctl member list` y `etcdctl endpoint health --cluster` con certificados locales del servidor; registrar tres miembros sanos. |
+| Ingreso y GitOps | Preparar en Git una ruta Flux mínima con Traefik y una web estática que muestre su versión. El bootstrap actual de dev enlaza operadores, datos, colas y observabilidad; adaptar la ruta antes del primer bootstrap. | Cambiar la versión en Git; registrar el SHA reconciliado con `flux get kustomizations -A` y la versión servida por HTTPS desde PowerShell. Guardar salida de Actions, respuesta y hora. |
+| Recuperación | Crear un PVC de prueba con un marcador y registrar hash, volumen y nodo. Con autorización reiniciar un invitado por vez y esperar su recuperación antes del siguiente. Ensayar después el reinicio ordenado completo en otra ventana. | Antes y después comparar nodos Ready, quórum, SHA de Flux, HTTP 200 y hash del marcador. Registrar tiempo e intervenciones. Con almacenamiento local probar el retorno del mismo disco; un reinicio de VM y la pérdida del host son pruebas distintas. |
+| Cargas posteriores | Medir uso y requests tras cada fase. Si hay margen, probar RabbitMQ único con worker y mensaje persistente, u OTel con una petición trazada. | Registrar entrega y procesamiento o ID de traza. Aplazar RabbitMQ de tres miembros, las bases replicadas y LGTM/Wazuh completos hasta dimensionar memoria, CPU y PVC. Usar datos de ensayo y respaldos restaurados en volúmenes nuevos. |
+
+La pila presupuestada con margen exige **36.80–55.63 GiB de RAM agregada con Wazuh central**, además de verificar almacenamiento y colocación por nodo. El perfil completo de referencia figura más adelante. Compose sigue siendo la plataforma comprobada para Galera, MongoDB y Redis. Mantener el catálogo en su endpoint actual y validar su salud antes y después de cualquier piloto. Aprobar por separado el destino, coste si aplica, conectividad y provisión antes de instalar.
 
 ## Recursos medidos
 
 | Ámbito | Evidencia del 21 de noviembre | Interpretación |
 |---|---|---|
 | Windows físico, inventario comunicado por el equipo | 31.86 GiB totales, 5.59 GiB disponibles, 8 procesadores lógicos. C libre 17.65 GiB; D libre 299.18 GiB | 26.27 GiB no disponibles en esa captura. Falta una serie de CPU y RAM de Windows durante carga; se recomienda repetir con sus aplicaciones habituales abiertas. |
-| Windows físico, segunda medición comunicada por Edgar, aproximadamente 20:57 UTC−05:00 | 31.86 GiB instalados, 6.18 GiB disponibles, 8 procesadores lógicos. Espacio libre en C de 17.88 GiB y en D de 298.76 GiB | Aumento de 0.59 GiB de RAM disponible frente al primer inventario. Faltan 9.82 GiB para asignar los 16 GiB del perfil base, incluso antes de reservar margen para Windows. Pendientes los inventarios de Daniela y los demás candidatos. |
+| Windows físico, segunda medición comunicada por Edgar, aproximadamente 20:57 UTC−05:00 | 31.86 GiB instalados, 6.18 GiB disponibles, 8 procesadores lógicos. Espacio libre en C de 17.88 GiB y en D de 298.76 GiB | Aumento de 0.59 GiB de RAM disponible frente al primer inventario. Faltan 9.82 GiB para asignar los 16 GiB del perfil base, incluso antes de reservar margen para Windows. El inventario de Daniela figura en la evaluación de los dos equipos. |
 | Ubuntu, muestra 18:20:45–18:20:53 UTC−05:00 | 4 vCPU; 15.11 GiB totales, 6.49 GiB usados, 8.62 GiB disponibles; 668 KiB de swap ocupados sobre 4 GiB | El valor disponible incluye caché recuperable. En otra muestra a las 17:43 había 8.94 GiB disponibles. |
 | CPU Ubuntu | `vmstat`, ocho intervalos de un segundo, ignorando la primera línea histórica: media de usuario+sistema 46 %, máximo 86 %; carga 1/5/15 min 3.35 / 1.99 / 1.91 | Medición breve con el laboratorio en funcionamiento. Hace falta una serie sostenida para dimensionar picos y capacidad del host físico. |
 | Disco Ubuntu | `/dev/sda2` ext4: 163.46 GiB de sistema de archivos, 34.11 GiB usados, 122.44 GiB disponibles | La cifra anterior de 127 ya no describe el saldo actual. El espacio libre del invitado y el del VDI en D son capas diferentes. |
@@ -90,11 +129,11 @@ PVC explícitos para Galera, RabbitMQ y Mimir: **22 GiB** antes de Redis, Mongo,
 
 [Manifiestos de aplicaciones](../deploy/base/apps.yaml) · [Datos](../deploy/platform/data/resources.yaml) · [Observabilidad](../deploy/platform/observability/stack.yaml) · [RabbitMQ Operator](https://www.rabbitmq.com/kubernetes/operator/using-operator) · [Wazuh quickstart](https://documentation.wazuh.com/current/quickstart.html).
 
-## Distribución concreta y tolerancia
+## Distribución de referencia para la pila completa y tolerancia
 
 | Servidor propuesto | Dominio físico | Perfil base de clase | Perfil completo recomendado |
 |---|---|---|---|
-| catalog-0 | equipo A pendiente de inventario | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
+| catalog-0 | equipo A de referencia | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
 | catalog-1 | equipo B independiente | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
 | catalog-2 | equipo C independiente | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
 
