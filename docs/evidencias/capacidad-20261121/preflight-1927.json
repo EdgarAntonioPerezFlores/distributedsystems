@@ -1,0 +1,131 @@
+{
+  "fecha": "2026-11-21T19:27:52.085877-05:00",
+  "galera": {
+    "muestra": {
+      "galera1": {
+        "wsrep_cluster_status": "Primary",
+        "wsrep_cluster_size": "3",
+        "wsrep_local_state_comment": "Synced",
+        "wsrep_ready": "ON",
+        "wsrep_connected": "ON",
+        "wsrep_cluster_state_uuid": "ae06cb5a-d142-11f1-856b-9aa9bd0e24f4",
+        "filas": 12
+      },
+      "galera2": {
+        "wsrep_cluster_status": "Primary",
+        "wsrep_cluster_size": "3",
+        "wsrep_local_state_comment": "Synced",
+        "wsrep_ready": "ON",
+        "wsrep_connected": "ON",
+        "wsrep_cluster_state_uuid": "ae06cb5a-d142-11f1-856b-9aa9bd0e24f4",
+        "filas": 12
+      },
+      "galera3": {
+        "wsrep_cluster_status": "Primary",
+        "wsrep_cluster_size": "3",
+        "wsrep_local_state_comment": "Synced",
+        "wsrep_ready": "ON",
+        "wsrep_connected": "ON",
+        "wsrep_cluster_state_uuid": "ae06cb5a-d142-11f1-856b-9aa9bd0e24f4",
+        "filas": 12
+      }
+    },
+    "coincide_con_respaldo": true
+  },
+  "mongo": {
+    "miembros": [
+      [
+        "mongo1:27017",
+        "SECONDARY",
+        1
+      ],
+      [
+        "mongo2:27017",
+        "PRIMARY",
+        1
+      ],
+      [
+        "mongo3:27017",
+        "SECONDARY",
+        1
+      ]
+    ],
+    "documentos": 3,
+    "identicos_al_ensayo": true
+  },
+  "redis": {
+    "nodos": {
+      "redis1": {
+        "rol": "slave",
+        "enlace": "up",
+        "claves_db0": 0,
+        "sha256_valor": null,
+        "sentinel": "OK 3 usable Sentinels. Quorum and failover authorization can be reached"
+      },
+      "redis2": {
+        "rol": "slave",
+        "enlace": "up",
+        "claves_db0": 0,
+        "sha256_valor": null,
+        "sentinel": "OK 3 usable Sentinels. Quorum and failover authorization can be reached"
+      },
+      "redis3": {
+        "rol": "master",
+        "enlace": null,
+        "claves_db0": 0,
+        "sha256_valor": null,
+        "sentinel": "OK 3 usable Sentinels. Quorum and failover authorization can be reached"
+      }
+    },
+    "misma_clave_presente": false,
+    "clave": "store:products:cheapest"
+  },
+  "docker_stats": [
+    "distributed-ha-lab-galera-check3-1 0.56% 12.04MiB / 15.11GiB",
+    "distributed-ha-lab-galera-check2-1 0.48% 12.11MiB / 15.11GiB",
+    "distributed-ha-lab-presentation-keepalived-master-1 0.27% 996KiB / 15.11GiB",
+    "distributed-ha-lab-presentation-keepalived-backup-1 0.26% 988KiB / 15.11GiB",
+    "distributed-ha-lab-application-keepalived-master-1 0.23% 996KiB / 15.11GiB",
+    "distributed-ha-lab-application-keepalived-backup-1 0.23% 992KiB / 15.11GiB",
+    "distributed-ha-lab-galera-check1-1 0.64% 12.13MiB / 15.11GiB",
+    "distributed-ha-lab-galera1-1 0.67% 129MiB / 15.11GiB",
+    "distributed-ha-lab-galera3-1 0.18% 139.1MiB / 15.11GiB",
+    "distributed-ha-lab-nagios-1 4.41% 46.29MiB / 15.11GiB",
+    "distributed-ha-lab-mongo1-1 1.41% 127.1MiB / 15.11GiB",
+    "distributed-ha-lab-mongo2-1 1.15% 105.7MiB / 15.11GiB",
+    "distributed-ha-lab-mongo3-1 1.05% 200.6MiB / 15.11GiB",
+    "distributed-ha-lab-app2-1 0.53% 80.7MiB / 15.11GiB",
+    "distributed-ha-lab-app1-1 0.46% 78.25MiB / 15.11GiB",
+    "distributed-ha-lab-app3-1 0.63% 71.21MiB / 15.11GiB",
+    "distributed-ha-lab-galera2-1 0.47% 148.1MiB / 15.11GiB",
+    "distributed-ha-lab-presentation-entry-1 0.00% 43.42MiB / 15.11GiB",
+    "distributed-ha-lab-presentation-lb-backup-1 0.15% 43.46MiB / 15.11GiB",
+    "distributed-ha-lab-presentation-lb-master-1 0.20% 45.68MiB / 15.11GiB",
+    "distributed-ha-lab-web1-1 0.17% 4.812MiB / 15.11GiB",
+    "distributed-ha-lab-web3-1 0.06% 4.84MiB / 15.11GiB",
+    "distributed-ha-lab-web2-1 0.15% 5.773MiB / 15.11GiB",
+    "distributed-ha-lab-application-lb-backup-1 0.26% 44.7MiB / 15.11GiB",
+    "distributed-ha-lab-application-lb-master-1 0.20% 43.49MiB / 15.11GiB",
+    "distributed-ha-lab-db-proxy2-1 0.20% 11.48MiB / 15.11GiB",
+    "distributed-ha-lab-db-proxy1-1 0.25% 14.36MiB / 15.11GiB",
+    "distributed-ha-lab-sentinel2-1 0.74% 3.859MiB / 15.11GiB",
+    "distributed-ha-lab-sentinel1-1 0.74% 3.625MiB / 15.11GiB",
+    "distributed-ha-lab-sentinel3-1 0.77% 6.867MiB / 15.11GiB",
+    "distributed-ha-lab-redis3-1 5.37% 5.09MiB / 15.11GiB",
+    "distributed-ha-lab-redis1-1 5.88% 4.852MiB / 15.11GiB",
+    "distributed-ha-lab-redis2-1 6.26% 4.895MiB / 15.11GiB"
+  ],
+  "docker_disco": [
+    "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE",
+    "Images          26        21        6.937GB   1.287GB (18%)",
+    "Containers      40        33        1.909MB   200.7kB (10%)",
+    "Local Volumes   30        24        2.961GB   852.2MB (28%)",
+    "Build Cache     64        0         548.6MB   200.7kB"
+  ],
+  "rutas_del_invitado": [
+    "default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100",
+    "default via 192.168.1.254 dev enp0s9 proto dhcp src 192.168.1.88 metric 101",
+    "10.0.2.0/24 dev enp0s3 proto kernel scope link src 10.0.2.15 metric 100",
+    "192.168.1.0/24 dev enp0s9 proto kernel scope link src 192.168.1.88 metric 101"
+  ]
+}

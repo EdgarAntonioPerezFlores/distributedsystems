@@ -1,6 +1,6 @@
 # Inventario de solo lectura del equipo Windows que aloja la VM.
 [CmdletBinding()]
-param([string]$VM = 'sistemas', [string]$Salida = '.\resultados')
+param([string]$VM = 'sistemas', [string]$Salida = '.\resultados', [switch]$SoloHost)
 $ErrorActionPreference = 'Stop'
 $dir = New-Item -ItemType Directory -Path (Join-Path $Salida ('host-' + [guid]::NewGuid().ToString('N'))) -Force
 $os = Get-CimInstance Win32_OperatingSystem
@@ -14,6 +14,10 @@ $hw = Get-CimInstance Win32_ComputerSystem
 Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,
  @{Name='LibreGiB';Expression={[math]::Round($_.FreeSpace/1GB,2)}},
  @{Name='TotalGiB';Expression={[math]::Round($_.Size/1GB,2)}} | Export-Csv (Join-Path $dir.FullName 'discos.csv') -NoTypeInformation
+if ($SoloHost) {
+  Write-Output "Inventario del candidato guardado en $($dir.FullName)"
+  return
+}
 $cmd = Get-Command VBoxManage.exe -ErrorAction SilentlyContinue
 $vbox = if ($cmd) {$cmd.Source} else {Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe'}
 if (!(Test-Path $vbox)) {throw "Falta VBoxManage en este Windows. Inventario parcial en $($dir.FullName)"}

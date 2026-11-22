@@ -19,7 +19,7 @@ Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista
 | CPU Ubuntu | `vmstat`, ocho intervalos de un segundo, ignorando la primera línea histórica: media de usuario+sistema 46 %, máximo 86 %; carga 1/5/15 min 3.35 / 1.99 / 1.91 | Medición breve con el laboratorio en funcionamiento. Hace falta una serie sostenida para dimensionar picos y capacidad del host físico. |
 | Disco Ubuntu | `/dev/sda2` ext4: 163.46 GiB de sistema de archivos, 34.11 GiB usados, 122.44 GiB disponibles | La cifra anterior de 127 ya no describe el saldo actual. El espacio libre del invitado y el del VDI en D son capas diferentes. |
 | Docker, muestra del kernel a las 18:20 | 33 cgroups de contenedor; 1.85 GiB de memoria contabilizada, 1.41 GiB restando `inactive_file`. Delta de CPU en 8.068 s: 59.68 % de un núcleo, equivalente al 14.92 % de cuatro vCPU | Son dos vistas de la misma memoria. Las cifras ya forman parte del consumo de Ubuntu. No sumarlas a la RAM usada del invitado. |
-| Huella Docker en disco, última consulta al daemon a las 16:13 | Imágenes 6.937 GB, volúmenes 2.916 GB, caché 548.6 MB | Los respaldos alojados en el proyecto también ocupan ext4. Usar la sonda de lectura para actualizar la huella después de las recuperaciones. |
+| Huella Docker en disco a las 19:27 | 26 imágenes, 6.937 GB; 30 volúmenes, 2.961 GB; caché de compilación, 548.6 MB | 33 contenedores activos de 40. Los respaldos del proyecto también ocupan ext4. |
 
 [Medición de Ubuntu y del kernel](evidencias/capacidad-20261121/medicion-ubuntu.json) · [Muestra por contenedor](evidencias/capacidad-20261121/contenedores-cgroups.csv).
 
@@ -43,12 +43,20 @@ Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista
 
 [Salida nominal de Docker](evidencias/capacidad-20261121/docker-stats-1715.txt).
 
+## Comprobación directa de las 19:27 UTC−05:00
+
+Los tres Galera reportaron Primary, Synced, tamaño 3, el mismo UUID y 12 productos cada uno. Mongo2 era el primario; mongo1 y mongo3 eran secundarios sanos. Las tres reseñas coincidieron con el contenido canónico del respaldo restaurado. Redis3 era el maestro y ambos enlaces de réplica estaban activos. Los tres Sentinel confirmaron quórum. DB 0 tenía cero claves en los tres miembros: la clave de catálogo estaba ausente en esta muestra. Se desconoce cuándo o por qué quedó vacía la caché.
+
+Docker informó 33 contenedores activos, con 1457.4 MiB sumados y 35.03 % de un núcleo (8.76 % de las cuatro vCPU en esa lectura). Se confirmaron la salida preferida por NAT en enp0s3 y la ruta directa a la LAN Wi-Fi por enp0s9. La recomendación para el host Windows actual sigue siendo cero VMs adicionales mientras Compose permanezca en paralelo.
+
+[Evidencia de la terminal Ubuntu](evidencias/capacidad-20261121/preflight-1927.json).
+
 ## Datos y protección
 
 - **Galera.** Los tres miembros originales alcanzaron Primary/Synced, tamaño 3, UUID común; sus 12 productos coincidieron con el respaldo. A las 17:21:50 las tres sondas devolvieron HTTP 200 desde Nagios. Hoy se recalcularon las sumas de los tres archivos físicos y del dump lógico: los cuatro coincidieron. Se conservan las copias y el contenedor histórico de recuperación.
 - **MongoDB.** Un primario y dos secundarios sanos en la comprobación de las 17:15. A las 17:19:34 se verificó la restauración aislada de las tres reseñas y la comparación de contenido con el primario. Se revalidó el SHA-256 del archivo. Falta probar el arranque y la integridad del replica set completo tras reinicio.
 - **Redis.** Los tres Sentinel acreditaron quórum y la API pudo usar la caché. Esas pruebas no identifican una clave persistida. La configuración Compose contiene `save ""`, `appendonly no`, límite 128 MB y política `allkeys-lru`; la entrada de catálogo puede expirar o ser desalojada. La replicación puede conservarla durante un fallo parcial. Tras apagar todos los miembros se debe prever la reconstrucción desde SQL. Si el requisito académico exige conservar claves Redis tras apagado total, proponer persistencia AOF/RDB y PVC, presupuesto de I/O y prueba de restauración en un entorno separado antes de autorizar cambios al actual.
-- **Límite de esta sesión.** El kernel permitió tomar CPU y memoria Docker en vivo. El socket Docker denegó las consultas de aplicación y el acceso a netlink estaba restringido. Para refrescar el mismo corte desde la terminal normal de Ubuntu, `python3 scripts/preflight-capacidad.py` relee wsrep y filas, compara las reseñas con la restauración verificada, consulta roles, DBSIZE, quórum y la huella del valor de `store:products:cheapest`. Un valor ausente se registra como ausente. No se escribe una clave artificial. El resultado privado queda en `~/distributedsystems/backups/preflight-k3s-*/resultado.json`.
+- **Límite de esta sesión.** El kernel permitió tomar CPU y memoria Docker en vivo. El socket Docker denegó las consultas de aplicación y el acceso a netlink estaba restringido. La ejecución de las 19:27 desde la terminal normal de Ubuntu completó estas consultas. Para repetirlas, `python3 scripts/preflight-capacidad.py` relee wsrep y filas, compara las reseñas con la restauración verificada, consulta roles, DBSIZE, quórum y la huella del valor de `store:products:cheapest`. Un valor ausente se registra como ausente. No se escribe una clave artificial. El resultado privado queda en `~/distributedsystems/backups/preflight-k3s-*/resultado.json`.
 
 Continuar usando el checkout Compose y sus volúmenes actuales; el checkout K3s tiene sus propios nombres, almacenamiento, secretos y estado Terraform. Antes de importar datos, hacer copia actual, comprobar checksum, restaurar en destino vacío y comparar contenido. Guardar otra copia cifrada en un medio independiente autorizado; los respaldos actuales comparten disco físico con la VM. [Evidencias de restauración](RECUPERACION-COMPOSE-2026-11-21.md).
 
@@ -92,6 +100,8 @@ PVC explícitos para Galera, RabbitMQ y Mimir: **22 GiB** antes de Redis, Mongo,
 Los tres son **servidores** con etcd integrado y cargas distribuidas. Procurar una réplica de cada base o broker por nodo; verificar con `kubectl get pods -A -o wide`. Base: 48 GiB totales; usar fases y mantener Wazuh central en otro equipo o aplazar esa fase si las mediciones no dejan margen. Completo: 72 GiB totales. Tras perder un host quedan 48 GiB, menos que el extremo alto de 55.63 GiB con margen; en ese caso el objetivo es servicio degradado y mayoría de dos. Para recuperar toda la capacidad con un host ausente harían falta otros recursos y revisar anti-afinidad y almacenamiento. Una tercera réplica con anti-afinidad obligatoria o PVC local no se reubica automáticamente en uno de los dos supervivientes.
 
 En Windows actual, incluso dos VMs mínimas de 2 GB dejarían aproximadamente 1.86 GiB disponibles, sin margen para picos; tres agotarían el saldo. Tampoco se recomienda anidar tres servidores dentro de `sistemas`: competirían por cuatro vCPU con Compose, compartirían VDI y punto de fallo, y complicarían el uso de 80/443 y redes. Un laboratorio sólo de control con tres equipos de 2 vCPU/4 GiB cada uno puede ensayar etcd/Flux ligero por etapas; no acredita la pila completa. Para validar los candidatos medir RAM disponible, CPU habitual, SSD libre y tiempo con alimentación/red estables. El margen del anfitrión debe permanecer disponible **después** de asignar cada VM. Un equipo remoto en otra Wi-Fi puede ser cliente; ser nodo del clúster exige además la conectividad interna descrita a continuación.
+
+En cada candidato Windows se pueden obtener las cifras sin instalar VirtualBox con `& .\scripts\windows\Inventario-VirtualBox.ps1 -SoloHost`. Identificar el equipo al entregar equipo.csv y discos.csv e indicar si dispone de Ethernet en la misma LAN.
 
 ## Dos redes y un nombre TLS
 
