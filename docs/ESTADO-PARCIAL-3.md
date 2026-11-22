@@ -5,7 +5,7 @@
 
 La recuperación dejó tres Galera Primary/Synced con 12 productos por nodo y tres reseñas MongoDB verificadas. La última muestra tenía 33 contenedores activos, 1.42 GiB Docker y una caché Redis vacía con quórum Sentinel. El host Windows tenía 5.59 GiB disponibles con sistemas encendida. Se conserva Compose mientras se identifican hosts para los tres servidores K3s. [Capacidad](CAPACIDAD-K3S.md) · [Recuperación](RECUPERACION-COMPOSE-2026-11-21.md).
 
-Edgar comprobó desde su Windows la entrada HTTP de Compose. [Evidencias y capturas pendientes](evidencias/2026-11-21/windows-compose/README.md). El despliegue universitario de K3s sigue sin verificarse. Para la entrega del 30/11 se requieren las evidencias de aceptación de la [guía de validación](VALIDACION-K3S.md).
+Edgar comprobó desde su Windows la entrada HTTP de Compose. [Respuestas JSON y captura del navegador](evidencias/2026-11-21/windows-compose/README.md). El despliegue universitario de K3s sigue sin verificarse. Para la entrega del 30/11 se requieren las evidencias de aceptación de la [guía de validación](VALIDACION-K3S.md).
 
 En la revisión local se validaron 35 servicios Compose, la sintaxis de Bash y Node, la lectura de los YAML y las dependencias de Flux en dev y prod. La validación nativa de Terraform y la ejecución PowerShell/TLS de Daniela quedan pendientes en esta revisión. La ejecución histórica de CI figura a continuación.
 
