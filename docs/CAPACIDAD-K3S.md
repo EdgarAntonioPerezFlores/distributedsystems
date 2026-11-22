@@ -12,11 +12,13 @@ Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista
 
 ## Dos computadoras disponibles para la entrega del 30 de noviembre
 
-Inventarios comunicados por los propietarios. Edgar midió el 21 de noviembre hacia las 20:57 UTC−05:00. La muestra de Daniela carece de hora y medición de CPU en carga. Se planifica con la memoria disponible mientras Windows trabaja. La RAM dentro de `sistemas` ya está asignada.
+Edgar trabaja en Ubuntu, dentro de la VM VirtualBox `sistemas`, que ejecuta Compose. La medición directa del invitado mostró 4 vCPU, 15.11 GiB de RAM total, 8.22 GiB disponibles y 123 GiB libres en ext4. El inventario anterior de su anfitrión Windows (21 de noviembre, aproximadamente 20:57 UTC−05:00) sirve para dimensionar VMs hermanas. Sumar la memoria del invitado y del anfitrión contaría recursos dos veces.
+
+Daniela usa Windows. Sus archivos originales [equipo.csv](evidencias/2026-11-21/inventario-daniela/equipo.csv) y [discos.csv](evidencias/2026-11-21/inventario-daniela/discos.csv) respaldan la fila de Daniela. La marca UTC de equipo.csv corresponde al 21 de noviembre a las 21:54:24 UTC−05:00.
 
 | Anfitrión | RAM instalada / disponible | CPU lógicas | Disco libre | Uso actual |
 |---|---:|---:|---|---|
-| Edgar | 31.86 / 6.18 GiB | 8 | D 298.76 GiB, C 17.88 GiB | Mantener la VM Compose con 16 GiB y 4 vCPU |
+| Anfitrión de la VM de Edgar | 31.86 / 6.18 GiB | 8 | D 298.76 GiB, C 17.88 GiB | Mantener la VM Compose con 16 GiB y 4 vCPU |
 | Daniela | 15.19 / 1.89 GiB | 16 | C 41.52 GiB de 952.60 GiB | Cliente Windows para pruebas y posible anfitrión si alcanza los umbrales |
 
 **Decisión actual.** Cero VMs locales nuevas con las mediciones disponibles. El perfil oficial por servidor parte de dos núcleos y 2 GB para K3s y sus componentes empaquetados. Para la demostración proponemos tres servidores Linux con etcd, cada uno con 2 vCPU, 4 GiB de RAM y 30 GiB de SSD. Son 6 vCPU asignadas, 12 GiB y 90 GiB de disco en total, antes de los anfitriones. Es un presupuesto de prueba para ingreso, GitOps y una web pequeña. El plan académico pide tres *servidores*. Un servidor y dos agentes permitirían ensayar scheduling, pero tendrían un único plano de control. [Requisitos K3s](https://docs.k3s.io/installation/requirements) · [Quórum de etcd](https://docs.k3s.io/datastore/ha-embedded).
@@ -140,7 +142,7 @@ PVC explícitos para Galera, RabbitMQ y Mimir: **22 GiB** antes de Redis, Mongo,
 
 ## Referencia para la pila completa
 
-El dimensionamiento anterior de 4 vCPU, 16 GiB y 100 GiB por servidor (base), o 6 vCPU, 24 GiB y 120 GiB (completo), sirve para estimar la brecha respecto a la demostración ligera. En el reparto 2+1 se posponen las cargas que no quepan. Los equipos pueden repetir la medición en PowerShell con `& .\scripts\windows\Inventario-VirtualBox.ps1 -SoloHost` y conservar equipo.csv y discos.csv por anfitrión.
+El dimensionamiento anterior de 4 vCPU, 16 GiB y 100 GiB por servidor (base), o 6 vCPU, 24 GiB y 120 GiB (completo), sirve para estimar la brecha respecto a la demostración ligera. En el reparto 2+1 se posponen las cargas que no quepan. Los dos inventarios ya están disponibles. Solo procede repetir una medición si cambia la carga o el espacio antes del piloto.
 
 ## Dos redes y un nombre TLS
 
