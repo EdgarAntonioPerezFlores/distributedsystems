@@ -8,7 +8,7 @@ Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista
 
 **Mantener Compose en `sistemas` y asignar cero VMs K3s adicionales al Windows actual con la carga observada.** La segunda muestra del anfitrión registró 6.18 GiB de RAM disponible. Agregar una VM de 4 GiB dejaría aproximadamente 2.18 GiB para variaciones del host y sobrecarga de VirtualBox. Tres servidores al mínimo publicado de 2 GB cada uno consumirían unos 5.59 GiB incluso antes del SO invitado adicional, el hipervisor y las aplicaciones. El espacio libre en D permite alojar discos; la RAM y la competencia por CPU limitan el despliegue. La RAM disponible *dentro* de Ubuntu ya pertenece al invitado y no se debe sumar al saldo de Windows.
 
-**Propuesta de laboratorio:** tres servidores K3s con etcd en tres equipos físicos disponibles en la misma LAN cableada. Los dos anfitriones disponibles se evalúan a continuación; el tercer dominio físico sigue pendiente. Conservar el Windows actual como host de Compose durante el paralelo. Si el equipo sólo consigue dos hosts, el reparto 2+1 permite ensayar la pérdida de un nodo y del host minoritario. Si cae el host con dos votos se pierde la mayoría. Una demostración virtual con tres nodos en un host suficiente también sirve para fallos de proceso; el fallo o apagado del host detiene los tres. [Requisitos oficiales de K3s](https://docs.k3s.io/installation/requirements) · [Plan académico](../PLATFORM-MIGRATION-PLAN.md).
+**Distribución acordada.** Edgar y Daniela utilizarán únicamente sus dos computadoras. La demostración considera dos servidores virtuales en D de Edgar y uno en C de Daniela, condicionados al margen medido en ambos Windows. Compose conserva su VM y sus datos.
 
 ## Dos computadoras disponibles para la entrega del 30 de noviembre
 
@@ -32,10 +32,19 @@ Reservar por política de laboratorio 4 GiB de RAM disponible para cada Windows,
 
 Con las dos VMs, Edgar tendría 8 vCPU asignadas entre Compose y K3s frente a 8 procesadores lógicos físicos reportados por Windows. Medir CPU, paginación, espacio y latencia del catálogo bajo uso habitual antes y durante un piloto autorizado. Si para alcanzar el objetivo hay que reducir la VM Compose o aparece paginación sostenida o degradación de la API, descartar ese reparto. Confirmar SSD, LAN cableada común y direcciones estables antes de asignar nodos. Con etcd de tres miembros hacen falta dos votos. La caída de Daniela deja dos servidores en Edgar; la caída de Edgar deja uno. La continuidad de ingreso depende además de las réplicas, los endpoints y dónde viven los datos.
 
-### Alternativas para demostrar la plataforma
+### Continuidad del proyecto en los dos equipos
 
-1. **Preferida si hay acceso institucional o presupuesto aprobado:** alojar los tres servidores de laboratorio en una red privada de infraestructura externa, con discos persistentes. Las dos computadoras locales necesitan liberar 0 GiB para VMs y Daniela conserva su función de cliente. Confirmar cuota para las tres instancias, coste, persistencia y ubicación física o zona antes de contratar. Tres invitados en un único host externo sirven para una demostración lógica. La disponibilidad física exige dominios de fallo independientes comprobados. Sin acceso a cómputo adicional ni mayor holgura local, limitar el avance a CI y preparación de IaC.
-2. **Un servidor externo y uno en cada PC:** cada Windows necesita 8.5 GiB disponibles y 50 GiB de espacio libre en el volumen elegido. Edgar tendría que liberar 2.32 GiB de RAM y 0 GiB en D; Daniela, 6.61 GiB de RAM y 8.48 GiB en C. El tercero requiere 2 vCPU, 4 GiB y 30 GiB SSD. Un equipo prestado en la misma LAN simplifica la red. Para mezclar nube y LAN, verificar rutas privadas bidireccionales, RTT y estabilidad de etcd; una VIP anunciada por MetalLB en capa 2 queda limitada al segmento local. Preferir el clúster externo completo cuando no se pueda sostener esa red. Para pruebas desde Windows usar un nombre HTTPS estable de Traefik, DNS y certificado válidos, con acceso privado por Tailscale si procede. La prueba del cliente no sustituye la prueba entre nodos.
+Si las nuevas mediciones siguen por debajo del umbral, avanzar con IaC, pruebas de CI y preparación de la ruta mínima de Flux. Dejar el despliegue pendiente. Para medir, cerrar solo las aplicaciones prescindibles durante la demostración y mantener la VM Compose encendida. Repetir el inventario con las aplicaciones de clase abiertas y conservar las muestras por host.
+
+**Comprobaciones realizadas en Ubuntu.** En el sistema de archivos de la VM, `systemctl --root=/ is-enabled docker.service` devolvió `enabled`. La configuración efectiva del checkout Compose pasó `docker compose config --quiet`. Galera 1–3, Mongo 1–3 y Redis 1–3 declaran `unless-stopped` y volúmenes para sus directorios de datos. Los volúmenes de Redis no cambian su política de caché sin persistencia. La verificación previa del catálogo y de las réplicas figura en [Resultados](RESULTADOS.md). Falta demostrar el arranque de la VM desde Windows y registrar si hubo intervención manual hasta recuperar el catálogo.
+
+| Momento | Procedimiento |
+|---|---|
+| Antes del cierre programado | Guardar el trabajo, anotar la hora, el identificador de arranque de Ubuntu y la salud del catálogo. Verificar una copia recuperable fuera del disco virtual y registrar cuándo se tomó. Mantener el checkout, el archivo local de entorno y los nombres de los volúmenes. |
+| Apagado | Usar el apagado normal de Ubuntu y esperar a que VirtualBox muestre la VM apagada antes de apagar Windows. Evitar forzar el apagado, borrar volúmenes o detener manualmente contenedores con política unless-stopped. Un corte eléctrico puede impedir un cierre limpio. |
+| Siguiente encendido | Arrancar Windows y comprobar si VirtualBox inicia sistemas automáticamente. Si se inicia a mano, anotarlo. En Ubuntu registrar un nuevo boot ID con `cat /proc/sys/kernel/random/boot_id`, comprobar `systemctl is-active docker`, ejecutar `docker compose ps -a` desde el proyecto y consultar `curl -fsS --max-time 10 http://127.0.0.1/api/health/deep`. Medir el tiempo hasta que SQL, MongoDB y caché devuelvan true. |
+| Aceptación de datos | Verificar los 12 productos por miembro Galera, los estados Primary/Synced y tamaño 3, un primario Mongo con dos secundarios y tres reseñas, y un maestro Redis con dos réplicas enlazadas y quórum Sentinel. Si Galera pierde quórum, conservar los volúmenes y registrar estado y logs de los tres miembros antes de decidir la recuperación. Evitar un bootstrap forzado o ejecutar scripts de primera instalación. |
+| Futuro K3s | Con dos servidores en Edgar, si este host se apaga el plano de control pierde mayoría. Tras su retorno verificar tres nodos Ready, salud de etcd, SHA de Flux, HTTPS de Traefik y el hash de un marcador persistente. Custodiar snapshots de etcd, el token y copias independientes de los datos de PVC. |
 
 ### Alcance y aceptación por etapas
 
@@ -47,7 +56,7 @@ Con las dos VMs, Edgar tendría 8 vCPU asignadas entre Compose y K3s frente a 8 
 | Recuperación | Crear un PVC de prueba con un marcador y registrar hash, volumen y nodo. Con autorización reiniciar un invitado por vez y esperar su recuperación antes del siguiente. Ensayar después el reinicio ordenado completo en otra ventana. | Antes y después comparar nodos Ready, quórum, SHA de Flux, HTTP 200 y hash del marcador. Registrar tiempo e intervenciones. Con almacenamiento local probar el retorno del mismo disco; un reinicio de VM y la pérdida del host son pruebas distintas. |
 | Cargas posteriores | Medir uso y requests tras cada fase. Si hay margen, probar RabbitMQ único con worker y mensaje persistente, u OTel con una petición trazada. | Registrar entrega y procesamiento o ID de traza. Aplazar RabbitMQ de tres miembros, las bases replicadas y LGTM/Wazuh completos hasta dimensionar memoria, CPU y PVC. Usar datos de ensayo y respaldos restaurados en volúmenes nuevos. |
 
-La pila presupuestada con margen exige **36.80–55.63 GiB de RAM agregada con Wazuh central**, además de verificar almacenamiento y colocación por nodo. El perfil completo de referencia figura más adelante. Compose sigue siendo la plataforma comprobada para Galera, MongoDB y Redis. Mantener el catálogo en su endpoint actual y validar su salud antes y después de cualquier piloto. Aprobar por separado el destino, coste si aplica, conectividad y provisión antes de instalar.
+La pila presupuestada con margen exige **36.80–55.63 GiB de RAM agregada con Wazuh central**, además de verificar almacenamiento y colocación por nodo. El perfil completo de referencia figura más adelante. Compose sigue siendo la plataforma comprobada para Galera, MongoDB y Redis. Mantener el catálogo en su endpoint actual y validar su salud antes y después de cualquier piloto. Aprobar por separado la conectividad y la provisión en los dos anfitriones antes de instalar.
 
 ## Recursos medidos
 
@@ -129,19 +138,9 @@ PVC explícitos para Galera, RabbitMQ y Mimir: **22 GiB** antes de Redis, Mongo,
 
 [Manifiestos de aplicaciones](../deploy/base/apps.yaml) · [Datos](../deploy/platform/data/resources.yaml) · [Observabilidad](../deploy/platform/observability/stack.yaml) · [RabbitMQ Operator](https://www.rabbitmq.com/kubernetes/operator/using-operator) · [Wazuh quickstart](https://documentation.wazuh.com/current/quickstart.html).
 
-## Distribución de referencia para la pila completa y tolerancia
+## Referencia para la pila completa
 
-| Servidor propuesto | Dominio físico | Perfil base de clase | Perfil completo recomendado |
-|---|---|---|---|
-| catalog-0 | equipo A de referencia | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
-| catalog-1 | equipo B independiente | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
-| catalog-2 | equipo C independiente | 4 vCPU, 16 GiB, SSD 100 GiB | 6 vCPU, 24 GiB, SSD 120 GiB |
-
-Los tres son **servidores** con etcd integrado y cargas distribuidas. Procurar una réplica de cada base o broker por nodo; verificar con `kubectl get pods -A -o wide`. Base: 48 GiB totales; usar fases y mantener Wazuh central en otro equipo o aplazar esa fase si las mediciones no dejan margen. Completo: 72 GiB totales. Tras perder un host quedan 48 GiB, menos que el extremo alto de 55.63 GiB con margen; en ese caso el objetivo es servicio degradado y mayoría de dos. Para recuperar toda la capacidad con un host ausente harían falta otros recursos y revisar anti-afinidad y almacenamiento. Una tercera réplica con anti-afinidad obligatoria o PVC local no se reubica automáticamente en uno de los dos supervivientes.
-
-En Windows actual, incluso dos VMs mínimas de 2 GB dejarían aproximadamente 2.45 GiB disponibles en la segunda muestra. Tres dejarían apenas 0.59 GiB antes de la sobrecarga. Tampoco se recomienda anidar tres servidores dentro de `sistemas`: competirían por cuatro vCPU con Compose, compartirían VDI y punto de fallo, y complicarían el uso de 80/443 y redes. Un laboratorio sólo de control con tres equipos de 2 vCPU/4 GiB cada uno puede ensayar etcd/Flux ligero por etapas; no acredita la pila completa. Para validar los candidatos medir RAM disponible, CPU habitual, SSD libre y tiempo con alimentación/red estables. El margen del anfitrión debe permanecer disponible **después** de asignar cada VM. Un equipo remoto en otra Wi-Fi puede ser cliente; ser nodo del clúster exige además la conectividad interna descrita a continuación.
-
-En cada candidato Windows se pueden obtener las cifras sin instalar VirtualBox con `& .\scripts\windows\Inventario-VirtualBox.ps1 -SoloHost`. Identificar el equipo al entregar equipo.csv y discos.csv e indicar si dispone de Ethernet en la misma LAN.
+El dimensionamiento anterior de 4 vCPU, 16 GiB y 100 GiB por servidor (base), o 6 vCPU, 24 GiB y 120 GiB (completo), sirve para estimar la brecha respecto a la demostración ligera. En el reparto 2+1 se posponen las cargas que no quepan. Los equipos pueden repetir la medición en PowerShell con `& .\scripts\windows\Inventario-VirtualBox.ps1 -SoloHost` y conservar equipo.csv y discos.csv por anfitrión.
 
 ## Dos redes y un nombre TLS
 
