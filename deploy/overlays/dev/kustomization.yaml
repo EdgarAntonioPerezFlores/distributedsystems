@@ -5,9 +5,9 @@ resources:
 images:
 - name: catalog-api
   newName: ghcr.io/edgarantonioperezflores/distributedsystems-api
-  newTag: sha-741e584043f4212d14afb7b1ff8f18f875bbd05f
+  newTag: sha-21130ea27323595ae38ead69e807817a93c62217
 - name: catalog-web
   newName: ghcr.io/edgarantonioperezflores/distributedsystems-web
-  newTag: sha-741e584043f4212d14afb7b1ff8f18f875bbd05f
+  newTag: sha-21130ea27323595ae38ead69e807817a93c62217
 patches:
 - path: web-entrega.yaml
