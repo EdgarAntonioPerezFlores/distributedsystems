@@ -829,3 +829,11 @@ Los requisitos de arquitectura y archivos de entrega — [JPG](arquitectura.jpg)
 La API de salud profunda devolvió SQL, MongoDB y caché en `true`, según la salida comunicada por Edgar. Galera mostró tres miembros Primary y Synced, con tamaño 3, listos y con 12 productos por miembro. En la terminal de Ubuntu se observó que mongo2 era PRIMARY, mongo1 y mongo3 eran SECONDARY, los tres tenían salud 1 y la colección de reseñas contenía tres documentos.
 
 Redis3 informó `role:master` y dos réplicas conectadas. Redis1 y redis2 informaron `master_link_status:up`. Cada uno de los tres Sentinel devolvió OK para el quórum de cachemaster. Estas lecturas documentan la salud de Compose durante la comprobación. La persistencia de claves de caché, el arranque sin intervención y la conmutación durante un fallo quedan pendientes de pruebas específicas.
+
+## Platform CI en main tras corregir la construcción web
+
+La [ejecución #12](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/44984538936) detectó una discrepancia de SHA-256 en la descarga de la clave pública de NGINX. El commit `21130ea` incorporó la clave verificada al contexto de construcción. El commit posterior `a5626b4` actualizó las referencias de imágenes de dev.
+
+La [ejecución #13](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/44985685601) sobre main terminó con éxito. Pasaron las pruebas de eventos, Terraform (formato, inicialización sin backend y validación), TFLint, Checkov y la validación de manifiestos demo, dev y prod. Se construyeron las imágenes web y API y ambas pasaron los escaneos configurados de Trivy.
+
+La aceptación en los equipos de Edgar y Daniela sigue pendiente de tres nodos Ready, reconciliación de Flux, acceso HTTPS desde PowerShell y recuperación tras un reinicio con comprobación de datos.
