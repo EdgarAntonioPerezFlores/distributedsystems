@@ -7,5 +7,5 @@ terraform {
 variable "environment" { type = string }
 resource "flux_bootstrap_git" "cluster" {
   path             = "clusters/${var.environment}"
-  components_extra = ["image-reflector-controller", "image-automation-controller"]
+  components_extra = var.environment == "demo" ? [] : ["image-reflector-controller", "image-automation-controller"]
 }

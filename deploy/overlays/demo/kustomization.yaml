@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: catalog-demo
+resources:
+  - web.yaml
+configMapGenerator:
+  - name: demo-page
+    files:
+      - index.html

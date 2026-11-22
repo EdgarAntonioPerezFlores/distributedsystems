@@ -13,8 +13,8 @@ variable "git_key_file" { type = string }
 variable "environment" {
   type = string
   validation {
-    condition     = contains(["dev", "prod"], var.environment)
-    error_message = "Usar dev o prod."
+    condition     = contains(["demo", "dev", "prod"], var.environment)
+    error_message = "Usar demo, dev o prod."
   }
 }
 variable "k3s_version" {
