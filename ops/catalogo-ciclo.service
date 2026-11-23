@@ -1,0 +1,18 @@
+[Unit]
+Description=Cierre ordenado y arranque verificado de Galera en sistemas
+After=docker.service snap.docker.dockerd.service
+Requires=snap.docker.dockerd.service
+
+[Service]
+User=ed
+SupplementaryGroups=docker
+Type=oneshot
+RemainAfterExit=yes
+StateDirectory=catalogo-ciclo
+ExecStart=/usr/local/sbin/galera-ciclo-vm start
+ExecStop=/usr/local/sbin/galera-ciclo-vm stop
+TimeoutStartSec=20min
+TimeoutStopSec=20min
+
+[Install]
+WantedBy=multi-user.target

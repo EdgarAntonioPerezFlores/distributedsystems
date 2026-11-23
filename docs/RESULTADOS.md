@@ -836,4 +836,16 @@ La [ejecución #12](https://github.com/EdgarAntonioPerezFlores/distributedsystem
 
 La [ejecución #13](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/44985685601) sobre main terminó con éxito. Pasaron las pruebas de eventos, Terraform (formato, inicialización sin backend y validación), TFLint, Checkov y la validación de manifiestos demo, dev y prod. Se construyeron las imágenes web y API y ambas pasaron los escaneos configurados de Trivy.
 
-La aceptación en los equipos de Edgar y Daniela sigue pendiente de tres nodos Ready, reconciliación de Flux, acceso HTTPS desde PowerShell y recuperación tras un reinicio con comprobación de datos.
+El alcance del 23 de noviembre deja Flux para una fase posterior. Para aceptar el despliegue directo en los equipos de Edgar y Daniela falta comprobar tres nodos Ready, acceso HTTPS desde PowerShell y recuperación tras un reinicio con comprobación de datos.
+
+## Capacidad de Ubuntu antes de evaluar k3d · 22 de noviembre
+
+La consulta a la salud profunda de Compose dio 28 respuestas sanas en 30 muestras. La CPU media fue 14.8 %, con máximo de 32.4 %, y la RAM disponible mínima fue 9.57 GiB. El p95 entre las respuestas sanas fue 24.4 ms. Hubo dos HTTP 503 a las 00:24:41 y 00:27:45 (UTC−05:00), con duraciones de 1564.4 y 1665.5 ms. El muestreo registró el código y el tiempo; falta determinar el origen de ambos fallos antes del piloto. [Muestras originales](evidencias/2026-11-22/capacidad-compose/muestras.csv).
+
+Una segunda serie obtuvo 26 respuestas sanas de 30. Los cuatro HTTP 503 devolvieron el mensaje genérico de excepción de la API. Tres trazas terminaron en app2 y una en app1. El código consulta SQL y MongoDB en paralelo y comprueba después el estado de Redis. Falta correlacionar los errores internos con estas horas. [Segunda serie por API](evidencias/2026-11-22/capacidad-compose/salud-por-api.csv).
+
+## Interrupción del 23 de noviembre y estado de Compose
+
+Tras retomar la sesión, Ubuntu conservaba el mismo identificador de arranque que durante el diagnóstico anterior. Docker mostró MongoDB y Redis con sus tres miembros sanos, Nagios y las API en ejecución. La solicitud HTTP a la salud profunda seguía contestando 503. Los tres miembros normales de Galera estaban detenidos. Se verificaron nuevamente los SHA-256 de los tres archivos en frío; en cada copia, wsrep-recover había recuperado el mismo UUID y la posición 186. También se compararon los archivos de los tres volúmenes originales con sus respectivas copias en frío. Todos coincidieron y los volúmenes estaban sin escritores. El operador eligió conservar SQL detenido. Los respaldos y registros privados permanecen fuera de Git.
+
+La unidad propuesta en ops/catalogo-ciclo.service y el script scripts/galera-ciclo-vm.sh quedan para una prueba controlada con el clúster sano. La unidad aún no se instaló. El arranque automático propuesto exige un marcador de cierre normal, un volumen sin escritores y la marca segura emitida por Galera. Validar primero con copias y ensayar un ciclo completo antes de habilitarlo en sistemas.
