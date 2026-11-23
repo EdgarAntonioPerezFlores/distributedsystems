@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)][ValidateSet('conexion','frontend','api','disponibilidad','rendimiento','recuperacion','gitops','otra-red')][string]$Prueba,
+  [Parameter(Mandatory)][ValidateSet('conexion','frontend','api','disponibilidad','rendimiento','recuperacion','otra-red')][string]$Prueba,
   [Parameter(Mandatory)][ipaddress]$Direccion,
   [Parameter(Mandatory)][string]$Certificado,
   [string]$NombreTLS = 'catalog.lab.test',
@@ -9,9 +9,6 @@ param(
   [ValidateRange(1,60)][int]$Intervalo = 2,
   [string]$Red,
   [ipaddress]$ParTailscale,
-  [string]$Revision,
-  [string]$Marca,
-  [string]$AdministradorSSH,
   [string]$Salida = '.\resultados'
 )
 $ErrorActionPreference = 'Stop'
@@ -32,27 +29,10 @@ if ($Prueba -in @('conexion','otra-red')) {
   $vpn | Out-File (Join-Path $dir.FullName 'tailscale.txt')
   if ($exitVpn -ne 0) {Write-Warning "Tailscale ping fallo ($exitVpn)"; $failed++}
 }
-if ($Prueba -eq 'gitops') {
-  if ($Revision -notmatch '^[a-fA-F0-9]{40}$' -or $Marca -notmatch '^v[0-9]+$' -or $AdministradorSSH -notmatch '^[a-zA-Z0-9_][a-zA-Z0-9_.-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$') {throw 'Indica SHA completo, marca v1/v2 y usuario@equipo administrador autorizado.'}
-  $sshOptions = @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',$AdministradorSSH)
-  $flux = & ssh.exe @sshOptions 'kubectl -n flux-system get kustomization apps -o json'
-  if ($LASTEXITCODE) {throw 'No se pudo consultar Flux por SSH.'}
-  $state = ($flux -join [Environment]::NewLine) | ConvertFrom-Json
-  $pods = & ssh.exe @sshOptions 'kubectl -n catalog get pods -l app=web -o json'
-  if ($LASTEXITCODE) {throw 'No se pudieron consultar los pods web.'}
-  $list = (($pods -join [Environment]::NewLine) | ConvertFrom-Json).items
-  $ready = @($state.status.conditions | Where-Object {$_.type -eq 'Ready' -and $_.status -eq 'True'})
-  $rows = @($list | ForEach-Object {
-    [pscustomobject]@{Pod=$_.metadata.name;Marca=$_.metadata.annotations.'laboratorio.unicaribe/entrega';Listo=(@($_.status.conditions | Where-Object {$_.type -eq 'Ready' -and $_.status -eq 'True'}).Count -gt 0);Revision=$state.status.lastAppliedRevision;UTC=[datetime]::UtcNow.ToString('o')}
-  })
-  $rows | Export-Csv (Join-Path $dir.FullName 'flux.csv') -NoTypeInformation
-  if (!$ready.Count -or $state.status.lastAppliedRevision -notlike "*$Revision" -or $rows.Count -lt 1 -or @($rows | Where-Object {$_.Marca -ne $Marca -or !$_.Listo}).Count) {Write-Warning 'Flux o los pods no coinciden con la revision esperada'; $failed++}
-}
 $paths = switch ($Prueba) {
  'api' {@('/api/healthz','/api/readyz','/api/health/deep')}
  'rendimiento' {'/api/products/cheapest'}
  'recuperacion' {'/api/health/deep'}
- 'gitops' {'/api/health/deep'}
  default {'/'}
 }
 $count = if ($Prueba -in @('disponibilidad','rendimiento','recuperacion')) {$Muestras} else {1}

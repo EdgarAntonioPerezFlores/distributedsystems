@@ -1,4 +1,7 @@
 # Estado del tercer parcial · corte del 21 de noviembre de 2026
+
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
 **Entrega prevista: 30 de noviembre.** [Implementación y despliegue](MIGRACION-K3S.md) · [criterios, caos y restauración](VALIDACION-K3S.md) · [PR de la migración](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/2).
 
 ## Referencia Compose y pruebas pendientes

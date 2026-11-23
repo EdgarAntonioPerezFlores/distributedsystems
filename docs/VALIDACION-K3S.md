@@ -1,5 +1,8 @@
 # Ensayo de aceptación en las computadoras de la entrega
 
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
+
 1. Anotar la relación equipo físico / VM / nodo, recursos asignados, versión K3s, revisión exacta e IP del cliente (sólo direcciones privadas en un informe público). Guardar `kubectl get nodes -o wide`, `kubectl -n catalog get pods -o wide` y `flux get all -A`. Los tres nodos deben ser servidores etcd y las tres réplicas web/API deben repartirse entre ellos.
 2. Confirmar Galera Primary, size=3, wsrep_ready=ON y Synced **en cada nodo**; Mongo con un PRIMARY y dos SECONDARY; Sentinel con quórum; Rabbit con tres miembros y colas quorum. Comparar durante y después del experimento. HTTP 200 no demuestra estas condiciones.
 3. Ejecutar la carga de [la guía](MIGRACION-K3S.md). Usar la misma ruta, c20 y 600 s, y conservar salida y saturación. Desde otro terminal registrar una sonda por segundo con hora UTC. Si se instala Chaos Mesh en el lab, aplicar `kubectl apply -f deploy/experiments/web-pod-failure.yaml` y guardar el estado del experimento y los eventos. Desaplicar sólo el experimento cuando termine. La ejecución no forma parte de la reconciliación Flux. Hacer el ensayo de pérdida de un servidor por separado: no provocar otro fallo si se perdió quórum. Verificar desde la raíz con `bash scripts/k3s-recovery-check.sh` (lecturas). Para ensayar idempotencia en dev con credenciales de prueba, ejecutar por separado `bash scripts/k3s-review-test.sh`; envía dos POST y deja una reseña de ensayo. No confundir 503, timeout y fallo de integridad; reportar cada uno.

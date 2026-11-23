@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 repo=$(git rev-parse --show-toplevel)
-dir="${CATALOG_TF_LOCAL_DIR:-$HOME/.local/state/catalog-k3s-dev}"
+dir="${CATALOG_TF_LOCAL_DIR:-$HOME/.local/state/catalog-k3s-directo}"
 mkdir -p "$dir"
 if [[ -e "$dir/.terraform/terraform.tfstate" ]]; then
   python3 - "$dir/.terraform/terraform.tfstate" <<'PY'
@@ -11,7 +11,7 @@ import json,sys
 assert json.load(open(sys.argv[1])).get('backend',{}).get('type')=='local','No mezclar backends'
 PY
 fi
-cp "$repo/infra/terraform/"*.tf "$repo/infra/terraform/.terraform.lock.hcl" "$dir/"
+cp "$repo/infra/terraform/"*.tf "$dir/"
 mkdir -p "$dir/modules"
 cp -R "$repo/infra/terraform/modules/." "$dir/modules/"
 # Keep the tracked S3 backend in the project; this private copy is explicitly dev-only.

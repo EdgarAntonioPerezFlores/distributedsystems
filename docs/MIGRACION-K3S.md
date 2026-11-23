@@ -1,4 +1,7 @@
 # Migración del catálogo a K3s — entrega 30 de noviembre
+
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
 Base: `f018537` (congelada en `segundo-parcial`). La rama `proyecto-ha-virtualbox` conserva el ensayo de web1; el informe de main ya registra sus 144/145 muestras y la correlación temporal. No mezclar el Compose del parcial 2 con los archivos de este despliegue. Los cambios sin commit dentro de las VMs no son visibles en GitHub: revisar allí `git status -sb`, `git log --oneline --all -8` y `git stash list` antes de cambiar de rama.
 
 ## Diseño e implementación

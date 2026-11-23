@@ -14,8 +14,3 @@ module "storage" {
   depends_on = [module.nodes]
   kubeconfig = pathexpand(var.kubeconfig)
 }
-module "flux_bootstrap" {
-  source      = "./modules/flux-bootstrap"
-  environment = var.environment
-  depends_on  = [module.storage]
-}

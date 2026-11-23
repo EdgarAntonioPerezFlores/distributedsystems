@@ -1,5 +1,8 @@
 # Arquitectura y decisiones
 
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
+
 ![Arquitectura](arquitectura.jpg)
 
 Diagrama inspirado en el estilo visual cloud/AWS de la referencia: contenedores, grupos y conexiones. **La implementación es Docker en VirtualBox, no servicios desplegados en AWS.** Los símbolos son genéricos y no sustituyen HAProxy por ELB, MariaDB por RDS, ni MongoDB por DocumentDB.

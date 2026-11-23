@@ -41,22 +41,3 @@ jobs:
           provenance: true
       - run: cosign sign --yes "$IMAGE@$DIGEST"
         env: {IMAGE: '${{ steps.names.outputs.image }}', DIGEST: '${{ steps.build.outputs.digest }}'}
-  gitops:
-    needs: publish
-    if: github.ref_type == 'branch'
-    runs-on: ubuntu-latest
-    permissions: {contents: write}
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.ref_name }}', fetch-depth: 0}
-      - run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
-          if ! git diff --quiet "$GITHUB_SHA" HEAD -- application worker web database .github/workflows/release.yml; then
-            echo 'Existe una revisión posterior que debe publicar sus propias imágenes.'
-            exit 0
-          fi
-          sed -i "s/newTag: .*/newTag: sha-$GITHUB_SHA/" deploy/overlays/dev/kustomization.yaml
-          git config user.name github-actions
-          git config user.email actions@users.noreply.github.com
-          git add deploy/overlays/dev
-          git diff --cached --quiet || { git commit -m "Deploy images sha-$GITHUB_SHA to dev"; git push; }

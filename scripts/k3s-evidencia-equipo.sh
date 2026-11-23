@@ -14,7 +14,7 @@ for n in nodes:
  print(n['metadata']['name'], n['metadata']['labels'].get('lab-pc','PC física no documentada'))
 PY
 kubectl -n catalog get pods,pvc,svc,ingress,hpa,pdb -o wide > "$out/topologia.txt"
-flux get kustomizations -A > "$out/flux.txt"
+kubectl -n catalog get deployments -o wide > "$out/despliegues.txt"
 git rev-parse HEAD > "$out/revision-cliente.txt"
 kubectl -n catalog get deployments -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.template.spec.containers[*].image}{"\n"}{end}' > "$out/imagenes.txt"
 curl -fsS "${BASE_URL%/}/api/health/deep" > "$out/salud-antes.json"

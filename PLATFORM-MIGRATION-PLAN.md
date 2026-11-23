@@ -1,5 +1,8 @@
 # Platform Migration Plan: Kubernetes, Queues, IaC, CI/CD, Observability, Security
 
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](docs/DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
+
 This plan complements [ToDo.md](./ToDo.md). It describes how to move the
 Compose-based stack (see [README.md](./README.md)) to Kubernetes with the
 technologies below. Docker Compose stays as the local development environment.
@@ -107,6 +110,8 @@ flowchart LR
   requirement appears.
 
 ### Phase 5 – GitOps with FluxCD
+
+**No requerida por indicación del profesor, 23/11/2026.**
 Use cases to implement:
 - [ ] **Cluster bootstrap**: `clusters/<env>/` holds Flux `GitRepository` and
   `Kustomization` objects; Terraform only bootstraps Flux itself.
@@ -181,7 +186,7 @@ worker/                          # queue consumer
 ## Suggested order
 
 1. Phase 0 and 1 (images, Terraform, K3s).
-2. Phase 5 bootstrap (Flux) so everything after is deployed via Git.
+2. Direct staged deployment with Helm and Kustomize.
 3. Phase 2 (stateless apps, then data operators).
 4. Phase 4 (CI/CD) alongside Phase 2.
 5. Phase 6 (OTel + LGTM) before introducing queues, so queue work is traceable.

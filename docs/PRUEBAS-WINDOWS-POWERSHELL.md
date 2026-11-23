@@ -1,5 +1,8 @@
 # Pruebas del catálogo desde Windows
 
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
+
 La prueba local de Edgar ya tiene [comandos y resultados de Compose](evidencias/2026-11-21/windows-compose/README.md). Para la prueba de K3s, Ana Daniela necesita el ZIP de esta entrega, la IPv4 real de la VIP que anuncia MetalLB, la IPv4 Tailscale del Ubuntu que la enruta y el certificado público de confianza entregado por Edgar. Confirmar con él la huella SHA-256 por otro canal. La prueba mantiene el nombre catalog.lab.test en HTTPS, SNI y Host. Una IP de Tailscale por sí sola no hace que Traefik escuche allí.
 
 ## Preparación

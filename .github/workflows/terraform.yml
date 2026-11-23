@@ -31,6 +31,11 @@ jobs:
         run: |
           terraform init -input=false -backend-config="bucket=$BUCKET" -backend-config="region=$REGION" -backend-config="key=catalog/terraform.tfstate" -backend-config="use_lockfile=true"
           terraform workspace select prod
+          state=$(terraform state list)
+          if grep -q '^module\.flux_bootstrap\.' <<< "$state"; then
+            echo "Estado histórico con Flux: revisar por separado antes de planificar." >&2
+            exit 1
+          fi
           terraform plan -input=false -var-file=/etc/catalog/prod.tfvars -out="$RUNNER_TEMP/catalog.tfplan"
       - if: inputs.pr_number != '' && inputs.action == 'plan'
         env: {GH_TOKEN: '${{ github.token }}', PR: '${{ inputs.pr_number }}'}

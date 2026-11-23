@@ -7,16 +7,6 @@ variable "servers" {
 }
 variable "ssh_user" { type = string }
 variable "kubeconfig" { type = string }
-variable "git_url" { type = string }
-variable "git_branch" { type = string }
-variable "git_key_file" { type = string }
-variable "environment" {
-  type = string
-  validation {
-    condition     = contains(["demo", "dev", "prod"], var.environment)
-    error_message = "Usar demo, dev o prod."
-  }
-}
 variable "k3s_version" {
   type    = string
   default = "v1.33.5+k3s1"

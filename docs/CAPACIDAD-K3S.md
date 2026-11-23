@@ -1,5 +1,8 @@
 # Capacidad y decisión de despliegue de K3s
 
+**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+
+
 **Universidad del Caribe · Sistemas Distribuidos · 21 de noviembre de 2026**
 
 Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista el 30 de noviembre. Base de la migración revisada: `fec51623`. El alcance de esta etapa es planificación y diagnóstico de lectura.
