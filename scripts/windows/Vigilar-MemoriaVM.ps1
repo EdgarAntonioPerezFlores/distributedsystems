@@ -27,12 +27,13 @@ do {
   } catch {
     throw "Pausar las pruebas: falta una medicion o su registro. $($_.Exception.Message)"
   }
+  Write-Host ("{0:HH:mm:ss} Windows: {1:N3} GiB disponibles [{2}]" -f (Get-Date), ($bytes / 1GB), $estado)
   if ($estado -eq 'DETENER') {
     throw 'Detener las pruebas. Si la segunda VM esta encendida, solicitar autorizacion para apagarla ordenadamente.'
   }
   if ($estado -eq 'APLAZAR') { throw 'Aplazar la creacion o el inicio: se requieren 7 GiB disponibles antes del arranque.' }
   if ($Fase -eq 'Antes' -and $inicio.Elapsed.TotalSeconds -ge 60) {
-    Write-Host 'Precomprobacion completada. Se requiere autorizacion antes de crear la VM.'
+    Write-Host 'Precomprobacion completada. Continuar solo dentro de la autorizacion vigente.'
     return
   }
   Start-Sleep -Seconds 1
