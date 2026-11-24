@@ -3,7 +3,7 @@
 set -euo pipefail
 : "${KUBECONFIG:?Seleccione el kubeconfig del laboratorio}"
 root=$(cd "$(dirname "$0")/.." && pwd)
-kubectl get node catalog-0 >/dev/null
+kubectl get nodes >/dev/null 2>&1 || { echo 'Error: clúster no alcanzable con KUBECONFIG' >&2; exit 1; }
 install_chart() {
   local release=$1 chart=$2 url=$3 version=$4 namespace=$5
   shift 5
@@ -20,9 +20,14 @@ case "${1:-}" in
     install_chart mariadb-operator mariadb-operator https://helm.mariadb.com/mariadb-operator 0.38.1 operators
     install_chart community-operator community-operator https://mongodb.github.io/helm-charts 0.13.0 catalog
     ;;
+  colas)
+    echo 'Instalando RabbitMQ Cluster Operator v2.12.1...'
+    kubectl apply -f https://github.com/rabbitmq/cluster-operator/releases/download/v2.12.1/cluster-operator.yml
+    kubectl -n rabbitmq-system rollout status deployment/rabbitmq-cluster-operator --timeout=5m
+    ;;
   redis)
     kubectl -n catalog get secret catalog-auth >/dev/null
     install_chart cache redis https://charts.bitnami.com/bitnami 20.13.4 catalog -f "$root/deploy/direct/redis-values.yaml"
     ;;
-  *) echo 'Uso: k3s-helm.sh ingreso|operadores-datos|redis' >&2; exit 2 ;;
+  *) echo 'Uso: k3s-helm.sh ingreso|operadores-datos|colas|redis' >&2; exit 2 ;;
 esac

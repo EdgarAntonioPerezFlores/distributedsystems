@@ -3,7 +3,7 @@
 set -euo pipefail
 : "${KUBECONFIG:?Select the lab kubeconfig}" "${LAB_VIP:?IPv4 reserved outside DHCP}"
 python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$LAB_VIP"
-kubectl get node catalog-0 >/dev/null
+kubectl get nodes >/dev/null 2>&1 || { echo 'Error: clúster no alcanzable con KUBECONFIG' >&2; exit 1; }
 kubectl create namespace catalog --dry-run=client -o yaml | kubectl apply -f -
 if ! kubectl get secret catalog-auth -n catalog >/dev/null 2>&1; then
   umask 077
@@ -28,16 +28,34 @@ kind: L2Advertisement
 metadata: {name: lab, namespace: metallb-system}
 spec: {ipAddressPools: [lab]}
 ---
+# Jerarquía de CA de laboratorio para confianza en Windows y Linux
 apiVersion: cert-manager.io/v1
 kind: Issuer
-metadata: {name: lab-local, namespace: catalog}
+metadata: {name: lab-selfsigned-bootstrap, namespace: catalog}
 spec: {selfSigned: {}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: lab-ca, namespace: catalog}
+spec:
+  isCA: true
+  commonName: "Laboratorio Sistemas Distribuidos CA"
+  secretName: lab-ca-key-pair
+  issuerRef: {name: lab-selfsigned-bootstrap, kind: Issuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: {name: lab-ca-issuer, namespace: catalog}
+spec:
+  ca:
+    secretName: lab-ca-key-pair
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata: {name: catalog-tls, namespace: catalog}
 spec:
   secretName: catalog-tls
-  dnsNames: [catalog.lab.test]
-  issuerRef: {name: lab-local, kind: Issuer}
+  dnsNames:
+  - catalog.lab.test
+  issuerRef: {name: lab-ca-issuer, kind: Issuer}
 YAML

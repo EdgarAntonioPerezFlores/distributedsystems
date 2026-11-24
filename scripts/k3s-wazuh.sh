@@ -2,7 +2,7 @@
 # Fresh installation only. No sample credentials or external services.
 set -euo pipefail
 : "${KUBECONFIG:?Select the lab kubeconfig}"
-kubectl get node catalog-0 >/dev/null
+kubectl get nodes >/dev/null 2>&1 || { echo 'Error: clúster no alcanzable con KUBECONFIG' >&2; exit 1; }
 if kubectl get namespace wazuh >/dev/null 2>&1; then echo 'Namespace existente: conservar certificados y credenciales; no reinstalar.' >&2; exit 1; fi
 umask 077
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
