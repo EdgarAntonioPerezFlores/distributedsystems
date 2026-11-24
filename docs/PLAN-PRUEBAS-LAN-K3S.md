@@ -16,7 +16,7 @@
 | Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | IP LAN Esperada |
 |---|---|---|---|---|
 | **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 24.04, 16 GiB RAM, 4 vCPU) | **Nodo 1 (Servidor / Control Plane)** | Determinada por DHCP del router |
-| **Laptop Edgar** | Windows | Segunda VM mínima en D si hay margen; alternativa de contenedor de sistema tras validar aislamiento | **Nodo 2 (Agente K3s Local)** | IP propia enrutable entre los tres nodos |
+| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D, NAT y puente LAN | **Nodo 2 (Agente K3s Local)** | IP propia enrutable entre los tres nodos |
 | **Laptop Daniela** | Windows 11 Host | Ubuntu 24.04.5 LTS en WSL2 (Kernel 6.6.87.2, 7.4 GiB RAM) | **Nodo 3 (Agente K3s Remoto)** | Determinada por WSL2 / Windows LAN |
 | **Laptop Daniela** | Windows 11 Host | PowerShell 7.2+ (cliente HTTPS) | **Cliente de Pruebas HTTPS y Carga** | IP LAN de Windows de Daniela |
 
@@ -131,7 +131,7 @@ terraform show -no-color presencial.tfplan
   ```
   NAME                    STATUS   ROLES                  AGE   VERSION
   catalog-server-1        Ready    control-plane,master   5m    v1.33.5+k3s1
-  catalog-agent-edgar-2   Ready    <none>                 2m    v1.33.5+k3s1
+  k3s-agent-edgar   Ready    <none>                 2m    v1.33.5+k3s1
   catalog-agent-daniela   Ready    <none>                 1m    v1.33.5+k3s1
   Nodos totales: 3 | Nodos Ready: 3
   ```

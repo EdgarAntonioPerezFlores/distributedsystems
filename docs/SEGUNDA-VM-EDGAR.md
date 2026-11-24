@@ -2,7 +2,7 @@
 
 Edgar comunicó 13 mediciones en 60 segundos con sistemas encendida: mínimo 7.72 GiB y máximo 7.74 GiB de 31.86 GiB físicos. D tiene 292.8 GB libres. Serie aprobada según su reporte; no se recibió su CSV. Autorizó crear k3s-agent-edgar. Desde el invitado no se pudo consultar el VirtualBox ni el almacenamiento de Windows.
 
-1. En Windows, extraer juntos los dos scripts del kit o abrir scripts/windows del checkout. Ejecutar en PowerShell:
+1. En Windows, extraer juntos los dos scripts del kit o abrir scripts/windows del checkout. Abrir Windows PowerShell 5.1 (powershell.exe) en la carpeta extraída. El kit prueba el paso de argumentos con espacios a un proceso nativo y se detiene si falla. Ejecutar:
    ```powershell
    .\Preparar-AgenteEdgar.ps1
    ```
@@ -14,6 +14,6 @@ Edgar comunicó 13 mediciones en 60 segundos con sistemas encendida: mínimo 7.7
    $puente = Read-Host 'Nombre exacto del puente de sistemas'
    .\Preparar-AgenteEdgar.ps1 -Crear -Iso $iso -Puente $puente
    ```
-   El script exige otra ventana de 60 s con al menos 7 GiB por muestra. Registra el disco dinámico de 16 GB en D, 2048 MiB y 1 vCPU. Deja la VM apagada. Si falla una operación parcial, conservar la VM y el disco para revisar la salida.
+   El script exige otra ventana de 60 s con al menos 7 GiB por muestra. Registra el disco dinámico de 16 GB en D, 2048 MiB y 1 vCPU. Compara la suma SHA-256 del archivo de configuración de sistemas antes y después. Deja la VM nueva apagada. Si falla una operación parcial, conservar la VM y el disco para revisar la salida.
 4. Para el primer arranque abrir dos consolas de Windows. En la primera ejecutar `.\Vigilar-MemoriaVM.ps1 -Fase Vigilar` y verificar que crece su CSV en results. En la segunda ejecutar `.\Vigilar-MemoriaVM.ps1 -Fase Antes`. Solo si la precomprobación termina bien y el monitor sigue activo, iniciar k3s-agent-edgar desde la interfaz de VirtualBox. Registrar hora UTC, mínimo durante el arranque y valor con ambas VMs estables. Mantener supervisión presencial también en reposo. Detener las pruebas si el monitor termina o registra menos de 4 GiB. Solicitar permiso para apagar solo el agente de forma ordenada. El monitor no apaga las VMs ni garantiza observar cambios entre muestras.
-5. Para esta evaluación detenerse en la pantalla del medio de instalación. La instalación de Ubuntu Server requiere autorización separada. Registrar resultados reales en continuidad antes de avanzar.
+5. Para esta evaluación detenerse en la pantalla del medio de instalación. Solicitar autorización antes de instalar Ubuntu Server y de nuevo antes de instalar K3s. Registrar resultados reales en continuidad antes de avanzar.

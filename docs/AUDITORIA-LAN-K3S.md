@@ -1,5 +1,8 @@
 # Auditoría de preparación LAN · 23 de noviembre de 2026
 
+**Decisión vigente para la entrega.** Dos VMs en VirtualBox (sistemas y k3s-agent-edgar) y Ubuntu WSL2 de Daniela. Las alternativas k3d e Incus/LXC quedan como análisis histórico. [Kit de la segunda VM](SEGUNDA-VM-EDGAR.md).
+
+
 ## Decisión para el encuentro
 
 La primera actividad es medir y comprobar conectividad. El laboratorio de un servidor y dos agentes sigue condicionado por el segundo entorno de Edgar, la memoria física de Daniela y el camino UDP entre los tres nodos. Si alguno falla, documentar el resultado y limitar la sesión a los nodos demostrados. Un único servidor concentra la API y el almacén de control. Dos equipos físicos y discos local-path ofrecen recuperación al volver el equipo, sin continuidad garantizada ante su pérdida.

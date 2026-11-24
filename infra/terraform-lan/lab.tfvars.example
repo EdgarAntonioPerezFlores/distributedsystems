@@ -1,6 +1,7 @@
-# Direcciones de documentación. Sustituir las tres antes de instalar.
+# Ejemplos: sustituir IP, interfaz LAN y usuario SSH despues del inventario.
+# Orden: VM sistemas, VM k3s-agent-edgar, Ubuntu WSL2 de Daniela.
 nodes = [
   { name = "catalog-server-1", ip = "192.0.2.10", user = "ed", iface = "enp0s8" },
-  { name = "catalog-agent-edgar-2", ip = "192.0.2.11", user = "ed", iface = "enp0s3" },
+  { name = "k3s-agent-edgar", ip = "192.0.2.11", user = "ed", iface = "enp0s8" },
   { name = "catalog-agent-daniela", ip = "192.0.2.12", user = "daniela", iface = "eth0" }
 ]
