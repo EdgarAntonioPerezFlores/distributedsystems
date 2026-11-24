@@ -13,6 +13,8 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
       - run: terraform fmt -check -recursive && terraform init -backend=false && terraform validate
         working-directory: infra/terraform
+      - run: terraform fmt -check && terraform init -backend=false && terraform validate
+        working-directory: infra/terraform-lan
       - uses: terraform-linters/setup-tflint@v4
       - run: cd infra/terraform && tflint --recursive
       - uses: bridgecrewio/checkov-action@v12

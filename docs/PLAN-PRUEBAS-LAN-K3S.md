@@ -16,7 +16,7 @@
 | Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | IP LAN Esperada |
 |---|---|---|---|---|
 | **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 24.04, 16 GiB RAM, 4 vCPU) | **Nodo 1 (Servidor / Control Plane)** | Determinada por DHCP del router |
-| **Laptop Edgar** | Mismo Host / VM | Contenedor/Aislamiento ligero en Ubuntu `sistemas` | **Nodo 2 (Agente K3s Local)** | IP propia enrutable entre los tres nodos |
+| **Laptop Edgar** | Windows | Segunda VM mínima en D si hay margen; alternativa de contenedor de sistema tras validar aislamiento | **Nodo 2 (Agente K3s Local)** | IP propia enrutable entre los tres nodos |
 | **Laptop Daniela** | Windows 11 Host | Ubuntu 24.04.5 LTS en WSL2 (Kernel 6.6.87.2, 7.4 GiB RAM) | **Nodo 3 (Agente K3s Remoto)** | Determinada por WSL2 / Windows LAN |
 | **Laptop Daniela** | Windows 11 Host | PowerShell 7.2+ (cliente HTTPS) | **Cliente de Pruebas HTTPS y Carga** | IP LAN de Windows de Daniela |
 
@@ -98,7 +98,27 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 
 ### Fases 1 y 2. Preparar e incorporar los tres nodos
 
-Seguir los criterios y la secuencia de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Autorizar la instalación únicamente después de demostrar el aislamiento del segundo entorno y las rutas entre las tres IP de nodo. El Terraform existente instala tres servidores etcd. Su apply queda fuera de este perfil de un servidor y dos agentes.
+Seguir los criterios y la secuencia de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Autorizar la instalación únicamente después de demostrar el aislamiento del segundo entorno y las rutas entre las tres IP de nodo. El perfil presencial se encuentra en `infra/terraform-lan`. El perfil original de tres servidores se conserva en `infra/terraform`.
+
+1. En cada Linux comprobar IP e interfaz, claves públicas del host SSH por canal presencial, systemd, machine-id distinto, cgroups v2 y disco persistente. Desde el administrador verificar SSH con clave y sudo no interactivo a los tres equipos. Comprobar que SSH a la IP de Daniela abre Ubuntu WSL. Reservar las direcciones en DHCP. El perfil instala software dentro de Linux; preparar los entornos por separado.
+2. Desde la raíz del checkout, en Bash, preparar un directorio privado de estado exclusivo del piloto. En futuras sesiones reutilizar el mismo directorio y revisar los cambios de código antes de actualizar su copia.
+
+```bash
+umask 077
+lab="$HOME/.local/state/catalog-lan-1s2a"
+mkdir -p "$(dirname "$lab")"
+mkdir -m 700 "$lab" && cp infra/terraform-lan/{main.tf,install.sh,lab.tfvars.example} "$lab/"
+cd "$lab"
+cp -n lab.tfvars.example lab.tfvars
+# Editar lab.tfvars con las tres IP, usuarios, interfaces y nombres confirmados.
+terraform init -input=false
+terraform validate
+terraform plan -input=false -var-file=lab.tfvars -out=presencial.tfplan
+terraform show -no-color presencial.tfplan
+```
+
+3. En estado nuevo esperar cuatro altas de terraform_data (comprobación previa, servidor y dos agentes), cero modificaciones y cero bajas. Revisar nombres, interfaces, IP y versión antes de autorizar la ejecución presencial del plan guardado. El plan local no establece SSH. Durante la instalación el perfil espera Ready en el servidor antes de unir agentes. El token específico de agentes viaja por SSH y queda legible solo por root en cada nodo.
+4. En el Ubuntu servidor obtener una copia privada del kubeconfig para el resto de las pruebas, después de la instalación autorizada. Desde ese mismo Ubuntu: `mkdir -p -m 700 ~/.kube && (umask 077; sudo cat /etc/rancher/k3s/k3s.yaml > ~/.kube/catalog-dev)`. Conservarlo fuera de Git.
 
 #### Paso 2.3: Verificar la presencia de los tres nodos
 * **Equipo:** Laptop Edgar
@@ -131,7 +151,8 @@ Seguir los criterios y la secuencia de [la auditoría LAN](AUDITORIA-LAN-K3S.md)
   # 2. Configurar la VIP y generar la jerarquía de CA local
   read -rp "IPv4 reservada fuera de DHCP para Traefik: " LAB_VIP
   export LAB_VIP
-  kubectl label node catalog-server-1 catalog-lan-l2=true --overwrite
+  read -rp "Nombre del nodo con puente L2 comprobado: " NODO_L2
+  kubectl label node "$NODO_L2" catalog-lan-l2=true --overwrite
   read -rsp "Contraseña privada de writer: " CATALOG_WRITER_PASSWORD; echo
   export CATALOG_WRITER_PASSWORD
   bash scripts/k3s-prepare.sh
@@ -272,3 +293,14 @@ Seguir los criterios y la secuencia de [la auditoría LAN](AUDITORIA-LAN-K3S.md)
   * Se genera la carpeta `results/evidencias-lan-YYYYMMDD-HHMMSS/` conteniendo la topología, réplicas, servicios, eventos e ingress saneados.
   * Se comprueba que ningún archivo contenga secretos ni credenciales.
   * Los resultados quedan listos para respaldarse y presentarse en el informe final de entrega.
+
+
+### Aceptación después de un reinicio normal autorizado
+
+1. Antes del apagado guardar la salida del recolector, nombres y UID de PVC/PV, réplicas sanas, SKU y conteo SQL, identificadores de reseñas en Mongo y estado de Sentinel. Usar exclusivamente los datos de ensayo del clúster. Guardar la respuesta HTTPS del catálogo y hora UTC.
+2. Ensayar primero un agente por vez con los demás equipos encendidos. Registrar cuando vuelve el nodo, se recuperan los pods y quedan listos los endpoints. Tras un reinicio de Windows, arrancar VirtualBox y sus VMs o iniciar la distribución WSL de Daniela. Registrar si hubo intervención manual. Dentro de cada entorno comprobar `systemctl is-enabled` y `systemctl is-active` para k3s o k3s-agent. Una unidad habilitada dentro de Linux requiere que Windows haya iniciado el entorno.
+3. Repetir verificar-cluster.sh, recolectar-evidencias.sh y el cliente HTTPS desde Daniela. Comparar PVC vinculados, contenido SQL/Mongo, recuperación de las réplicas Redis y catálogo. Distinguir claves de caché con caducidad de registros persistentes. Si se autoriza después el ensayo del servidor, registrar la interrupción del plano de control y el tiempo hasta recuperar la salud profunda. El almacenamiento local depende del retorno del mismo nodo y disco.
+
+### Comprobación UDP presencial previa a K3s
+
+En el Linux receptor, ejecutar `sudo timeout 15 tcpdump -ni INTERFAZ 'udp dst port 8472 and src host IP_PAR'`. Durante esa ventana, en el par emisor ejecutar `printf 'prueba-lan' | nc -u -w1 IP_RECEPTOR 8472`. Sustituir los marcadores con los valores reales. Repetir invirtiendo el sentido en cada par. Guardar la captura textual y la interfaz. Esto acredita llegada de datagramas a la interfaz. Tras instalar, verificar además DNS y una petición entre pods en nodos distintos. Revisar reglas de Windows, Hyper-V y Ubuntu si falla.

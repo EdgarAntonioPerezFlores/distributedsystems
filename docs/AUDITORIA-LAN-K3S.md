@@ -14,9 +14,9 @@ Los presupuestos incluyen margen de laboratorio y requieren mediciones con ambas
 
 ## Aislamiento e instalación
 
-Para el segundo agente, evaluar un contenedor de sistema persistente con hostname, machine-id, PID 1, namespaces de montajes y red propios, cgroups delegados, kubelet, containerd y volumen propios. Verificar estos valores desde ambos entornos, una InternalIP distinta y rutas entre los tres. Verificar además montaje de volúmenes, módulos VXLAN y recuperación de la instancia al arrancar Ubuntu. Un segundo proceso en el mismo Ubuntu con otro data-dir comparte puertos, interfaces y reglas de red. Una VM en Windows sigue fuera del plan. Si el aislamiento disponible exige privilegios sobre Compose o no proporciona red enrutable, detener el piloto antes de instalar.
+Para el segundo agente, evaluar un contenedor de sistema persistente con hostname, machine-id, PID 1, namespaces de montajes y red propios, cgroups delegados, kubelet, containerd y volumen propios. Verificar estos valores desde ambos entornos, una InternalIP distinta y rutas entre los tres. Verificar además montaje de volúmenes, módulos VXLAN y recuperación de la instancia al arrancar Ubuntu. Un segundo proceso en el mismo Ubuntu con otro data-dir comparte puertos, interfaces y reglas de red. La creación de una VM en Windows requiere medir el margen y obtener autorización. Si el aislamiento disponible exige privilegios sobre Compose o no proporciona red enrutable, detener el piloto antes de instalar.
 
-El checkout carece de scripts/k3s-server.sh, k3s-agent.sh y k3s-token.sh. El instalador real es infra/terraform/modules/k3s-nodes/install.sh: SSH a tres equipos existentes, tres servicios server y etcd embebido; el módulo storage solo consulta local-path. No crea VMs, discos ni redes. Su plan previo verificó estructura, no la topología LAN. Mantener ese perfil separado. Para habilitar apply en el nuevo perfil queda implementar y validar una ruta explícita server, agent, agent sobre un estado nuevo, sin reemplazos, con la misma versión fijada en los tres, interfaces explícitas y entrega del token de agente en un archivo 0600 vía SSH autenticado. Mantener el kubeconfig privado. El instalador histórico no debe ejecutarse para la sesión de diagnóstico.
+El checkout carece de scripts/k3s-server.sh, k3s-agent.sh y k3s-token.sh. El instalador real es infra/terraform/modules/k3s-nodes/install.sh: SSH a tres equipos existentes, tres servicios server y etcd embebido; el módulo storage solo consulta local-path. No crea VMs, discos ni redes. Su plan previo verificó estructura, no la topología LAN. Mantener ese perfil separado. El perfil independiente infra/terraform-lan prepara un servidor y dos agentes. Consultar el procedimiento presencial para revisar el plan con estado separado.
 
 ## Red, ingreso y TLS
 
@@ -34,3 +34,20 @@ Desactivar ServiceLB al instalar el servidor del piloto. Reservar otra IPv4 del 
 ## Validaciones de esta revisión
 
 Se comprobaron las seis sumas SHA-256 de los dos juegos de respaldos, los enlaces relativos de las seis guías y los recursos, parches y archivos referenciados por demo, dev, prod, direct y queues. Se analizaron los siete documentos YAML de preparación, los argumentos de Traefik, la VIP /32 y el SAN del certificado. Esta revisión no ejecutó Terraform, Helm, Bash ni PowerShell contra los equipos. La evidencia previa de renderizado y plan conserva su fecha y revisión. Faltan la comprobación actual de estado Docker, el ensayo del instalador y las pruebas con ambos equipos.
+
+## Decisión para el segundo nodo
+
+Estimaciones para el piloto; revalidar RAM de ambos Windows con Ubuntu y WSL activos. Ninguna opción se ha aprovisionado.
+
+| Alternativa | CPU, RAM y disco previstos | LAN y convivencia con WSL | Reinicio, complejidad y Terraform |
+|---|---|---|---|
+| A. VM Ubuntu Server mínima en VirtualBox de Windows | 1 vCPU, 2 GiB, disco dinámico de 16 GiB en D. Windows debe conservar 4 GiB disponibles y margen para VirtualBox. Objetivo previo 7 GiB disponibles frente a 6.42 en la última lectura | Una IP reservada en puente Ethernet por VM; comunicación directa con WSL si su ruta y firewall lo permiten | Opción preferida por aislamiento de kernel y almacenamiento. Instalación intermedia. Arrancar ambas VMs desde Windows; después systemd recupera los servicios. Compatible con el perfil SSH |
+| B. Contenedor de sistema dentro de sistemas | 1 vCPU compartida, 1.5–2 GiB limitados, volumen persistente de 12–15 GiB dentro de los 121 GiB libres | IP propia enrutable desde WSL y desde el servidor. Verificar ausencia de solapamiento y que el puente permita varias identidades | Mayor complejidad. Comprobar machine-id, netns, montajes, cgroup delegado, containerd y kubelet; preparar arranque automático de la instancia. Terraform requiere SSH nativo dentro del entorno. Sin evidencia actual de aislamiento funcional |
+| C. k3d local de contingencia | Tres nodos comparten los 4 vCPU. Presupuestar inicialmente 3–5 GiB y 15–25 GiB de imágenes y datos para demo mínima | Normalmente red Docker interna; Daniela probaría como cliente. No demuestra un agente WSL externo | Comparte kernel y anfitrión. Ensayar reinicio de Docker y volúmenes. Aprovisionamiento distinto del perfil Terraform SSH. Requiere aceptación académica |
+
+Con la última medición faltan unos 0.58 GiB para el objetivo conservador de A. Repetir el inventario antes de autorizar la VM; si no se sostiene el margen, evaluar B de forma aislada. No usar un segundo proceso de agente en el mismo Ubuntu. La pérdida del servidor único interrumpe la API y coordinación del clúster.
+
+
+## Cierre de validaciones locales
+
+Terraform 1.10.5 aceptó formato e inicialización sin backend remoto de ambos perfiles. Sobre estado local temporal, el perfil LAN planificó cuatro altas y rechazó un inventario con IP duplicada. Bash aceptó los scripts y los tres bloques que se enviarían por SSH. Kustomize renderizó demo/dev/prod/direct/colas (5/21/21/3/1 recursos). Helm renderizó desde la caché los seis charts; se analizaron sus documentos YAML y los siete recursos de ingreso. El validador del proyecto pasó sus comprobaciones de 35 servicios y actionlint aceptó los workflows con la etiqueta del runner del laboratorio declarada. PowerShell no estaba disponible en este Ubuntu. La instalación, el acceso SSH a los tres destinos, los certificados emitidos, la ejecución de Actions en GitHub y la recuperación siguen pendientes de prueba real.

@@ -1,5 +1,8 @@
 # Entrega del 30 de noviembre · despliegue directo
 
+**Perfil presencial vigente.** Un servidor en sistemas y dos agentes en Linux independientes. Revisar el [procedimiento de plan, red y recuperación](PLAN-PRUEBAS-LAN-K3S.md) y la [comparación de opciones de aislamiento](AUDITORIA-LAN-K3S.md). El perfil histórico de tres servidores etcd permanece disponible por separado. La validación de infraestructura en ejecución sigue pendiente.
+
+
 > **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
 
 **Fase 5 — No requerida por indicación del profesor, 23/11/2026.** Los archivos de clusters y el módulo de bootstrap se conservan como antecedentes. La ruta de entrega usa Terraform para los tres servidores y su almacenamiento, Helm para los operadores y Kustomize para las aplicaciones.

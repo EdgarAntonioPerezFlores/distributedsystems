@@ -51,6 +51,7 @@ cat /etc/resolv.conf | grep nameserver || true
 
 echo ""
 echo "--- [7/7] Modo de Red y Conectividad Saliente ---"
+if command -v wslinfo >/dev/null; then wslinfo --networking-mode; else echo 'Modo efectivo de WSL sin verificar'; fi
 default_gw=$(ip route show default | awk '{print $3}' || echo "no_encontrado")
 echo "Gateway predeterminado: $default_gw"
 if ping -c 1 -W 2 "$default_gw" >/dev/null 2>&1; then

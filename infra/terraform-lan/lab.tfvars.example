@@ -1,0 +1,6 @@
+# Direcciones de documentación. Sustituir las tres antes de instalar.
+nodes = [
+  { name = "catalog-server-1", ip = "192.0.2.10", user = "ed", iface = "enp0s8" },
+  { name = "catalog-agent-edgar-2", ip = "192.0.2.11", user = "ed", iface = "enp0s3" },
+  { name = "catalog-agent-daniela", ip = "192.0.2.12", user = "daniela", iface = "eth0" }
+]

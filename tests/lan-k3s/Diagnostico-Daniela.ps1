@@ -23,6 +23,12 @@ Write-Host "`n[2/6] Memoria Fisica y Almacenamiento:" -ForegroundColor Yellow
 Write-Host "  RAM Total:       $ramTotalGiB GiB"
 Write-Host "  RAM Disponible:  $ramLibreGiB GiB"
 
+$vm = @(Get-Process -Name vmmemWSL -ErrorAction SilentlyContinue)
+if ($vm.Count) {
+  $workingSet = ($vm | Measure-Object WorkingSet64 -Sum).Sum
+  Write-Host ("  Working set WSL (todas las distribuciones): {0:N2} GiB" -f ($workingSet / 1GB))
+} else { Write-Host "  Working set de WSL sin lectura disponible." }
+
 Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
   $libre = [math]::Round($_.FreeSpace / 1GB, 2)
   $total = [math]::Round($_.Size / 1GB, 2)
