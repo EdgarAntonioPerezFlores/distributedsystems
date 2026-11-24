@@ -45,7 +45,7 @@ Write-Host "`n[4/6] Archivo de Configuracion .wslconfig:" -ForegroundColor Yello
 $wslconfigPath = Join-Path $env:USERPROFILE ".wslconfig"
 if (Test-Path $wslconfigPath) {
   Write-Host "  Encontrado en: $wslconfigPath"
-  Get-Content $wslconfigPath | ForEach-Object { Write-Host "    $_" }
+  Select-String -Path $wslconfigPath -Pattern "^\s*(networkingMode|memory|processors)\s*=" | ForEach-Object { Write-Host "    $_" }
 } else {
   Write-Host "  No existe $wslconfigPath (usa configuracion por defecto: NAT)." -ForegroundColor Cyan
   Write-Host "  Recomendacion para pruebas LAN: configurar [wsl2] networkingMode=mirrored" -ForegroundColor Cyan
@@ -61,7 +61,7 @@ Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike "127
 Write-Host "`n[6/6] Verificacion de Puertos K3s en Firewall:" -ForegroundColor Yellow
 $puertosRelevantes = @(6443, 10250, 8472)
 foreach ($p in $puertosRelevantes) {
-  $reglas = Get-NetFirewallPortFilter | Where-Object { $_.LocalPort -eq "$p" } -ErrorAction SilentlyContinue
+  $reglas = Get-NetFirewallPortFilter -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq "$p" }
   if ($reglas) {
     Write-Host "  Puerto $p tiene reglas asociadas." -ForegroundColor Green
   } else {

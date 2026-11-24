@@ -21,16 +21,12 @@ else
   echo "  -> Ping: FALLO. Posible aislamiento de clientes Wi-Fi (AP Isolation) o firewall bloqueando ICMP." >&2
 fi
 
-# 2. Prueba de API K3s (puerto 6443/TCP)
-echo ""
-echo "[2/4] Prueba de puerto 6443/TCP (API Server K3s)..."
-if curl --silent --show-error --connect-timeout 4 --insecure "https://$target_ip:6443/livez" >/dev/null 2>&1; then
-  echo "  -> Puerto 6443: ÉXITO. Servidor K3s accesible y respondiendo en HTTPS."
-elif nc -z -w 3 "$target_ip" 6443 2>/dev/null; then
-  echo "  -> Puerto 6443: TCP ABIERTO (servidor iniciando o livez pendiente)."
-else
-  echo "  -> Puerto 6443: NO ALCANZABLE. Si el destino es el servidor K3s, comprueba que el servicio k3s esté activo y el firewall permita 6443/TCP."
-fi
+# El rol corresponde al destino. Antes de instalar, un puerto cerrado es esperable.
+case "$role" in
+  server) nc -z -w 3 "$target_ip" 6443 && echo '6443/TCP accesible' || echo '6443/TCP sin conexión' ;;
+  agent) echo 'El agente no expone la API en 6443' ;;
+  *) echo 'Rol esperado: server o agent' >&2; exit 2 ;;
+esac
 
 # 3. Prueba de Kubelet (puerto 10250/TCP)
 echo ""
@@ -46,11 +42,7 @@ echo ""
 echo "[4/4] Verificación de requisitos Flannel VXLAN (8472/UDP)..."
 echo "  Nota: Flannel usa 8472/UDP para la red overlay entre pods de distintos nodos."
 echo "  Comprueba que no existan reglas iptables/UFW bloqueando UDP 8472 entre ambas IPs."
-if command -v nc >/dev/null 2>&1; then
-  if nc -z -u -w 2 "$target_ip" 8472 2>/dev/null; then
-    echo "  -> Puerto 8472/UDP: sin rechazo ICMP inmediato."
-  fi
-fi
+echo "Confirmar UDP en ambos sentidos mediante captura en el receptor o tráfico entre pods en nodos distintos."
 
 echo ""
 echo "============================================================"

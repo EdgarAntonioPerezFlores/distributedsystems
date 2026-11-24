@@ -1,5 +1,7 @@
 # Avances de Implementación y Migración a K3s
 
+> **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
+
 **Universidad del Caribe · Sistemas Distribuidos · Entrega: 30 de noviembre de 2026**  
 **Autores del Proyecto:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
 **Repositorio de Trabajo:** `checkout-k3s` (rama `main`)  
@@ -23,14 +25,14 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 | **Integración Continua (CI/CD)** | Validado en GitHub Actions | `.github/workflows/ci.yml`, `release.yml` |
 | **MariaDB Galera (Compose)** | Detenido intencionalmente / Volúmenes protegidos | `distributedsystems/` (entorno original) |
 | **Galera K3s (Operador)** | Preparado en manifiestos declarativos | `deploy/direct/databases.yaml` |
-| **Recuperación Galera** | Plan aislado documentado y verificado | `docs/GALERA-RECUPERACION-AISLADA.md`, `scripts/galera-verificar-respaldos.sh` |
+| **Recuperación Galera** | Plan aislado documentado y verificado | `docs/GALERA-RECUPERACION-AISLADA.md`, script histórico ausente del checkout |
 | **MongoDB ReplicaSet** | Declarado con operador oficial | `deploy/direct/databases.yaml` |
 | **Redis HA + Sentinel** | Declarado con valores Helm | `deploy/direct/redis-values.yaml` |
 | **RabbitMQ y Worker** | Implementado en código y manifiestos | `worker/index.js`, `application/events.js`, `deploy/platform/queues/` |
 | **Observabilidad (OTel/LGTM)** | Preparado como módulo desacoplado | `deploy/platform/observability/` |
 | **Seguridad (Wazuh)** | Evaluado: aplazado por restricción de RAM | `docs/CAPACIDAD-K3S.md`, `scripts/k3s-wazuh.sh` |
 | **Kit de Pruebas LAN** | Preparado y con sintaxis verificada | `tests/lan-k3s/` |
-| **Cliente Windows PowerShell** | Preparado para Windows 11 / PS 5.1 y 7+ | `scripts/windows/Probar-Windows-Cliente.ps1` |
+| **Cliente Windows PowerShell** | Preparado para Windows 11 / PS 7.2+ | `scripts/windows/Probar-Catalogo.ps1` |
 
 ---
 
@@ -148,11 +150,11 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 * **Situación Anterior:** No existía un procedimiento documentado paso a paso con tabla de autorizaciones.
 * **Cambios Realizados:**
   * Creación de `docs/GALERA-RECUPERACION-AISLADA.md` con procedimiento en 5 fases (A: clonación en volúmenes desechables `galera-ensayo-*`, B: lectura pasiva de `grastate.dat`, C: bootstrap controlado de la semilla de ensayo, D: validación de 12 productos vía SQL, E: limpieza absoluta).
-  * Creación del script de auditoría no destructivo `scripts/galera-verificar-respaldos.sh`.
+  * Creación del procedimiento de verificación de respaldos (el script citado en el registro histórico está ausente del checkout).
   * Verificación de sumas criptográficas SHA-256 de todas las copias de respaldo:
     * `backups/galera-resguardo/`: `galera1.tar.gz` (1e8114...), `galera2.tar.gz` (cca22e...), `galera3.tar.gz` (24a148...).
     * `backups/galera23-20261121T213923Z-oFgSzye2/`: `SHA256SUMS` verificado íntegro.
-* **Archivos Afectados:** `docs/GALERA-RECUPERACION-AISLADA.md`, `scripts/galera-verificar-respaldos.sh`.
+* **Archivos Afectados:** `docs/GALERA-RECUPERACION-AISLADA.md`, script histórico ausente del checkout.
 * **Pruebas Realizadas:** Ejecución de `sha256sum -c` y comprobación de lectura mediante contenedor efímero de Alpine en modo read-only.
 * **Resultados Comprobados:** Las sumas coinciden al 100%. No se produjo ninguna escritura en los datos originales.
 * **Estado Actual:** **LISTO Y VALIDADO.**
@@ -282,7 +284,7 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
   4. `probar-conectividad-lan.sh`: Comprobador interactivo de enlace L3 (ping), puerto 6443/TCP (API K3s), puerto 10250/TCP (Kubelet) y 8472/UDP (Flannel VXLAN), con detección de aislamiento Wi-Fi.
   5. `verificar-cluster.sh`: Verificación post-unión de nodos (Ready, pods de sistema, Traefik, CoreDNS, StorageClasses y eventos de advertencia).
   6. `recolectar-evidencias.sh`: Recolector seguro de evidencias que excluye Secrets, ConfigMaps y variables de entorno, almacenando la información en el directorio privado `results/` excluido por `.gitignore`.
-  7. `scripts/windows/Probar-Windows-Cliente.ps1`: Script cliente para Windows compatible con PowerShell 5.1 y 7+ que mide latencias, percentil p95 y códigos HTTP con validación TLS estricta.
+  7. `scripts/windows/Probar-Catalogo.ps1`: Script cliente para Windows compatible con PowerShell 7.2+ que mide latencias, percentil p95 y códigos HTTP con validación TLS estricta.
 * **Estado Actual:** **LISTO Y VALIDADO SINTÁCTICAMENTE.**
 
 ---
@@ -301,7 +303,7 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 | `deploy/platform/traefik/` | K8s Manifest | Listo | HelmChartConfig para redirección preparado |
 | `scripts/k3s-helm.sh` | Automatización | Listo | Sintaxis verificada (`bash -n`) |
 | `scripts/k3s-prepare.sh` | Automatización | Listo | CA jerárquica y validación sintáctica (`bash -n`) |
-| `scripts/galera-verificar-respaldos.sh` | Seguridad | Listo | Ejecutado con código 0, sumas verificadas |
+| script histórico ausente del checkout | Seguridad | Listo | Ejecutado con código 0, sumas verificadas |
 | `tests/lan-k3s/*.sh` | Diagnóstico LAN | Listo | Sintaxis verificada (`bash -n`) en todos los scripts |
 | `tests/lan-k3s/*.ps1` | Diagnóstico Win | Listo | Compatibilidad PowerShell 5.1/7+ verificada |
 | `scripts/windows/*.ps1` | Pruebas Cliente | Listo | Compatibilidad PowerShell 5.1/7+ verificada |

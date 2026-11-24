@@ -14,9 +14,15 @@ echo ""
 echo "[1/7] Nodos del clúster y roles:"
 kubectl get nodes -o wide
 
-total_nodes=$(kubectl get nodes --no-headers | wc -l)
-ready_nodes=$(kubectl get nodes --no-headers | grep -c "Ready" || true)
-echo "Nodos totales: $total_nodes | Nodos Ready: $ready_nodes"
+kubectl get nodes -o json | python3 -c '
+import json, sys
+nodes = json.load(sys.stdin)["items"]
+ready = [n["metadata"]["name"] for n in nodes if any(
+    c["type"] == "Ready" and c["status"] == "True" for c in n["status"]["conditions"])]
+print(f"Nodos totales: {len(nodes)} | Nodos Ready: {len(ready)}")
+if len(nodes) != 3 or len(ready) != 3:
+    sys.exit("Se requieren tres nodos con la condición Ready=True.")
+'
 
 # 2. Pods del sistema base (kube-system)
 echo ""

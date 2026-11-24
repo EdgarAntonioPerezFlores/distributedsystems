@@ -4,6 +4,10 @@ set -euo pipefail
 : "${KUBECONFIG:?Select the lab kubeconfig}" "${LAB_VIP:?IPv4 reserved outside DHCP}"
 python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$LAB_VIP"
 kubectl get nodes >/dev/null 2>&1 || { echo 'Error: clúster no alcanzable con KUBECONFIG' >&2; exit 1; }
+kubectl get nodes -o json | python3 -c 'import json,sys
+if any(a["address"] == sys.argv[1] for n in json.load(sys.stdin)["items"] for a in n["status"]["addresses"]):
+    sys.exit("La VIP coincide con un nodo")' "$LAB_VIP"
+kubectl get nodes -l catalog-lan-l2=true -o name | grep . >/dev/null || { echo 'Falta un nodo con L2 comprobada y etiqueta catalog-lan-l2=true' >&2; exit 1; }
 kubectl create namespace catalog --dry-run=client -o yaml | kubectl apply -f -
 if ! kubectl get secret catalog-auth -n catalog >/dev/null 2>&1; then
   umask 077
@@ -26,7 +30,19 @@ spec: {addresses: ["$LAB_VIP/32"]}
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 metadata: {name: lab, namespace: metallb-system}
-spec: {ipAddressPools: [lab]}
+spec:
+  ipAddressPools: [lab]
+  nodeSelectors:
+  - matchLabels: {catalog-lan-l2: "true"}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata: {name: traefik, namespace: kube-system}
+spec:
+  valuesContent: |-
+    additionalArguments:
+    - "--entryPoints.web.http.redirections.entryPoint.to=:443"
+    - "--entryPoints.web.http.redirections.entryPoint.scheme=https"
 ---
 # Jerarquía de CA de laboratorio para confianza en Windows y Linux
 apiVersion: cert-manager.io/v1
@@ -59,3 +75,4 @@ spec:
   - catalog.lab.test
   issuerRef: {name: lab-ca-issuer, kind: Issuer}
 YAML
+kubectl -n catalog wait --for=condition=Ready certificate/lab-ca certificate/catalog-tls --timeout=180s

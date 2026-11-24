@@ -20,6 +20,7 @@ echo "  Destino privado: $out_dir"
 echo "  Fecha UTC: $timestamp"
 echo "============================================================"
 
+fallos=0
 guardar_evidencia() {
   local desc="$1"
   local archivo="$2"
@@ -32,6 +33,7 @@ guardar_evidencia() {
     chmod 600 "$out_dir/$archivo"
     echo "OK (${tam} bytes)"
   else
+    fallos=$((fallos + 1))
     local err
     err=$(head -1 "$out_dir/${archivo}.err" 2>/dev/null || echo "Error desconocido")
     echo "OMITIDO/FALLÓ: $err"
@@ -79,7 +81,7 @@ guardar_evidencia "PersistentVolumeClaims y enlaces" "pvc-estado.txt" \
 echo ""
 echo "[6/6] Eventos Operativos del Clúster..."
 guardar_evidencia "Eventos recientes del cluster" "eventos-recientes.txt" \
-  kubectl get events -A --sort-by='.lastTimestamp'
+  kubectl get events -A -o custom-columns='NAMESPACE:.metadata.namespace,TIPO:.type,MOTIVO:.reason,OBJETO:.involvedObject.name'
 
 echo ""
 echo "============================================================"
@@ -94,3 +96,5 @@ echo "  - Los eventos, nombres de imágenes y direcciones IP recopilados pueden 
 echo "    datos sensibles de la red local. Revise manualmente los archivos antes de utilizarlos"
 echo "    en informes académicos públicos."
 echo "============================================================"
+
+(( fallos == 0 )) || { echo "Evidencia incompleta: $fallos consultas fallaron" >&2; exit 1; }

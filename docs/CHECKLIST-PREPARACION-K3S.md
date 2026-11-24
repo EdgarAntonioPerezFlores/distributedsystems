@@ -1,5 +1,7 @@
 # Lista de Verificación y Control de Calidad — Migración K3s
 
+> **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
+
 **Universidad del Caribe · Sistemas Distribuidos · Entrega: 30 de noviembre de 2026**  
 **Autores:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
 
@@ -33,7 +35,7 @@ Este documento clasifica el estado riguroso y verificado de cada elemento del pr
 |---|---|---|
 | Manifiestos base (`apps.yaml`, `access.yaml`) | **LISTO Y VALIDADO** | Renderizado Kustomize sin errores; sintaxis validada. |
 | Restricción a tráfico HTTPS (`websecure`) | **LISTO Y VALIDADO** | `deploy/base/apps.yaml` configurado estrictamente en puerto seguro 443. |
-| Redirección nativa HTTP → HTTPS | **PREPARADO SIN EJECUTAR** | Manifiesto `HelmChartConfig` en `deploy/platform/traefik/` listo para K3s. |
+| Redirección nativa HTTP → HTTPS | **PREPARADO SIN EJECUTAR** | Recurso `HelmChartConfig` en `scripts/k3s-prepare.sh` listo para K3s. |
 | Jerarquía de CA de laboratorio (Cert-Manager) | **PREPARADO SIN EJECUTAR** | `scripts/k3s-prepare.sh` actualizado con `lab-ca` y certificado `catalog-tls`. |
 | Middleware de limitación de tasa y BasicAuth | **PREPARADO SIN EJECUTAR** | Middlewares `throttle` y `writer-auth` definidos en `deploy/base/access.yaml`. |
 | Políticas de red de aislamiento (NetworkPolicies) | **PREPARADO SIN EJECUTAR** | Definidas para `web`, `api`, `worker` y `seed` en `deploy/base/access.yaml`. |
@@ -46,7 +48,7 @@ Este documento clasifica el estado riguroso y verificado de cada elemento del pr
 | Elemento | Estado | Justificación / Evidencia |
 |---|---|---|
 | Protección de datos originales de Galera | **LISTO Y VALIDADO** | Volúmenes originales de Compose intactos; lectura pasiva `seqno: 186`. |
-| Verificación de respaldos físicos Galera | **LISTO Y VALIDADO** | `scripts/galera-verificar-respaldos.sh` ejecutado con éxito; sumas SHA-256 coinciden. |
+| Verificación de respaldos físicos Galera | **LISTO Y VALIDADO** | script histórico ausente del checkout ejecutado con éxito; sumas SHA-256 coinciden. |
 | Protocolo de recuperación aislada de Galera | **LISTO Y VALIDADO** | Documentado en `docs/GALERA-RECUPERACION-AISLADA.md` (5 fases con volúmenes efímeros). |
 | Despliegue de MariaDB Galera Operator en K3s | **PREPARADO SIN EJECUTAR** | Definido en `deploy/direct/databases.yaml` (3 réplicas, antiafinidad, 4Gi). |
 | Despliegue de MongoDBCommunity ReplicaSet | **PREPARADO SIN EJECUTAR** | Definido en `deploy/direct/databases.yaml` (3 réplicas, SCRAM, versión 7.0.18). |
@@ -86,7 +88,7 @@ Este documento clasifica el estado riguroso y verificado de cada elemento del pr
 |---|---|---|
 | Kit de diagnóstico local (`diagnostico-edgar.sh`) | **LISTO Y VALIDADO** | Sintaxis verificada (`bash -n`); no destructivo. |
 | Kit de diagnóstico WSL2 (`diagnostico-daniela.sh`) | **LISTO Y VALIDADO** | Sintaxis verificada (`bash -n`); comprueba cgroups v2 y systemd. |
-| Kit diagnóstico Windows (`Diagnostico-Daniela.ps1`) | **LISTO Y VALIDADO** | Compatible con PS 5.1 y 7+; inspecciona `.wslconfig` y firewall. |
+| Kit diagnóstico Windows (`Diagnostico-Daniela.ps1`) | **LISTO Y VALIDADO** | Compatible con PS 7.2+; inspecciona `.wslconfig` y firewall. |
 | Comprobador de conectividad LAN | **LISTO Y VALIDADO** | `tests/lan-k3s/probar-conectividad-lan.sh` listo para ping, 6443 y 8472. |
 | Script cliente Windows (`Probar-Windows-Cliente.ps1`) | **LISTO Y VALIDADO** | Compatible con PowerShell nativo de Windows 11; mide latencia y p95. |
 | Verificador integral post-unión | **LISTO Y VALIDADO** | `tests/lan-k3s/verificar-cluster.sh` listo con reporte de nodos Ready. |

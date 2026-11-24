@@ -1,11 +1,13 @@
 # Plan Operativo de Pruebas Presenciales K3s en Red Local (LAN)
 
+> **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
+
 **Universidad del Caribe · Sistemas Distribuidos · Entrega: 30 de noviembre de 2026**  
 **Autores:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
 **Objetivo:** Guía de ejecución paso a paso para la sesión presencial de conexión, despliegue y pruebas del clúster de tres nodos.
 
 > [!IMPORTANT]
-> Esta guía se ejecuta **únicamente cuando ambas computadoras estén conectadas a la misma red local física**. No requiere conexión a Internet una vez descargadas las imágenes y paquetes base. No utiliza Tailscale ni túneles externos.
+> Esta guía se ejecuta **únicamente cuando ambas computadoras estén conectadas a la misma red local física**. La ruta Helm y el instalador actuales necesitan Internet. Para trabajar sin conexión hace falta preparar y ensayar un paquete completo. No utiliza Tailscale ni túneles externos.
 
 ---
 
@@ -14,9 +16,9 @@
 | Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | IP LAN Esperada |
 |---|---|---|---|---|
 | **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 24.04, 16 GiB RAM, 4 vCPU) | **Nodo 1 (Servidor / Control Plane)** | Determinada por DHCP del router |
-| **Laptop Edgar** | Mismo Host / VM | Contenedor/Aislamiento ligero en Ubuntu `sistemas` | **Nodo 2 (Agente K3s Local)** | IP interna o alias de interfaz |
+| **Laptop Edgar** | Mismo Host / VM | Contenedor/Aislamiento ligero en Ubuntu `sistemas` | **Nodo 2 (Agente K3s Local)** | IP propia enrutable entre los tres nodos |
 | **Laptop Daniela** | Windows 11 Host | Ubuntu 24.04.5 LTS en WSL2 (Kernel 6.6.87.2, 7.4 GiB RAM) | **Nodo 3 (Agente K3s Remoto)** | Determinada por WSL2 / Windows LAN |
-| **Laptop Daniela** | Windows 11 Host | Windows PowerShell 5.1 / 7+ (Terminal nativa) | **Cliente de Pruebas HTTPS y Carga** | IP LAN de Windows de Daniela |
+| **Laptop Daniela** | Windows 11 Host | PowerShell 7.2+ (cliente HTTPS) | **Cliente de Pruebas HTTPS y Carga** | IP LAN de Windows de Daniela |
 
 ---
 
@@ -87,88 +89,30 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 * **Equipo:** Laptop Edgar (Ubuntu)
 * **Comando:**
   ```bash
-  bash tests/lan-k3s/probar-conectividad-lan.sh $IP_DANIELA_WIN agent
+  bash tests/lan-k3s/probar-conectividad-lan.sh $IP_DANIELA_WSL agent
   ```
 * **Resultado Esperado:** Ping exitoso con 0% de pérdida de paquetes.
-* **Qué hacer si falla:** Si el ping falla, deshabilitar temporalmente el perfil de red privada en el firewall de Windows o verificar que no haya aislamiento de clientes en el punto de acceso.
+* **Qué hacer si falla:** Si el ping falla, revisar rutas y reglas específicas de Windows, Hyper-V y Ubuntu. ICMP por sí solo no acredita VXLAN.
 
 ---
 
-### Fase 1: Despliegue del Servidor K3s (Nodo 1 en Edgar)
+### Fases 1 y 2. Preparar e incorporar los tres nodos
 
-* **Equipo:** Laptop Edgar
-* **Terminal:** Terminal de Ubuntu en VirtualBox
-* **Precondición:** Autorización explícita del operador para instalar K3s.
-* **Comando:**
-  ```bash
-  # Instalar K3s Server fijando la IP de la LAN para que Daniela pueda conectarse
-  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='v1.32.5+k3s1' sh -s - server \
-    --node-name "catalog-server-1" \
-    --node-ip "$IP_EDGAR" \
-    --bind-address "$IP_EDGAR" \
-    --advertise-address "$IP_EDGAR" \
-    --tls-san "catalog.lab.test" \
-    --tls-san "$IP_EDGAR" \
-    --disable servicelb \
-    --flannel-backend "vxlan"
-  ```
-* **Resultado Esperado:** K3s se instala como servicio systemd y arranca.
-* **Verificación:**
-  ```bash
-  sudo k3s kubectl get nodes -o wide
-  ```
-  Debe mostrar `catalog-server-1` en estado `Ready` con rol `control-plane,master`.
-* **Obtener el token de unión para los agentes:**
-  ```bash
-  K3S_TOKEN=$(sudo cat /var/lib/rancher/k3s/server/node-token)
-  echo "Token para Daniela: $K3S_TOKEN"
-  ```
-  > [!CAUTION]
-  > Este token se comparte exclusivamente de forma privada en la sesión presencial; nunca se confirma en Git.
-
----
-
-### Fase 2: Incorporación de Nodos Agente
-
-#### Paso 2.1: Incorporar Nodo 3 (Daniela en WSL2)
-* **Equipo:** Laptop Daniela
-* **Terminal:** Terminal de Ubuntu WSL2
-* **Comando:**
-  ```bash
-  # Unir el nodo WSL2 al servidor de Edgar
-  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='v1.32.5+k3s1' K3S_URL="https://$IP_EDGAR:6443" K3S_TOKEN="$K3S_TOKEN" sh -s - agent \
-    --node-name "catalog-agent-daniela" \
-    --node-ip "$IP_DANIELA_WSL"
-  ```
-* **Resultado Esperado:** El servicio `k3s-agent` arranca e informa registro exitoso.
-* **Qué hacer si falla:**
-  * Si da error de conexión al puerto 6443: verificar que la IP de Edgar sea alcanzable desde WSL2 (`curl -k https://$IP_EDGAR:6443`).
-  * Si WSL2 usa modo de red NAT estándar, configurar port forwarding en Windows de Daniela o usar `networkingMode=mirrored` en `.wslconfig`.
-
-#### Paso 2.2: Incorporar Nodo 2 (Segundo nodo de Edgar)
-* **Equipo:** Laptop Edgar
-* **Terminal:** Terminal de Ubuntu
-* **Procedimiento:**
-  * Para evitar sobrecarga de una segunda VM completa (que consumiría 4+ GiB de RAM en Windows), el segundo nodo puede incorporarse como agente aislado en contenedor o mediante una instancia dedicada de K3s agent con directorio de estado independiente.
-  * Comando:
-    ```bash
-    # Ejecutar agente local aislado apuntando al servidor
-    sudo k3s agent --server "https://127.0.0.1:6443" --token "$K3S_TOKEN" --node-name "catalog-agent-edgar-2" --data-dir "/var/lib/rancher/k3s-agent-2" &
-    ```
+Seguir los criterios y la secuencia de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Autorizar la instalación únicamente después de demostrar el aislamiento del segundo entorno y las rutas entre las tres IP de nodo. El Terraform existente instala tres servidores etcd. Su apply queda fuera de este perfil de un servidor y dos agentes.
 
 #### Paso 2.3: Verificar la presencia de los tres nodos
 * **Equipo:** Laptop Edgar
 * **Comando:**
   ```bash
-  export KUBECONFIG=/etc/rancher/k3s/k3s.yaml  # o kubeconfig del usuario
+  export KUBECONFIG="$HOME/.kube/catalog-dev"  # copia privada, legible solo por el operador
   bash tests/lan-k3s/verificar-cluster.sh
   ```
 * **Resultado Esperado:**
   ```
   NAME                    STATUS   ROLES                  AGE   VERSION
-  catalog-server-1        Ready    control-plane,master   5m    v1.32.5+k3s1
-  catalog-agent-edgar-2   Ready    <none>                 2m    v1.32.5+k3s1
-  catalog-agent-daniela   Ready    <none>                 1m    v1.32.5+k3s1
+  catalog-server-1        Ready    control-plane,master   5m    v1.33.5+k3s1
+  catalog-agent-edgar-2   Ready    <none>                 2m    v1.33.5+k3s1
+  catalog-agent-daniela   Ready    <none>                 1m    v1.33.5+k3s1
   Nodos totales: 3 | Nodos Ready: 3
   ```
 
@@ -185,9 +129,13 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
   bash scripts/k3s-helm.sh ingreso
 
   # 2. Configurar la VIP y generar la jerarquía de CA local
-  export LAB_VIP="$IP_EDGAR"   # Usar la IP del servidor o VIP asignada
-  export CATALOG_WRITER_PASSWORD="PasswordSeguraWriter2026!"
+  read -rp "IPv4 reservada fuera de DHCP para Traefik: " LAB_VIP
+  export LAB_VIP
+  kubectl label node catalog-server-1 catalog-lan-l2=true --overwrite
+  read -rsp "Contraseña privada de writer: " CATALOG_WRITER_PASSWORD; echo
+  export CATALOG_WRITER_PASSWORD
   bash scripts/k3s-prepare.sh
+  unset CATALOG_WRITER_PASSWORD
   ```
 * **Resultado Esperado:**
   * Se genera la Autoridad Certificadora `lab-ca` en el clúster.
@@ -197,9 +145,10 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 * **Equipo:** Laptop Edgar
 * **Comando:**
   ```bash
-  # Extraer la clave pública de la CA del laboratorio
-  kubectl -n catalog get secret lab-ca-key-pair -o jsonpath='{.data.tls\.crt}' | base64 -d > /tmp/lab-ca.crt
-  echo "Certificado listo en /tmp/lab-ca.crt"
+  # Ejecutar desde una carpeta privada fuera del repositorio
+  # Exportar únicamente el certificado público de la CA
+  kubectl -n catalog get secret lab-ca-key-pair -o jsonpath='{.data.tls\.crt}' | base64 -d > ./lab-ca.crt
+  sha256sum ./lab-ca.crt
   ```
 * **Acción:** Copiar `lab-ca.crt` a la laptop de Daniela mediante memoria USB o transferencia local.
 
@@ -213,21 +162,22 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 * **Archivo:** `C:\Windows\System32\drivers\etc\hosts`
 * **Línea a agregar:**
   ```
-  <IP_EDGAR>    catalog.lab.test
+  <VIP_METALLB>    catalog.lab.test
   ```
 * **Verificación en PowerShell:**
   ```powershell
   ping catalog.lab.test
   ```
-  Debe resolver a la IP de Edgar.
+  Debe resolver a la VIP asignada a Traefik.
 
 #### Paso 4.2: Importar la CA de Laboratorio en el Almacén de Windows
 * **Equipo:** Laptop Daniela
 * **Terminal:** Windows PowerShell (como Administrador)
 * **Comando:**
   ```powershell
-  # Importar el certificado raíz en Entidades de Certificación Raíz de Confianza
-  Import-Certificate -FilePath "C:\ruta\descargada\lab-ca.crt" -CertStoreLocation Cert:\LocalMachine\Root
+  # Comparar con la suma comunicada por Edgar en persona antes de importar
+  Get-FileHash .\lab-ca.crt -Algorithm SHA256
+  Import-Certificate -FilePath .\lab-ca.crt -CertStoreLocation Cert:\CurrentUser\Root
   ```
 * **Resultado Esperado:** Windows ahora confía plenamente en `catalog.lab.test` sin advertencias de certificado en navegadores ni en PowerShell.
 
@@ -241,12 +191,9 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
   ```bash
   kubectl apply -k deploy/overlays/demo
   kubectl -n catalog-demo rollout status deployment/demo-web --timeout=120s
+  kubectl -n catalog-demo port-forward svc/demo-web 18080:80  # comprobar http://127.0.0.1:18080/
   ```
-* **Prueba desde Laptop Daniela (PowerShell):**
-  ```powershell
-  curl.exe -i https://catalog.lab.test/
-  ```
-  Debe devolver `HTTP/2 200` y el HTML de la página demo sin advertencias de certificado.
+* **Demo aislada:** usar port-forward del servicio demo y probar HTML localmente. Para pasar al catálogo, retirar únicamente el Ingress demo tras autorización para evitar dos rutas con el mismo host y prefijo. La prueba HTTPS LAN usa el catálogo en catalog con su Secret catalog-tls.
 
 #### Paso 5.2: Desplegar Operadores de Datos y Redis
 * **Equipo:** Laptop Edgar
@@ -291,11 +238,12 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 
 #### Paso 6.1: Ejecutar Pruebas Funcionales desde Windows de Daniela
 * **Equipo:** Laptop Daniela
-* **Terminal:** Windows PowerShell
+* **Terminal:** PowerShell 7.2+
 * **Comando:**
   ```powershell
   cd \ruta\hacia\checkout-k3s\scripts\windows
-  .\Probar-Windows-Cliente.ps1 -Direccion "<IP_EDGAR>" -NombreTLS "catalog.lab.test" -TipoPrueba "todas" -Muestras 20
+  .\Probar-Catalogo.ps1 -Prueba api -Direccion "<VIP_METALLB>" -Certificado .\lab-ca.crt
+  .\Probar-Catalogo.ps1 -Prueba rendimiento -Direccion "<VIP_METALLB>" -Certificado .\lab-ca.crt -Muestras 20
   ```
 * **Resultado Esperado:**
   * Rutas `/`, `/api/healthz`, `/api/readyz`, `/api/health/deep`, `/api/products/cheapest` responden `HTTP 200`.
