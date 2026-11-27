@@ -9,6 +9,13 @@ replica:
   podAntiAffinityPreset: hard
   persistence:
     size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
 auth:
   enabled: true
   existingSecret: catalog-auth
@@ -18,4 +25,11 @@ sentinel:
   masterSet: cachemaster
   image:
     repository: bitnamilegacy/redis-sentinel
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
 fullnameOverride: cache

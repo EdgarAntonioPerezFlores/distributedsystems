@@ -1,0 +1,13 @@
+# Aplicación completa con las imágenes construidas localmente (catalog-api/catalog-web:local-verify).
+# Funciona sin Internet una vez importadas en cada nodo (scripts/k3s-importar-imagenes-locales.sh).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+images:
+- name: catalog-api
+  newName: catalog-api
+  newTag: local-verify
+- name: catalog-web
+  newName: catalog-web
+  newTag: local-verify

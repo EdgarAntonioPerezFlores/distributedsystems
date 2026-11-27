@@ -35,3 +35,6 @@ node_modules/
 *.tfplan
 kubeconfig*
 web/otel/dist/
+docs/AUDITORIA-PENDIENTE-CODEX.md
+docs/evidencias/sesiones/SESION-ACTIVA.path
+docs/evidencias/sesiones/**/SESION-META.env

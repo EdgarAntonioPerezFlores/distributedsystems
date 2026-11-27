@@ -320,7 +320,7 @@ data:
     \  type: prometheus\n  uid: catalog-mimir\n  url: http://mimir:9009/prometheus\n"
   catalog.yaml: "apiVersion: 1\nproviders:\n- name: Catalog\n  options:\n    path:\
     \ /etc/catalog-dashboards\n  type: file\n"
-  catalog.json: '{"uid": "catalog-queues", "title": "Cat\u00e1logo: colas y consumidores",
+  catalog.json: '{"uid": "catalog-queues", "title": "Cat\u00e1logo: colas, consumidores y RED HTTP",
     "schemaVersion": 39, "panels": [{"id": 1, "title": "Mensajes listos", "type":
     "timeseries", "datasource": {"type": "prometheus", "uid": "catalog-mimir"}, "gridPos":
     {"x": 0, "y": 0, "w": 12, "h": 8}, "targets": [{"refId": "A", "expr": "sum by(queue)
@@ -333,7 +333,13 @@ data:
     "sum(rabbitmq_queue_messages_ready{queue=~\".*dlq\"})"}]}, {"id": 4, "title":
     "Scrape del broker", "type": "timeseries", "datasource": {"type": "prometheus",
     "uid": "catalog-mimir"}, "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}, "targets":
-    [{"refId": "A", "expr": "up{job=\"rabbitmq\"}"}]}]}'
+    [{"refId": "A", "expr": "up{job=\"rabbitmq\"}"}]}, {"id": 5, "title": "Tasa HTTP por estado (RED Rate/Errors)",
+    "type": "timeseries", "datasource": {"type": "prometheus", "uid": "catalog-mimir"},
+    "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8}, "targets": [{"refId": "A", "expr":
+    "sum by(http_response_status_code) (rate(http_server_duration_milliseconds_count[1m]))"}]},
+    {"id": 6, "title": "Latencia HTTP p95 ms (RED Duration)", "type": "timeseries",
+    "datasource": {"type": "prometheus", "uid": "catalog-mimir"}, "gridPos": {"x": 12,
+    "y": 16, "w": 12, "h": 8}, "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by(le) (rate(http_server_duration_milliseconds_bucket[5m])))"}]}]}'
   alerts.yaml: "apiVersion: 1\ngroups:\n- orgId: 1\n  name: Catalog\n  folder: Catalog\n\
     \  interval: 1m\n  rules:\n  - uid: catalog-1\n    title: Cola pendiente\n   \
     \ condition: C\n    for: 5m\n    noDataState: NoData\n    execErrState: Error\n\

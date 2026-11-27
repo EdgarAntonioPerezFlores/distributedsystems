@@ -4,14 +4,17 @@ set -euo pipefail
 : "${BASE_URL:?https://catalog.lab.test}" "${KUBECONFIG:?}" "${CATALOG_NETRC:?Archivo netrc privado del usuario writer}"
 test -r "$CATALOG_NETRC"
 out="results/equipo-$(date -u +%Y%m%dT%H%M%SZ)"; mkdir -p results; mkdir "$out"
-kubectl get nodes -l node-role.kubernetes.io/etcd -o json > "$out/servidores.json"
-python3 - "$out/servidores.json" <<'PY'
+kubectl get nodes -o json > "$out/nodos.json"
+python3 - "$out/nodos.json" <<'PY'
 import json,sys
 nodes=json.load(open(sys.argv[1]))['items']
-assert len(nodes)>=3,'Se requieren al menos tres servidores etcd'
+assert len(nodes)>=3,'Se requieren al menos tres nodos en el clúster'
+servers=[n for n in nodes if any(k in n['metadata'].get('labels',{}) for k in ('node-role.kubernetes.io/control-plane','node-role.kubernetes.io/master','node-role.kubernetes.io/etcd'))]
+assert len(servers)>=1,'Se requiere al menos un nodo servidor de plano de control'
 for n in nodes:
  s=n['status'];assert any(x['type']=='Ready' and x['status']=='True' for x in s['conditions']),n['metadata']['name']
- print(n['metadata']['name'], n['metadata']['labels'].get('lab-pc','PC física no documentada'))
+ roles=[k.split('/')[-1] for k in n['metadata'].get('labels',{}) if k.startswith('node-role.kubernetes.io/')] or ['agent']
+ print(n['metadata']['name'], ','.join(roles), n['metadata']['labels'].get('lab-pc','PC física no documentada'))
 PY
 kubectl -n catalog get pods,pvc,svc,ingress,hpa,pdb -o wide > "$out/topologia.txt"
 kubectl -n catalog get deployments -o wide > "$out/despliegues.txt"

@@ -14,6 +14,10 @@ case "${1:-}" in
   ingreso)
     install_chart metallb metallb https://metallb.github.io/metallb 0.14.9 metallb-system
     install_chart cert-manager cert-manager https://charts.jetstack.io v1.17.2 cert-manager --set crds.enabled=true
+    helm upgrade --install traefik traefik --repo https://helm.traefik.io/traefik --version 34.4.1 \
+      --namespace kube-system --timeout 15m \
+      --set ports.web.redirections.entryPoint.to=websecure --set ports.web.redirections.entryPoint.scheme=https
+    kubectl -n kube-system rollout status deployment/traefik --timeout=180s
     ;;
   operadores-datos)
     install_chart mariadb-operator-crds mariadb-operator-crds https://helm.mariadb.com/mariadb-operator 0.38.1 operators

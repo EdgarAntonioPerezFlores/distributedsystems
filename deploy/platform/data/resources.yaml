@@ -15,6 +15,13 @@ spec:
   database: catalog
   storage:
     size: 4Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
   galera:
     enabled: true
   affinity:
@@ -29,6 +36,13 @@ spec:
   replicas: 2
   mariaDbRef:
     name: galera
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
   services:
   - name: rw
     router: readwritesplit
@@ -63,10 +77,29 @@ spec:
     - name: readWrite
       db: catalog
     scramCredentialsSecretName: catalog-scram
+  additionalMongodConfig:
+    storage.wiredTiger.engineConfig.cacheSizeGB: 0.25
   statefulSet:
     spec:
       template:
         spec:
+          containers:
+          - name: mongod
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: 1000m
+                memory: 640Mi
+          - name: mongodb-agent
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 384Mi
           affinity:
             podAntiAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:

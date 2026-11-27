@@ -22,13 +22,14 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 
 | Componente | Estado Operativo | Ubicación de Manifiestos / Scripts |
 |---|---|---|
-| **Arquitectura K3s** | Preparado (Pendiente despliegue presencial) | `deploy/base/`, `deploy/direct/` |
-| **Ingreso y TLS (Traefik)** | Preparado y validado sintácticamente | `deploy/base/apps.yaml`, `deploy/base/access.yaml`, `scripts/k3s-prepare.sh` |
+| **Arquitectura K3s** | Preparado (2 nodos `Ready` en Etapa 1; 3er nodo pendiente en Bloque 10) | `deploy/base/`, `deploy/direct/` |
+| **GitOps con FluxCD (Fase 5 — Mejora Voluntaria)** | **INSTALADO Y VERIFICADO / PASS (`v2.5.1`, 4 controladores `1/1 Running` en `catalog-server-1`, `56–70 MiB` RAM) · DEMOSTRACIÓN GITOPS LOCAL (`v1 → v2 → rollback v1`): PASS · Reconciliación remota desde GitHub: PENDIENTE DE GIT PUSH** | `deploy/platform/flux-system/`, `deploy/overlays/gitops-demo/`, `clusters/gitops-demo/`, `scripts/k3s-flux-gitops.sh`, `docs/GITOPS-FLUXCD.md`, `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt` |
+| **Ingreso y TLS (Traefik)** | Instalado y verificado en Etapa 1 (`HTTPS 200` en VIP `192.168.1.50`) | `deploy/base/apps.yaml`, `deploy/base/access.yaml`, `scripts/k3s-prepare.sh` |
 | **IaC (Terraform)** | Validado estructuralmente (sin Flux) | `infra/terraform/` |
-| **Integración Continua (CI/CD)** | Validado en GitHub Actions | `.github/workflows/ci.yml`, `release.yml` |
+| **Integración Continua (CI/CD)** | Workflows validados localmente; imágenes construidas en local; publicación GHCR pendiente de verificación remota | `.github/workflows/ci.yml`, `release.yml`, `terraform.yml`, `medicion-web.yml` |
 | **MariaDB Galera (Compose)** | Detenido intencionalmente / Volúmenes protegidos | `distributedsystems/` (entorno original) |
 | **Galera K3s (Operador)** | Preparado en manifiestos declarativos | `deploy/direct/databases.yaml` |
-| **Recuperación Galera** | Plan aislado documentado y verificado | `docs/GALERA-RECUPERACION-AISLADA.md`, script histórico ausente del checkout |
+| **Recuperación Galera** | Plan aislado documentado y verificado | `docs/GALERA-RECUPERACION-AISLADA.md`, `scripts/galera-verificar-respaldos.sh` |
 | **MongoDB ReplicaSet** | Declarado con operador oficial | `deploy/direct/databases.yaml` |
 | **Redis HA + Sentinel** | Declarado con valores Helm | `deploy/direct/redis-values.yaml` |
 | **RabbitMQ y Worker** | Implementado en código y manifiestos | `worker/index.js`, `application/events.js`, `deploy/platform/queues/` |
@@ -60,21 +61,22 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 
 ---
 
-### Componente 2: Despliegue Directo sin Flux CD
+### Componente 2: Despliegue Directo y Reincorporación Voluntaria de Flux CD (Fase 5)
 
-* **Objetivo:** Adaptar la entrega a la indicación del docente del 23 de noviembre de 2026, eliminando la obligatoriedad del operador GitOps Flux CD y simplificando el flujo a despliegue directo mediante Helm y Kustomize.
-* **Situación Anterior:** El clúster dependía de controladores GitOps (`source-controller`, `kustomize-controller`, `helm-controller` de Flux) y del aprovisionamiento automático mediante `flux_bootstrap_git` en Terraform.
-* **Cambios Realizados:**
-  * Documentación de la estrategia de entrega directa en `docs/DESPLIEGUE-DIRECTO.md`.
-  * Creación de `deploy/direct/databases.yaml` eliminando los recursos personalizados de Flux (`HelmRelease`, `HelmRepository`).
-  * Creación de `deploy/direct/redis-values.yaml` para despliegue nativo mediante el chart oficial de Bitnami.
-  * Creación del script modular `scripts/k3s-helm.sh` para instalación por etapas (`ingreso`, `operadores-datos`, `colas`, `redis`).
-  * Eliminación del job `gitops` de `.github/workflows/release.yml`.
-* **Archivos Afectados:** `docs/DESPLIEGUE-DIRECTO.md`, `deploy/direct/`, `scripts/k3s-helm.sh`, `.github/workflows/release.yml`.
-* **Pruebas Realizadas:** Verificación de sintaxis de scripts con `bash -n`, validación de manifiestos Kustomize directos.
-* **Resultados Comprobados:** Los archivos directos no contienen dependencias de los CRDs de Flux.
-* **Estado Actual:** **LISTO Y VALIDADO.**
-* **Siguientes Actividades:** Ejecutar `scripts/k3s-helm.sh` por etapas durante la sesión presencial.
+* **Objetivo:** Documentar tanto el flujo de despliegue directo (acordado tras la indicación del docente del 23 de noviembre de 2026 de que la Fase 5 ya no era obligatoria) como la **MEJORA VOLUNTARIA — FASE 5 GITOPS REINCORPORADA POR DECISIÓN DEL EQUIPO** el 25 de noviembre de 2026 al comprobar que el servidor `catalog-server-1` dispone de `10 GiB` de RAM libres.
+* **Registro Histórico Conservado (23/11/2026):** El 23 de noviembre de 2026 el profesor indicó que Flux CD no era obligatorio. Se crearon `docs/DESPLIEGUE-DIRECTO.md`, `deploy/direct/databases.yaml`, `deploy/direct/redis-values.yaml` y `scripts/k3s-helm.sh`, trasladando el módulo `flux-bootstrap` a `infra/terraform/antecedentes/flux-bootstrap/`. Este registro y los manifiestos directos se conservan intactos.
+* **Reincorporación Voluntaria de FluxCD (25/11/2026):**
+  * **Verificación de Recursos:** `catalog-server-1` (`192.168.1.88`) cuenta con `15 GiB` totales y `10 GiB` disponibles (`0 B` swap); Docker Compose (27 contenedores activos) consume `1501.94 MiB` (`1.47 GiB`); los pods actuales de K3s y los 3 operadores consumen ~`1.08 GiB`. Los 4 controladores de FluxCD (`v2.5.1`) requieren ~`160–240 MiB` (~`2.3%` de la RAM disponible), dejando ~`9.75 GiB` libres para el Bloque 11.
+  * **Aislamiento y Protección de `k3s-agent-edgar` (2 GiB RAM):** Se preparó `deploy/platform/flux-system/` (`gotk-components.yaml` exportado de Flux `v2.5.1` + `kustomization.yaml`) fijando los 4 controladores (`source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`) exclusivamente a `catalog-server-1` mediante `nodeSelector` y acotando sus recursos (`requests: 25m CPU / 64Mi RAM`, `limits: 500m CPU / 384Mi RAM`).
+  * **Coexistencia sin Conflictos:** Ninguna `Kustomization` activa de Flux apunta a `Traefik`, `MetalLB`, `cert-manager` ni a las bases de datos de 3 réplicas (Bloque 11).
+  * **Caso Demostrativo Aislado (`catalog-gitops-demo`):** Se prepararon `deploy/overlays/gitops-demo/`, `clusters/gitops-demo/`, `scripts/k3s-flux-gitops.sh` y `docs/GITOPS-FLUXCD.md` para demostrar los 7 pasos GitOps (recurso gestionado, cambio en Git, detección, reconciliación automática, comprobación, rollback con `git revert` y recuperación) sin alterar `catalog-demo` ni las bases de datos.
+* **Archivos Afectados:** `docs/DESPLIEGUE-DIRECTO.md`, `docs/GITOPS-FLUXCD.md`, `deploy/direct/`, `deploy/platform/flux-system/`, `deploy/overlays/gitops-demo/`, `clusters/gitops-demo/`, `scripts/k3s-helm.sh`, `scripts/k3s-flux-gitops.sh`.
+* **Pruebas Realizadas:** Instalación verificada por SHA-256 de Flux CLI `v2.5.1` en `/home/ed/.local/bin/flux`, `flux check --pre` (`PASS` contra K3s `v1.33.5+k3s1`), `kubectl kustomize` sobre `deploy/platform/flux-system`, `deploy/overlays/gitops-demo` y `clusters/gitops-demo` (`PASS`), `kubectl apply -k deploy/overlays/gitops-demo --dry-run=client` (`PASS`) y `python3 scripts/validate-static.py` (`PASS`).
+* **Estado Actual:**
+  * Despliegue directo (`scripts/k3s-helm.sh`, `deploy/direct/`): **VERIFICADO / PASS**.
+  * Instalación de FluxCD (`v2.5.1` en `flux-system`): **INSTALADO Y VERIFICADO / PASS** (`helm-controller v1.2.0`, `kustomize-controller v1.5.1`, `notification-controller v1.5.0`, `source-controller v1.5.0` `1/1 Running` en `catalog-server-1`, `0` reinicios, `56–70 MiB` RAM / `9–13m` CPU en total, `flux check` `✔ all checks passed`).
+  * Caso demostrativo GitOps (`demo-local` en `catalog-gitops-demo`): **VERIFICADO / PASS** (7/7 pasos automáticos completados con Gitea Smart HTTP: `v1` `4fcbc691` → `v2` `e309c1f4` → `rollback v1` `98884c6b`; evidencia en `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt`).
+  * Reconciliación remota desde GitHub (`clusters/gitops-demo/stages.yaml`): **PREPARADO / PENDIENTE DE AUTORIZACIÓN DE GIT PUSH**.
 
 ---
 
@@ -119,10 +121,10 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
   * Flujo `Publish lab images` (`.github/workflows/release.yml`): genera imágenes multi-arquitectura, firma criptográfica con Cosign y generación de SBOM. Se desacopló la confirmación automática GitOps.
   * Flujo `Terraform del laboratorio` (`.github/workflows/terraform.yml`): incorpora salvaguarda explícita contra estados remotos que contengan residuos del módulo `flux_bootstrap`.
 * **Archivos Afectados:** `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/terraform.yml`.
-* **Pruebas Realizadas:** Revisión de sintaxis de workflows y validación de referencias de comandos.
-* **Resultados Comprobados:** La validación remota anterior de CI en GitHub Actions pasó exitosamente en la revisión `1c78742`.
-* **Estado Actual:** **LISTO Y VALIDADO.**
-* **Siguientes Actividades:** Ejecutar CI tras la confirmación de nuevos cambios cuando se autorice interacción remota.
+* **Pruebas Realizadas:** Validación local de estructura YAML y rutas de los 4 workflows (Bloque 8), y construcción local real de `catalog-api:local-verify` y `catalog-web:local-verify` (Bloque 9).
+* **Resultados Comprobados:** Los 4 workflows son válidos localmente; las imágenes se construyen y pasan verificaciones no-root, `nginx -t` y `events.test.mjs` en local. La ejecución remota de `ci.yml` tuvo aprobación histórica en `1c78742`, mientras que la ejecución remota de los cambios nuevos y la publicación/firma en GHCR (`release.yml`) permanecen pendientes de verificación remota.
+* **Estado Actual:** **VALIDADO LOCALMENTE / PENDIENTE DE VERIFICACIÓN REMOTA EN GITHUB Y GHCR.**
+* **Siguientes Actividades:** Ejecutar GitHub Actions remotamente y verificar publicación en GHCR cuando se autorice `git push`.
 
 ---
 
@@ -153,11 +155,11 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 * **Situación Anterior:** No existía un procedimiento documentado paso a paso con tabla de autorizaciones.
 * **Cambios Realizados:**
   * Creación de `docs/GALERA-RECUPERACION-AISLADA.md` con procedimiento en 5 fases (A: clonación en volúmenes desechables `galera-ensayo-*`, B: lectura pasiva de `grastate.dat`, C: bootstrap controlado de la semilla de ensayo, D: validación de 12 productos vía SQL, E: limpieza absoluta).
-  * Creación del procedimiento de verificación de respaldos (el script citado en el registro histórico está ausente del checkout).
+  * Creación de `scripts/galera-verificar-respaldos.sh` para verificación no destructiva de respaldos en frío y lectura pasiva de `grastate.dat`.
   * Verificación de sumas criptográficas SHA-256 de todas las copias de respaldo:
     * `backups/galera-resguardo/`: `galera1.tar.gz` (1e8114...), `galera2.tar.gz` (cca22e...), `galera3.tar.gz` (24a148...).
     * `backups/galera23-20261121T213923Z-oFgSzye2/`: `SHA256SUMS` verificado íntegro.
-* **Archivos Afectados:** `docs/GALERA-RECUPERACION-AISLADA.md`, script histórico ausente del checkout.
+* **Archivos Afectados:** `docs/GALERA-RECUPERACION-AISLADA.md`, `scripts/galera-verificar-respaldos.sh`.
 * **Pruebas Realizadas:** Ejecución de `sha256sum -c` y comprobación de lectura mediante contenedor efímero de Alpine en modo read-only.
 * **Resultados Comprobados:** Las sumas coinciden al 100%. No se produjo ninguna escritura en los datos originales.
 * **Estado Actual:** **LISTO Y VALIDADO.**
@@ -193,10 +195,10 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
   * Implementación de `worker/index.js`: consumo con `prefetch(1)`, inserción idempotente en MongoDB (`_id: messageId` con `$setOnInsert`), invalidación de clave de catálogo en Redis y límite de 3 reintentos antes de enviar a DLQ.
   * Manifiesto declarativo `RabbitmqCluster` (3 réplicas, almacenamiento 2Gi) en `deploy/platform/queues/broker.yaml`.
 * **Archivos Afectados:** `application/events.js`, `worker/index.js`, `deploy/platform/queues/broker.yaml`, `tests/events.test.mjs`.
-* **Pruebas Realizadas:** Validación de sintaxis con `node --check`. Las pruebas unitarias de `tests/events.test.mjs` están preparadas para ejecutarse en CI tras `npm ci`.
-* **Resultados Comprobados:** Sintaxis correcta. Lógica de deduplicación y reintento confirmada por inspección estática.
-* **Estado Actual:** **LISTO Y VALIDADO (Código) / PREPARADO (Manifiesto).**
-* **Siguientes Actividades:** Desplegar RabbitMQ Operator y validar el flujo de mensajes de extremo a extremo.
+* **Pruebas Realizadas:** Validación de sintaxis con `node --check` y ejecución de `tests/events.test.mjs` contra la dependencia real `amqplib` instalada dentro de `catalog-api:local-verify` (`2 tests, 2 pass, 0 fail`).
+* **Resultados Comprobados:** Pruebas unitarias del publicador con confirmación (`confirmed`) aprobadas con `amqplib` real; operador `rabbitmq-cluster-operator v2.12.1` instalado en el clúster y `RabbitmqCluster/broker` validado con `--dry-run=server`.
+* **Estado Actual:** **PRUEBAS UNITARIAS Y OPERADOR VALIDADOS / INTEGRACIÓN DISTRIBUIDA PENDIENTE.**
+* **Siguientes Actividades:** Desplegar `RabbitmqCluster/broker` (3 réplicas) y `worker` tras incorporar el 3er nodo de Daniela y validar el flujo AMQP de extremo a extremo con `scripts/k3s-review-test.sh`.
 
 ---
 
@@ -306,7 +308,7 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 | `deploy/platform/traefik/` | K8s Manifest | Listo | HelmChartConfig para redirección preparado |
 | `scripts/k3s-helm.sh` | Automatización | Listo | Sintaxis verificada (`bash -n`) |
 | `scripts/k3s-prepare.sh` | Automatización | Listo | CA jerárquica y validación sintáctica (`bash -n`) |
-| script histórico ausente del checkout | Seguridad | Listo | Ejecutado con código 0, sumas verificadas |
+| `scripts/galera-verificar-respaldos.sh` | Seguridad | Listo | Ejecutado con código 0, sumas verificadas |
 | `tests/lan-k3s/*.sh` | Diagnóstico LAN | Listo | Sintaxis verificada (`bash -n`) en todos los scripts |
 | `tests/lan-k3s/*.ps1` | Diagnóstico Win | Listo | Compatibilidad PowerShell 5.1/7+ verificada |
 | `scripts/windows/*.ps1` | Pruebas Cliente | Listo | Compatibilidad PowerShell 5.1/7+ verificada |
@@ -317,13 +319,42 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
 
 ---
 
-## 4. Próximas Actividades para la Sesión Presencial
+## 4. Registro Verificado de Ejecución de Etapa 1 (Bloques 1 al 9 — 24 de noviembre de 2026)
 
-1. Conectar ambas computadoras a la misma red LAN física o Wi-Fi sin aislamiento de clientes.
-2. Ejecutar `diagnostico-edgar.sh` y `diagnostico-daniela.sh` para registrar direcciones IP reales y estado de firewall.
-3. Ejecutar `probar-conectividad-lan.sh` confirmando comunicación bidireccional en puertos 6443/TCP y 8472/UDP.
-4. Inicializar K3s Server en el host de Edgar tras autorización.
-5. Obtener el token de unión del servidor (`/var/lib/rancher/k3s/server/node-token`) e incorporar el agente en el host de Daniela.
-6. Ejecutar `verificar-cluster.sh` comprobando que los nodos alcancen el estado `Ready`.
-7. Ejecutar el despliegue por etapas siguiendo la secuencia descrita en `docs/PLAN-PRUEBAS-LAN-K3S.md`.
-8. Ejecutar las pruebas desde Windows mediante `Probar-Windows-Cliente.ps1` y guardar evidencias con `recolectar-evidencias.sh`.
+Durante la validación sobre las dos máquinas virtuales del anfitrión principal (`catalog-server-1` en `192.168.1.88` con Ubuntu 26.04.1 LTS y `k3s-agent-edgar` en `192.168.1.91` con Ubuntu 26.04.1 LTS), se completaron y verificaron nueve bloques técnicos sin alterar el entorno original de Docker Compose (`27` contenedores en ejecución y `3` contenedores originales de Galera detenidos e intactos con `seqno: 186`):
+
+| Bloque | Objetivo y Procedimiento | Comandos Relevantes | Resultado Real y Evidencia | Errores Detectados y Correcciones | Estado |
+|---|---|---|---|---|---|
+| **Bloque 1: Comunicación Inter-Nodo** | Validar conectividad entre pods en nodos distintos, CoreDNS y Flannel VXLAN. | Creación de pods efímeros en `catalog-server-1` (`10.42.0.5`) y `k3s-agent-edgar` (`10.42.1.2`), `nslookup`, `wget` y `ping`. | CoreDNS (`10.43.0.10:53`) funcional; HTTP inter-nodo exitoso; `0% packet loss` en VXLAN (`avg 3.031 ms`); limpieza completa. | Ninguno. | **PASS** |
+| **Bloque 2: Infraestructura K3s** | Instalar MetalLB, cert-manager y Traefik desacoplado del puerto 80 del host. | `bash scripts/k3s-helm.sh ingreso` | `K3s v1.33.5+k3s1`, `MetalLB v0.14.9`, `cert-manager v1.17.2` y `Traefik Helm 34.4.1` (`App v3.3.4`) desplegados y `Running`. | Se desacopló `--wait` en Helm de Traefik hasta que `IPAddressPool` asignara la VIP, verificando el despliegue con `kubectl rollout status`. | **PASS** |
+| **Bloque 3: Ingreso HTTPS y CA Local** | Configurar VIP MetalLB, jerarquía `ClusterIssuer/lab-ca-issuer`, secretos y `catalog-demo`. | `LAB_VIP=192.168.1.50 bash scripts/k3s-prepare.sh` y `kubectl apply -k deploy/overlays/demo` | `svc/traefik` con `EXTERNAL-IP: 192.168.1.50`; certificados `lab-ca`, `catalog-tls` y `catalog-demo-tls` en `Ready: True`; HTTP redirige (`308`) a HTTPS; `https://catalog.lab.test/` responde `HTTP 200` con `/tmp/lab-ca.crt`. | Se reemplazó `Issuer` por `ClusterIssuer/lab-ca-issuer` para conservar `lab-ca-key-pair` exclusivamente en `cert-manager`. | **PASS** |
+| **Bloque 4: Operadores de Datos y Colas** | Instalar operadores (1 réplica cada uno) sin desplegar aún los clústeres de 3 réplicas. | `bash scripts/k3s-helm.sh operadores-datos` y `bash scripts/k3s-helm.sh colas` | `MariaDB Operator v0.38.1` (`operators`), `MongoDB Community Operator v0.13.0` (`catalog`) y `RabbitMQ Cluster Operator v2.12.1` (`rabbitmq-system`) en `Running`; CRDs registrados. | Ninguno. | **PASS** |
+| **Bloque 5: Validación Server Dry-Run (6/6)** | Validar manifiestos de 3 réplicas contra el API Server y webhooks de admisión reales. | `kubectl apply -k <ruta> --dry-run=server` (`direct`, `queues`, `observability`, `dev`, `prod`) y `helm template` de Redis HA. | **6/6 PASS** sin crear pods de 3 réplicas. Evidencias de Etapa 1 guardadas en `results/evidencias-lan-20261125T012048Z`. | Se ajustaron `spec.resources` y `cacheSizeGB: 0.25` para que las futuras réplicas quepan en `k3s-agent-edgar` (1 vCPU, 2 GiB RAM). | **PASS (6/6)** |
+| **Bloque 6: Terraform y Validación Estática** | Validar perfiles IaC y planes de 2 y 3 nodos sin ejecutar `terraform apply`. | `terraform fmt -check`, `terraform validate`, `terraform plan` (2 y 3 nodos) y `python3 scripts/validate-static.py`. | Plan de 2 nodos: `3 to add`; plan de 3 nodos: `4 to add`; validador estático: `PASS: 35 services`. | Se parametrizó `length(var.nodes) >= 2 && <= 3` en `infra/terraform-lan/main.tf`. | **PASS** |
+| **Bloque 7: Failover Multi-Nodo de Pod** | Evaluar resiliencia ante eliminación controlada de un pod con balanceo VXLAN entre los 2 nodos. | Escalado temporal de `demo-web` a 2 réplicas (`catalog-server-1` y `k3s-agent-edgar`), `kubectl delete pod` en servidor y 15 sondas HTTPS. | **15 solicitudes HTTPS → 15 respuestas `HTTP 200`, `0` fallos (`100%` disponibilidad observada en ventana de 16 s)**; pod recreado y réplicas restauradas a 1. Evidencia en `results/failover-demo-20261125T020810Z`. *(No representa caída física de nodo completo).* | Ninguno. | **PASS** |
+| **Bloque 8: Persistencia PVC y Workflows CI** | Probar persistencia real `local-path` tras recrear pod y validar localmente `.github/workflows/*.yml`. | `bash scripts/k3s-pvc-persistence-test.sh` | 4 workflows YAML y referencias verificados localmente (`PASS`); PVC `test-pvc` (`64Mi`, `Bound` a `pvc-84220385-8f5b-4ae4-9e40-227799f81f51`); pods `writer` y `reader` en `catalog-server-1` con SHA-256 idéntico (`0cb74f08dbfc9fa08fc9b8eb69ca2e701796ecf1e91dfa65ee2643c684600fb6`); limpieza completa. | Ninguno. | **PASS** |
+| **Bloque 9: Imágenes Docker K3s y Pruebas AMQP** | Construir `catalog-api:local-verify` y `catalog-web:local-verify`, verificar permisos no-root, `nginx -t` y `tests/events.test.mjs` con `amqplib` real. | `docker build -f application/Dockerfile.k3s` y `web/Dockerfile.k3s`, `docker run -i --read-only --network none` (`node --test --test-reporter=spec` y `nginx -t`). | `catalog-api:local-verify` (`12d5fa1e1f14`, `342MB`, `User=1000:1000`, `/app`) y `catalog-web:local-verify` (`92228c107624`, `95MB`, `User=101:101`, `nginx/1.30.8`) construidas; `amqplib` real cargado; `tests/events.test.mjs`: **`2 tests, 2 pass, 0 fail`** (`duration_ms 280.554593`); `nginx -t`: **`syntax is ok / test is successful`**. | Con `umask 077` en el host, `COPY` copiaba archivos con modo `0600` (`root:root`) y el directorio `/app/database` sin bit `+x`. Se corrigió en `application/Dockerfile.k3s` y `web/Dockerfile.k3s` con `--chown`, `--chmod=0644` y `chmod 0755 /app /app/database`. | **PASS** |
+
+---
+
+## 5. Próximas Actividades Pendientes para la Sesión Presencial (Etapa 2 / Bloque 10 — Entrega 30 de noviembre de 2026)
+
+1. Conectar ambas computadoras a la misma red LAN universitaria y actualizar direcciones IP de los nodos y `LAB_VIP` mediante `scripts/k3s-actualizar-ip-lan.sh`.
+2. Ejecutar `diagnostico-edgar.sh`, `Diagnostico-Daniela.ps1` y `diagnostico-daniela.sh` para registrar direcciones IP reales y estado de firewall/memoria.
+3. Ejecutar `probar-conectividad-lan.sh` confirmando comunicación bidireccional en puertos `6443/TCP`, `10250/TCP` y `8472/UDP`.
+4. Unir el tercer nodo (`catalog-agent-daniela` en Ubuntu 24.04.5 LTS WSL2 de Daniela) y comprobar con `EXPECTED_NODES=3 bash tests/lan-k3s/verificar-cluster.sh` que los 3 nodos alcancen el estado `Ready`.
+5. Desplegar los servicios de datos replicados de 3 miembros (`kubectl apply -k deploy/direct` para MariaDB Galera y MongoDB ReplicaSet, `bash scripts/k3s-helm.sh redis` para Redis HA + Sentinel, y `kubectl apply -k deploy/platform/queues` para RabbitMQ).
+6. Retirar el Ingress de `catalog-demo` y desplegar la aplicación completa (`kubectl apply -k deploy/overlays/dev`), verificando pruebas de replicación, idempotencia AMQP (`scripts/k3s-review-test.sh`), failover (`scripts/k3s-pod-failover-test.sh`), cliente Windows (`scripts/windows/Probar-Catalogo.ps1`), ejecución remota de GitHub Actions y publicación GHCR tras `git push` autorizado y recolección final de evidencias (`tests/lan-k3s/recolectar-evidencias.sh`).
+
+
+---
+
+## 6. Validación de Fase 5 (FluxCD) y Simulaciones Aisladas Pre-Integración (25–26 de noviembre de 2026)
+
+1. **Fase 5 GitOps con FluxCD `v2.5.1` (`PASS` real en `catalog-server-1`):**
+   - 4 controladores en `flux-system` desplegados y verificados (`flux check`: `all checks passed`, `56–70 MiB` RAM en `catalog-server-1`).
+   - Reconciliación automática `v1` (`4fcbc691`) → `v2` (`e309c1f4`) → `rollback v1` (`98884c6b`) verificada en `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt`.
+2. **Simulaciones Aisladas de Resiliencia y Recolector (`SIMULADO_PASS` — ejecución real en 3 nodos: `PENDIENTE` viernes 27/11):**
+   - `scripts/k3s-resiliencia-bloque13.sh` (`849` líneas, modo `0700`) y `tests/lan-k3s/capturar-evidencias-viernes.sh` (`786` líneas, modo `0700`) superaron con `rc=0` las 4 suites aisladas con mocks (`HOME`/`PATH`/`KUBECONFIG`/`TMPDIR` temporales sin acceso al clúster real): sesiones únicas inmutables (`0400`), 13 casos E2E de sustitución de UID/maestro Redis/señales `130`/`143`/`EXIT`, auditoría cerrada pre-`drain`/`emptyDir` + `--autorizar-drain` + verificación `kubectl` tras `uncordon`, y compatibilidad `PASS`/`PENDIENTE`/`ERROR` del recolector.
+3. **Paquete USB Offline y Red Universitaria (`PASS` estático/SHA-256; cambio de red y 3 nodos: `PENDIENTE` viernes 27/11):**
+   - `results/paquete-daniela-usb/` verificado (`13/13 SHA256SUMS OK`, `0` credenciales), `scripts/k3s-arranque-verificacion.sh` probado en lectura (`ARRANQUE: OK`) con soporte CIDR `/16`–`/24`, `scripts/k3s-bloque11.sh` sin IP doméstica fija de respaldo, y guía maestra consolidada en `docs/GUIA-90-MINUTOS-VIERNES27.md` junto con `scripts/k3s-viernes-evidencias-git.sh`.

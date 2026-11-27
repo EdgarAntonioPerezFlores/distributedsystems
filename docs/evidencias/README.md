@@ -1,43 +1,30 @@
-# Evidencias visuales de Nagios — 24 de octubre de 2026
+# Guía de Capturas y Evidencias Reales para la Entrega del 30 de Noviembre de 2026
 
-Capturas aportadas desde la computadora de la colaboradora Windows, conectada a la instancia Nagios Core alojada en Ubuntu mediante túnel SSH. Las tres imágenes son archivos PNG originales; no deben confundirse los **estados de hosts** con los **estados de servicios**.
+Esta carpeta (`docs/evidencias/`) organiza las evidencias verificadas y las capturas que se presentarán el lunes 30 de noviembre de 2026 en la Universidad del Caribe.
 
-## Secuencia observada
+> [!IMPORTANT]
+> - Ningún archivo en `docs/evidencias/` debe contener claves privadas, tokens, contraseñas ni volcados completos de `Secret`.
+> - Las evidencias crudas generadas automáticamente por `tests/lan-k3s/recolectar-evidencias.sh` se guardan además en `results/evidencias-lan-*` (ignorado por Git con permisos `0600`).
 
-| Evidencia | Hora indicada por Nagios (UTC) | Hosts UP | Hosts DOWN | Servicios OK | Servicios CRITICAL |
-|---|---|---:|---:|---:|---:|
-| Estado inicial | 22:08 | 24 | 0 | 30 | 0 |
-| Un host detectado como DOWN | 22:38 | 23 | **1** | 30 | 0 |
-| Recuperación observada | 22:41 | 24 | 0 | 30 | 0 |
+---
 
-### 1. Estado inicial — 24 hosts UP, 30 servicios OK
+## Catálogo de las 16 Evidencias Requeridas, Comandos para Obtenerlas y Estado Actual
 
-![Nagios: estado inicial](nagios-01-estado-inicial-20261024.png)
-
-### 2. Detección — 23 hosts UP, 1 DOWN, 30 servicios OK
-
-![Nagios: un host DOWN, con web1 resaltado](nagios-02-web1-down-20261024.png)
-
-En la tabla está resaltado el host **web1**; el contador superior de Nagios indica un host **DOWN**. Los 30 servicios siguen en **OK** en esta captura, por lo que **no** hay evidencia de un servicio CRITICAL en ella.
-
-### 3. Recuperación — 24 hosts UP, 30 servicios OK
-
-![Nagios: 24 hosts UP, 30 servicios OK nuevamente](nagios-03-recuperacion-20261024.png)
-
-## Correlación adicional con el log de Nagios (no visible en los PNG)
-
-El registro activo `/opt/nagios/var/nagios.log` facilitado posteriormente **sí** incluye, para el ensayo que empezó a las **22:38:42 UTC**, `SERVICE ALERT: web1;Website HTTP;CRITICAL;HARD;1` a las **22:38:56 UTC**, `HOST ALERT: web1;DOWN;HARD;2` a las **22:39:30 UTC**, y `SERVICE ... OK;HARD` / `HOST ... UP;HARD` a las **22:40:56 UTC**. El host tuvo primer aviso `DOWN;SOFT` a las **22:38:48 UTC**.
-
-La consola indicó restauración solicitada a las **22:40:45 UTC**. Por tanto, la detección del host SOFT ocurrió a **+6 s**, la alerta del servicio CRITICAL HARD a **+14 s**, el host DOWN HARD a **+48 s** y la recuperación reconocida por Nagios **11 s después de solicitarse**. Se trata de una sola observación, no de MTTD/MTTR promedios. [Tabla de eventos y explicación](../RESULTADOS.md#evidencia-correlacionada-de-nagios-y-fallo-real-de-web1-24-10-2026).
-
-**No alterar la interpretación de las capturas:** sus contadores muestran **30 servicios OK**, y el estado **CRITICAL del servicio fue demostrado por los registros, no por esos PNG**. Los logs originales deben publicarse después de revisar que no contienen credenciales.
-
-## Alcance y limitaciones
-
-- La transición visual **24 UP → 23 UP / 1 DOWN → 24 UP** está respaldada por las tres capturas.
-- Las horas mostradas por el panel son horas UTC, no necesariamente la hora local de la laptop.
-- La correspondencia temporal **sí está acreditada por logs del fallo y Nagios recibidos después de estas capturas**; las imágenes por sí solas no bastaban. Se calcularon tiempos de **un ensayo**, no medias de múltiples ejecuciones.
-- La captura de un host **DOWN** no significa que un servicio esté en estado **CRITICAL**: el resumen de servicios muestra 30 OK en las tres imágenes.
-- Los tres archivos PNG originales **ya están publicados** en `docs/evidencias/` en la rama `main`, en el commit [`b685f277`](https://github.com/EdgarAntonioPerezFlores/distributedsystems/commit/b685f2771b54f6462f0c4f4cf49f48a645d26548). Los enlaces de las imágenes se muestran directamente en esta galería.
-
-[Volver a resultados](../RESULTADOS.md).
+| N.º | Archivo / Captura en `docs/evidencias/` | Componente / Prueba | Comando Exacto para Generar la Evidencia / Captura | Resultado Esperado | Estado Actual |
+|---|---|---|---|---|---|
+| **01** | `01-nodos-k3s-ready.txt` | Nodos K3s en estado `Ready` (2 nodos en Etapa 1; 3 nodos con Daniela en Bloque 10) | `kubectl get nodes -o wide` | En Etapa 1: `catalog-server-1` y `k3s-agent-edgar` `Ready`. En Bloque 10: + `catalog-agent-daniela` `Ready`. | **Etapa 1 (2 nodos): VERIFICADO**<br>**Bloque 10 (3 nodos): PENDIENTE** |
+| **02** | `02-pods-distribuidos.txt` | Pods distribuidos entre las computadoras | `kubectl get pods -A -o wide` | Pods de sistema, operadores, FluxCD y cargas distribuidos según `nodeSelector` y antiafinidad. | **Etapa 1: VERIFICADO**<br>**3 nodos: PENDIENTE** |
+| **03** | `03-red-internodo-vxlan.txt` | Comunicación de red entre nodos (CoreDNS y Flannel VXLAN) | `bash tests/lan-k3s/probar-conectividad-lan.sh <IP_NODO> agent` | `0% packet loss`, resolución DNS en `10.43.0.10:53` y respuesta HTTP entre pods en distintos nodos. | **Etapa 1 (2 nodos): PASS**<br>**Bloque 10 (3 nodos): PENDIENTE** |
+| **04** | `04-traefik-https-tls.txt` | Traefik y acceso HTTPS con validación TLS estricta | `curl -sS -D - --cacert /tmp/lab-ca.crt --resolve catalog.lab.test:443:192.168.1.50 https://catalog.lab.test/` | `HTTP/2 200` sin usar `curl -k`, certificado emitido por `CN=Laboratorio Sistemas Distribuidos CA`. | **VERIFICADO / PASS** |
+| **05** | `05-metallb-vip.txt` | MetalLB (`IPAddressPool` y `L2Advertisement`) | `kubectl -n metallb-system get pods,ipaddresspools,l2advertisements && kubectl -n kube-system get svc traefik` | `IPAddressPool/lab` asignando `EXTERNAL-IP: 192.168.1.50` a `svc/traefik`. | **VERIFICADO / PASS** |
+| **06** | `06-fluxcd-gitops-reconciliacion.txt` | FluxCD `v2.5.1` y reconciliaciones automáticas GitOps (`v1 → v2 → rollback v1`) | `/home/ed/.local/bin/flux check && /home/ed/.local/bin/flux get all -n flux-system` | 4 controladores `Ready`, `✔ all checks passed`, commits `4fcbc691` (`v1`) → `e309c1f4` (`v2`) → `98884c6b` (`rollback v1`) reconciliados automáticamente. | **VERIFICADO / PASS (LOCAL)** |
+| **07** | `07-terraform-validacion.txt` | Terraform (`infra/terraform` e `infra/terraform-lan`) y planes de 2 y 3 nodos | `bash scripts/validar-iac.sh && (cd infra/terraform-lan && terraform validate)` | `Success! The configuration is valid.` en ambos perfiles; planes de 3 y 4 recursos sin errores. | **VERIFICADO / PASS** |
+| **08** | `08-github-actions-ci.txt` | Workflows de GitHub Actions (`ci.yml`, `release.yml`, `terraform.yml`, `medicion-web.yml`) | Validación local con `scripts/k3s-pvc-persistence-test.sh` y captura de GitHub Actions tras `git push` autorizado | 4 workflows válidos localmente; ejecución remota en GitHub tras autorización de `git push`. | **VALIDADO LOCALMENTE / PENDIENTE EJECUCIÓN REMOTA** |
+| **09** | `09-mariadb-galera-replicacion.txt` | MariaDB Galera (3 réplicas + MaxScale) y respaldos originales protegidos | `bash scripts/galera-verificar-respaldos.sh` (Etapa 1) / `kubectl -n catalog get mariadb,maxscale,pods -o wide` (Bloque 11) | Respaldos originales `PASS` (`seqno: 186`); clúster Galera K3s de 3 nodos sincronizado en Bloque 11. | **Respaldos: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
+| **10** | `10-mongodb-replicaset.txt` | MongoDB ReplicaSet (`reviews`, 3 miembros) | `kubectl -n catalog get mongodbcommunity/reviews -o wide` | 3 pods `reviews-0..2` en `Running` (1 por nodo) con autenticación SCRAM y `cacheSizeGB: 0.25`. | **Validado `--dry-run=server`: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
+| **11** | `11-redis-sentinel.txt` | Redis HA y Sentinel (3 réplicas) | `kubectl -n catalog get pods -l app.kubernetes.io/name=redis -o wide` | 3 pods `cache-node-0..2` (`2/2 Running`) con masterSet `cachemaster` monitoreado por Sentinel. | **Validado `--dry-run=server`: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
+| **12** | `12-rabbitmq-cluster.txt` | RabbitMQ Cluster (3 réplicas y colas Quorum) | `kubectl -n catalog get rabbitmqcluster/broker pods -o wide` | Operador `Running` (`PASS`); 3 réplicas `broker-server-0..2` con `AllReplicasReady=True` en Bloque 11. | **Operador y pruebas unitarias: PASS**<br>**Clúster 3 réplicas: PENDIENTE (Bloque 11)** |
+| **13** | `13-aplicacion-catalogo.txt` | Aplicación funcionando (`web`, `api`, `worker`) | `kubectl -n catalog get deploy,pods,svc,ingress,ingressroute -o wide` | Imágenes `catalog-api` y `catalog-web` construidas y verificadas en local (`PASS`); despliegue en 3 nodos en Bloque 11. | **Imágenes locales: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
+| **14** | `14-alta-disponibilidad-failover.txt` | Pruebas de alta disponibilidad (eliminación controlada de pod con tráfico HTTPS continuo) | `cat results/failover-demo-20261125T020810Z/summary.txt` (Etapa 1) / `bash scripts/k3s-pod-failover-test.sh` (Bloque 11) | `15/15 HTTP 200` (`0` fallos, `100%` disponibilidad observada) durante la caída y recreación del pod. | **Etapa 1 (2 nodos): PASS**<br>**Etapa 2 (3 nodos): PENDIENTE** |
+| **15** | `15-recuperacion-y-persistencia.txt` | Recuperación después de fallos y persistencia de PVC `local-path` | `bash scripts/k3s-pvc-persistence-test.sh` | SHA-256 escrito y leído idéntico (`0cb74f08...600fb6`) tras destruir el pod escritor y montar el PVC en un nuevo pod lector. | **VERIFICADO / PASS** |
+| **16** | `16-acceso-windows-daniela.txt` | Acceso HTTPS y prueba de carga p95 desde la computadora Windows 11 de Daniela | `.\scripts\windows\Probar-Catalogo.ps1 -Prueba api -Direccion "<LAB_VIP>" -Certificado .\lab-ca.crt` | Respuestas `HTTP 200` con validación TLS real desde Windows 11 de Daniela y latencia p95 registrada en CSV. | **PENDIENTE (Sesión presencial con Daniela)** |

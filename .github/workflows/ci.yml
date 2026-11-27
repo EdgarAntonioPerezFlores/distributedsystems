@@ -21,7 +21,7 @@ jobs:
         with: {directory: infra/terraform, framework: terraform}
       - run: |
           kubectl kustomize deploy/direct > /tmp/catalog-databases.yaml
-          for env in demo dev prod; do
+          for env in demo dev prod lab-local gitops-demo; do
             kubectl kustomize deploy/overlays/$env > /tmp/$env.yaml
             docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -skip Middleware,IngressRoute -summary < /tmp/$env.yaml
           done

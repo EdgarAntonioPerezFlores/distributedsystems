@@ -15,10 +15,16 @@
 
 | Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | IP LAN Esperada |
 |---|---|---|---|---|
-| **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 24.04, 16 GiB RAM, 4 vCPU) | **Nodo 1 (Servidor / Control Plane)** | Determinada por DHCP del router |
-| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D, NAT y puente LAN | **Nodo 2 (Agente K3s Local)** | IP propia enrutable entre los tres nodos |
-| **Laptop Daniela** | Windows 11 Host | Ubuntu 24.04.5 LTS en WSL2 (Kernel 6.6.87.2, 7.4 GiB RAM) | **Nodo 3 (Agente K3s Remoto)** | Determinada por WSL2 / Windows LAN |
+| **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 26.04.1 LTS, 15 GiB RAM, 4 vCPU) | **Nodo 1 (`catalog-server-1`, Control Plane)** | `192.168.1.88` (en casa) / DHCP en LAN universitaria |
+| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D (Ubuntu 26.04.1 LTS, 2 GiB RAM, 1 vCPU) | **Nodo 2 (`k3s-agent-edgar`, Agente Local)** | `192.168.1.91` (en casa) / IP propia enrutable en LAN |
+| **Laptop Daniela** | Windows 11 Host | Ubuntu 24.04.5 LTS en WSL2 (Kernel 6.6.87.2, 7.4 GiB RAM) | **Nodo 3 (`catalog-agent-daniela`, Agente Remoto)** | Determinada por WSL2 / Windows LAN (Pendiente) |
 | **Laptop Daniela** | Windows 11 Host | PowerShell 7.2+ (cliente HTTPS) | **Cliente de Pruebas HTTPS y Carga** | IP LAN de Windows de Daniela |
+
+> [!NOTE]
+> **Estado verificado antes de la sesión presencial (Bloques 1 al 9 completados con PASS en los 2 nodos de Edgar):**
+> - Los nodos `catalog-server-1` (`192.168.1.88`) y `k3s-agent-edgar` (`192.168.1.91`) ya tienen K3s `v1.33.5+k3s1` instalado y `Ready`, junto con `MetalLB v0.14.9`, `cert-manager v1.17.2`, `Traefik Helm 34.4.1`, `ClusterIssuer/lab-ca-issuer`, `catalog-demo` (HTTPS `200` en VIP `192.168.1.50`), y los operadores `MariaDB Operator v0.38.1`, `MongoDB Community Operator v0.13.0` y `RabbitMQ Cluster Operator v2.12.1`.
+> - Las imágenes `catalog-api:local-verify` (`12d5fa1e1f14`, `342MB`, `1000:1000`) y `catalog-web:local-verify` (`92228c107624`, `95MB`, `101:101`) fueron construidas y verificadas localmente (incluyendo `tests/events.test.mjs` con `2/2 pass` usando `amqplib` real y `nginx -t`).
+> - Al cambiar de la red doméstica a la red universitaria, **no se debe reinstalar K3s**: se utiliza `scripts/k3s-actualizar-ip-lan.sh` (`server`, `kubeconfig`, `agent`, `vip`) para actualizar las direcciones IP de los nodos existentes antes de unir el tercer nodo (`catalog-agent-daniela`). Si la red universitaria bloquea ARP/L2 de MetalLB, `svc/traefik` expone NodePorts de respaldo (`80:30367/TCP` y `443:32711/TCP`).
 
 ---
 
@@ -51,7 +57,8 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 * **Terminal:** Terminal de Ubuntu en VirtualBox (`sistemas`)
 * **Comando:**
   ```bash
-  cd /home/ed/Documents/Codex/2026-11-21/files-pasted-by-the-user-proyecto/work/checkout-k3s
+  REPO_ROOT="${REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+  cd "$REPO_ROOT"
   bash tests/lan-k3s/diagnostico-edgar.sh
   ```
 * **Resultado Esperado:** Imprime versión del SO, vCPUs, RAM disponible (>8 GiB), estado libre de los puertos 6443 y 8472, y la IP LAN asignada (ejemplo en `enp0s9`: `192.168.1.X`).
@@ -167,11 +174,36 @@ terraform show -no-color presencial.tfplan
 * **Comando:**
   ```bash
   # Ejecutar desde una carpeta privada fuera del repositorio
-  # Exportar únicamente el certificado público de la CA
-  kubectl -n catalog get secret lab-ca-key-pair -o jsonpath='{.data.tls\.crt}' | base64 -d > ./lab-ca.crt
-  sha256sum ./lab-ca.crt
+  # Exportar únicamente el certificado público de la CA desde el namespace cert-manager (nunca la clave privada tls.key)
+  kubectl -n cert-manager get secret lab-ca-key-pair -o jsonpath='{.data.tls\.crt}' | base64 -d > /tmp/lab-ca.crt
+  chmod 0644 /tmp/lab-ca.crt
+  sha256sum /tmp/lab-ca.crt
   ```
-* **Acción:** Copiar `lab-ca.crt` a la laptop de Daniela mediante memoria USB o transferencia local.
+* **Suma SHA-256 verificada del certificado actual (`CN=Laboratorio Sistemas Distribuidos CA`):**
+  `911f03a28b127a8a252bd05a0bed7bfb1923468639a22edd11b41fa22bd238e7`
+* **Acción:** Copiar `/tmp/lab-ca.crt` a la laptop de Daniela mediante memoria USB o transferencia local.
+
+---
+
+### Fase 3.5 (Mejora Voluntaria): Demostración GitOps con FluxCD (Fase 5 Reincorporada por Decisión del Equipo)
+
+> [!NOTE]
+> El 23 de noviembre de 2026 el profesor indicó que la Fase 5 (GitOps con FluxCD) ya no era obligatoria. El equipo decidió reincorporarla voluntariamente tras verificar `10 GiB` de RAM disponibles en `catalog-server-1`. Los 4 controladores de FluxCD (`v2.5.1`) se fijan a `catalog-server-1` (`nodeSelector`) para no consumir memoria en `k3s-agent-edgar` ni en `catalog-agent-daniela`, y no reconcilian automáticamente las bases de datos del Bloque 11 ni reemplazan Traefik, MetalLB o cert-manager.
+
+* **Comandos (con autorización del operador):**
+  ```bash
+  export KUBECONFIG="$HOME/.kube/catalog-dev"
+  # 1. Verificar prechecks locales
+  bash scripts/k3s-flux-gitops.sh precheck
+  # 2. Instalar controladores FluxCD v2.5.1 en flux-system
+  bash scripts/k3s-flux-gitops.sh install-cluster
+  # 3. Ejecutar demostración GitOps aislada de 7 pasos en catalog-gitops-demo (v1 -> v2 -> rollback v1)
+  bash scripts/k3s-flux-gitops.sh demo-local
+  ```
+* **Resultado Verificado en Etapa 1 (`PASS`):**
+  * Controladores FluxCD `v2.5.1` instalados en `catalog-server-1` (`56–70 MiB` RAM) y verificados con `flux check` (`✔ all checks passed`).
+  * Reconciliación automática verificada a través de los 3 commits en Gitea Smart HTTP: `4fcbc691` (`Versión gitops-demo-v1`) → `e309c1f4` (`Versión gitops-demo-v2`) → `98884c6b` (`Revert` a `Versión gitops-demo-v1`). Evidencia en `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt`.
+  * Consultar también `docs/GUIA-EJECUCION-UNIVERSIDAD-30NOV.md` y `docs/MATRIZ-PRUEBAS-PRESENCIALES.md`.
 
 ---
 

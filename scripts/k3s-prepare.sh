@@ -9,6 +9,8 @@ if any(a["address"] == sys.argv[1] for n in json.load(sys.stdin)["items"] for a 
     sys.exit("La VIP coincide con un nodo")' "$LAB_VIP"
 kubectl get nodes -l catalog-lan-l2=true -o name | grep . >/dev/null || { echo 'Falta un nodo con L2 comprobada y etiqueta catalog-lan-l2=true' >&2; exit 1; }
 kubectl create namespace catalog --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace catalog-demo --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f -
 if ! kubectl get secret catalog-auth -n catalog >/dev/null 2>&1; then
   umask 077
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -35,33 +37,24 @@ spec:
   nodeSelectors:
   - matchLabels: {catalog-lan-l2: "true"}
 ---
-apiVersion: helm.cattle.io/v1
-kind: HelmChartConfig
-metadata: {name: traefik, namespace: kube-system}
-spec:
-  valuesContent: |-
-    additionalArguments:
-    - "--entryPoints.web.http.redirections.entryPoint.to=:443"
-    - "--entryPoints.web.http.redirections.entryPoint.scheme=https"
----
-# Jerarquía de CA de laboratorio para confianza en Windows y Linux
+# Jerarquía de CA de laboratorio (ClusterIssuer) para emitir certificados independientes en catalog y catalog-demo
 apiVersion: cert-manager.io/v1
-kind: Issuer
-metadata: {name: lab-selfsigned-bootstrap, namespace: catalog}
+kind: ClusterIssuer
+metadata: {name: lab-selfsigned-bootstrap}
 spec: {selfSigned: {}}
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
-metadata: {name: lab-ca, namespace: catalog}
+metadata: {name: lab-ca, namespace: cert-manager}
 spec:
   isCA: true
   commonName: "Laboratorio Sistemas Distribuidos CA"
   secretName: lab-ca-key-pair
-  issuerRef: {name: lab-selfsigned-bootstrap, kind: Issuer}
+  issuerRef: {name: lab-selfsigned-bootstrap, kind: ClusterIssuer}
 ---
 apiVersion: cert-manager.io/v1
-kind: Issuer
-metadata: {name: lab-ca-issuer, namespace: catalog}
+kind: ClusterIssuer
+metadata: {name: lab-ca-issuer}
 spec:
   ca:
     secretName: lab-ca-key-pair
@@ -73,6 +66,17 @@ spec:
   secretName: catalog-tls
   dnsNames:
   - catalog.lab.test
-  issuerRef: {name: lab-ca-issuer, kind: Issuer}
+  issuerRef: {name: lab-ca-issuer, kind: ClusterIssuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: catalog-demo-tls, namespace: catalog-demo}
+spec:
+  secretName: catalog-demo-tls
+  dnsNames:
+  - catalog.lab.test
+  issuerRef: {name: lab-ca-issuer, kind: ClusterIssuer}
 YAML
-kubectl -n catalog wait --for=condition=Ready certificate/lab-ca certificate/catalog-tls --timeout=180s
+kubectl -n cert-manager wait --for=condition=Ready certificate/lab-ca --timeout=180s
+kubectl -n catalog wait --for=condition=Ready certificate/catalog-tls --timeout=180s
+kubectl -n catalog-demo wait --for=condition=Ready certificate/catalog-demo-tls --timeout=180s

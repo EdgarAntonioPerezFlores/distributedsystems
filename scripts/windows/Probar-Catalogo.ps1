@@ -1,10 +1,11 @@
-#Requires -Version 7.2
+#Requires -Version 5.1
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][ValidateSet('conexion','frontend','api','disponibilidad','rendimiento','recuperacion','otra-red')][string]$Prueba,
   [Parameter(Mandatory)][ipaddress]$Direccion,
   [Parameter(Mandatory)][string]$Certificado,
   [string]$NombreTLS = 'catalog.lab.test',
+  [ValidateRange(1,65535)][int]$Puerto = 443,
   [ValidateRange(1,3600)][int]$Muestras = 30,
   [ValidateRange(1,60)][int]$Intervalo = 2,
   [string]$Red,
@@ -19,7 +20,8 @@ $curl = (Get-Command curl.exe).Source
 $id = [guid]::NewGuid().ToString('N')
 $dir = New-Item -ItemType Directory -Path (Join-Path $Salida "$Prueba-$id") -Force
 $csv = Join-Path $dir.FullName 'mediciones.csv'
-$map = '{0}:443:{1}' -f $NombreTLS,$Direccion
+$map = '{0}:{1}:{2}' -f $NombreTLS,$Puerto,$Direccion
+$urlBase = if ($Puerto -eq 443) { "https://$NombreTLS" } else { "https://${NombreTLS}:$Puerto" }
 $failed = 0
 if ($Prueba -eq 'otra-red' -and !$Red) {throw 'Describe la red cliente con -Red.'}
 if ($Prueba -in @('conexion','otra-red')) {
@@ -41,7 +43,7 @@ for ($i=1; $i -le $count; $i++) {
   $utc = [datetime]::UtcNow.ToString('o')
   $body = Join-Path $dir.FullName 'respuesta.tmp'
   $errfile = Join-Path $dir.FullName 'curl-error.tmp'
-  $stats = & $curl --disable --silent --show-error --noproxy '*' --connect-timeout 4 --max-time 8 --cacert $ca --resolve $map -o $body -w '%{http_code},%{time_total}' "https://$NombreTLS$ruta" 2>$errfile
+  $stats = & $curl --disable --silent --show-error --noproxy '*' --connect-timeout 4 --max-time 8 --cacert $ca --resolve $map -o $body -w '%{http_code},%{time_total}' "$urlBase$ruta" 2>$errfile
   $rc = $LASTEXITCODE
   $parts = "$stats".Split(',')
   $ok = $rc -eq 0 -and $parts[0] -eq '200'

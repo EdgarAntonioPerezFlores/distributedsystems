@@ -1,0 +1,26 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: catalog-gitops-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/EdgarAntonioPerezFlores/distributedsystems.git
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: catalog-gitops-demo
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 30s
+  timeout: 3m
+  path: ./deploy/overlays/gitops-demo
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: catalog-gitops-repo
