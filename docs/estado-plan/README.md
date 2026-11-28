@@ -59,7 +59,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/ci-regis
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
 | 4.1 Workflow CI para PR | Realizado | El workflow CI y escaneo Trivy tuvieron una ejecución exitosa documentada. |
-| 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Parcial | Publicación, firmas y SBOM SPDX de API y web verificados previamente. El release ahora genera las etiquetas `sha-<commit>` y `1.0.<run_number>` en main; la ejecución exitosa publicó `1.0.10` para API y web. Falta comprobar el commit automático de esa etiqueta en la rama o ruta GitOps. |
+| 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Realizado | `release.yml` construyó y publicó API/web en GHCR con firma Cosign, SBOM y etiquetas SHA y semver. La [ejecución aprobada](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165306426) también generó un commit automático que actualiza ambas etiquetas en `deploy/overlays/prod/kustomization.yaml` de la rama `catalog-promotion-12`. El [PR #3](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/3) está en borrador y NO se aplicó a producción; GitHub Actions carece de permisos para abrir PR automáticamente. |
 | 4.3 Autenticación OIDC | Parcial | OIDC previsto en Terraform, sin autenticación real hacia proveedor verificada. |
 | 4.4 Terraform plan/aplicación controlada | Parcial | workflow plan/apply preparado; faltan ejecución real en PR y comprobación de controles de protección. |
 | 4.5 Alternativa Jenkins | Opcional | el proyecto usa GitHub Actions y no requiere Jenkins. |
@@ -71,8 +71,8 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/README.m
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
 | 5.1 Bootstrap GitRepository y Kustomization | Parcial | GitRepository y Kustomization verificados con Git local y GitHub. Falta bootstrap de Flux mediante Terraform. |
-| 5.2 Promoción dev a prod | Pendiente | promoción dev→prod y aprobación PR no comprobadas. |
-| 5.3 Automatización de imágenes Flux | Parcial | El overlay prod mantiene marcadores de ImagePolicy y el release publicó etiquetas semánticas `1.0.10` compatibles con `>=1.0.0`. Falta demostrar descubrimiento efectivo por ImageRepository y commit de ImageUpdateAutomation con una fuente Git de escritura limitada; no está conectado al catálogo principal. |
+| 5.2 Promoción dev a prod | Parcial | El release generó `catalog-promotion-12` con imágenes `1.0.12` y se abrió [PR #3](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/3) en borrador para la revisión humana. Queda pendiente aprobar/mergear la propuesta, demostrar que prod sigue una rama o etiqueta controlada y verificar la reconciliación real con Flux. La creación de PR desde Actions está restringida por permisos del repositorio. |
+| 5.3 Automatización de imágenes Flux | Parcial | Las etiquetas semánticas `1.0.12` son compatibles con `>=1.0.0` y el release creó una propuesta GitOps mediante GitHub Actions. Los objetos ImageRepository, ImagePolicy e ImageUpdateAutomation siguen sin reconciliación real completa; no afirmar que Flux haya escrito el commit ni que esté aplicado al catálogo. |
 | 5.4 Orden dependsOn entre componentes | Parcial | Los manifiestos `clusters/dev/stages.yaml` y `clusters/prod/stages.yaml` declaran el orden operators → data → queues → apps → observability. El script `scripts/check-plan-integrity.py` comprueba esa secuencia y los paths, pero falta validarla con Flux en un clúster aislado. |
 | 5.5 Detección de drift y rollback | Realizado | El demo aislado tiene rollback Git v2→v1 comprobado. Tras cambiar manualmente las réplicas de 1 a 2, Flux volvió a 1 sin reconciliación manual. |
 | 5.6 Gestión de secretos SOPS/External Secrets | Pendiente | SOPS o External Secrets no se verificaron como gestión de secretos para Flux. |
