@@ -21,6 +21,8 @@
 - **Cierre final (7.6)** · [Auditoría de privilegios y dry-run Grant mínimo](cierre-final/privilegios-7.6.txt).
 - **Cierre final (4.4, 5.2)** · [Guarda Terraform, estado de PR #3 y render rollback prod](cierre-final/cicd-4.4-5.2.txt).
 - **Cierre final (1.1, 1.2, 4.3)** · [Validación local de módulos Terraform y OIDC](cierre-final/infra-1.1-1.2-4.3.txt).
+- **Cierre final (7.1–7.3)** · [Wazuh aislado: FIM real, SCA y logtest](cierre-final/wazuh-7.1-7.3.txt).
+- **Cierre final (8.1, 8.2)** · [Estado de Compose, comparativa y límites de resiliencia](cierre-final/corte-8.1-8.2.txt).
 
 ## Sesión K3s
 
