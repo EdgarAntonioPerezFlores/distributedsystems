@@ -42,3 +42,52 @@ jobs:
           provenance: true
       - run: cosign sign --yes "$IMAGE@$DIGEST"
         env: {IMAGE: '${{ steps.names.outputs.image }}', DIGEST: '${{ steps.build.outputs.digest }}'}
+
+  propose-gitops:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear propuesta versionada sin desplegar
+        env:
+          VERSION: 1.0.${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path('deploy/overlays/prod/kustomization.yaml')
+          lines = path.read_text().splitlines()
+          version = os.environ['VERSION']
+          changed = set()
+          for idx, line in enumerate(lines[:-1]):
+              for component in ('api', 'web'):
+                  full = '  newName: ghcr.io/edgarantonioperezflores/distributedsystems-' + component
+                  if line == full:
+                      assert lines[idx + 1].startswith('  newTag: ')
+                      assert '$imagepolicy' in lines[idx + 1]
+                      lines[idx + 1] = (f'  newTag: {version} # '
+                                       f'{{"$imagepolicy": "flux-system:catalog-{component}:tag"}}')
+                      changed.add(component)
+          assert changed == {'api', 'web'}, f'Marcadores inesperados: {changed}'
+          path.write_text('\n'.join(lines) + '\n')
+          PY
+          branch="catalog-promotion-${GITHUB_RUN_NUMBER}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add deploy/overlays/prod/kustomization.yaml
+          git commit -m "chore(gitops): proponer imágenes $VERSION sin desplegar"
+          git push origin "HEAD:refs/heads/$branch"
+      - name: Abrir PR para revisión humana
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.0.${{ github.run_number }}
+        run: |
+          gh pr create --base main --head "catalog-promotion-${GITHUB_RUN_NUMBER}" \
+            --title "Promoción GitOps candidate $VERSION" \
+            --body 'Propuesta generada solo después de publicar y firmar ambas imágenes. No desplegar antes de validar la nueva versión en un laboratorio aislado.'
+        continue-on-error: true
