@@ -22,7 +22,7 @@ Evidencia principal: [consultar registros](../evidencias/entrega-ha/README.md).
 
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
-| 1.1 Módulos Terraform | Parcial | módulos network, k3s-nodes y storage activos; flux-bootstrap quedó como antecedente por cambio de alcance. |
+| 1.1 Módulos Terraform | Parcial | Ya existen los cuatro módulos `network`, `k3s-nodes`, `storage` y `flux-bootstrap`. GitHub Actions verificó `fmt`, `init` y `validate` sin aplicar recursos. El módulo `network` no aprovisiona aún una red real; `flux-bootstrap` permanece desacoplado para no intervenir el clúster existente. Falta verificar el aprovisionamiento integral. |
 | 1.2 Tres servidores K3s con etcd HA | Parcial | Tres miembros de etcd completaron escritura, pérdida de un miembro y recuperación en un laboratorio aislado de un solo host y sin kubelet. El catálogo principal mantiene un servidor y dos agentes; falta montar tres servidores K3s reales con tolerancia a caída de host. |
 | 1.3 Estado remoto y entornos dev/prod | Parcial | backend y entornos preparados, sin prueba de estado remoto bloqueado real en dev/prod. |
 | 1.4 Bootstrap FluxCD mediante Terraform | Parcial | FluxCD se instaló para una demo local, no mediante Terraform. |
@@ -59,7 +59,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/ci-regis
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
 | 4.1 Workflow CI para PR | Realizado | El workflow CI y escaneo Trivy tuvieron una ejecución exitosa documentada. |
-| 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Parcial | Publicación y firmas verificadas. Descargamos los SBOM SPDX de API y web y comprobamos sus digests y su asociación con los manifiestos. El commit automático de la etiqueta GitOps queda pendiente. |
+| 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Parcial | Publicación, firmas y SBOM SPDX de API y web verificados previamente. El release ahora genera las etiquetas `sha-<commit>` y `1.0.<run_number>` en main; la ejecución exitosa publicó `1.0.10` para API y web. Falta comprobar el commit automático de esa etiqueta en la rama o ruta GitOps. |
 | 4.3 Autenticación OIDC | Parcial | OIDC previsto en Terraform, sin autenticación real hacia proveedor verificada. |
 | 4.4 Terraform plan/aplicación controlada | Parcial | workflow plan/apply preparado; faltan ejecución real en PR y comprobación de controles de protección. |
 | 4.5 Alternativa Jenkins | Opcional | el proyecto usa GitHub Actions y no requiere Jenkins. |
@@ -72,7 +72,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/README.m
 |---|---|---|
 | 5.1 Bootstrap GitRepository y Kustomization | Parcial | GitRepository y Kustomization verificados con Git local y GitHub. Falta bootstrap de Flux mediante Terraform. |
 | 5.2 Promoción dev a prod | Pendiente | promoción dev→prod y aprobación PR no comprobadas. |
-| 5.3 Automatización de imágenes Flux | Parcial | El overlay de producción ya tiene marcadores vinculados a sus ImagePolicy. Kustomize produjo la misma salida con y sin ellos. La prueba de lectura de GHCR encontró cero etiquetas estables compatibles con la política en ambas imágenes. Siguen pendientes el ensayo con etiquetas compatibles, los controladores aislados y una fuente Git con escritura limitada. |
+| 5.3 Automatización de imágenes Flux | Parcial | El overlay prod mantiene marcadores de ImagePolicy y el release publicó etiquetas semánticas `1.0.10` compatibles con `>=1.0.0`. Falta demostrar descubrimiento efectivo por ImageRepository y commit de ImageUpdateAutomation con una fuente Git de escritura limitada; no está conectado al catálogo principal. |
 | 5.4 Orden dependsOn entre componentes | Parcial | Los manifiestos `clusters/dev/stages.yaml` y `clusters/prod/stages.yaml` declaran el orden operators → data → queues → apps → observability. El script `scripts/check-plan-integrity.py` comprueba esa secuencia y los paths, pero falta validarla con Flux en un clúster aislado. |
 | 5.5 Detección de drift y rollback | Realizado | El demo aislado tiene rollback Git v2→v1 comprobado. Tras cambiar manualmente las réplicas de 1 a 2, Flux volvió a 1 sin reconciliación manual. |
 | 5.6 Gestión de secretos SOPS/External Secrets | Pendiente | SOPS o External Secrets no se verificaron como gestión de secretos para Flux. |
@@ -184,3 +184,10 @@ Estos cambios son de código, configuración declarativa y documentación; no eq
 Comprobamos las dos rutas HTTPS en la red de casa. El script detectó la IP LAN y la VIP, consultó SQL, MongoDB y Redis, comprobó RabbitMQ y leyó productos. Una reseña de prueba quedó visible una sola vez tras dos envíos con la misma clave. El inventario mantuvo los 20 volúmenes distribuidos 7/7/6. [Comandos y resultados](../evidencias/arranque-lunes/README.md).
 
 La simulación de direcciones se hizo sin escribir configuración. Falta el ensayo con la red universitaria y los dos equipos. El arranque completo queda pendiente hasta disponer de copias recuperables de los PV y de acceso al hipervisor. MongoDB usa imágenes que pueden requerir el registro externo si se recrean sus contenedores. [Guía de encendido y contingencia](../GUIA-EJECUCION-UNIVERSIDAD-30NOV.md).
+
+## Avances de código verificados en GitHub Actions, sin alterar K3s
+
+- **Fallback de caché:** un camino del código anterior respondía HTTP 503 si el worker no calentaba Redis tras ocho esperas de 50 ms. El cambio permite continuar con lectura SQL tras agotar esa espera o fallar el refresco. Cuatro pruebas unitarias y comprobaciones de sintaxis aprobaron en [GitHub Actions](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46164697396). La imagen nueva se publicó pero no se desplegó ni probó en el catálogo principal. Esto explica un posible 503, no demuestra la causa de las trazas anteriores.
+- **Etiquetas de imagen:** el [release de GitHub Actions](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46164738561) aprobó para API y web con `1.0.10` y `sha-b3fe9d3a5467030ab339655ea74f186288d0db4b`, y firmó los artefactos. No se aplicó ninguna promoción ni cambio de imagen en producción.
+- **Terraform:** el módulo `infra/terraform/modules/flux-bootstrap` ahora existe como módulo independiente sin permisos externos; el [workflow](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46164830219) validó los cuatro módulos. Esto no equivale a aprovisionamiento real de red, servidores o Flux.
+- **Seguridad de la entrega:** no se reiniciaron nodos ni se alteraron PV. Desplegar esta nueva versión requiere validación controlada en Ubuntu y comprobación de salud antes del lunes.
