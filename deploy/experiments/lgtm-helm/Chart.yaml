@@ -1,0 +1,5 @@
+apiVersion: v2
+name: lgtm-lab
+description: Grafana, Loki, Tempo, Mimir y colector OTLP en laboratorio aislado
+version: 0.1.0
+type: application

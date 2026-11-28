@@ -1,0 +1,88 @@
+name: LGTM persistente con Helm y Flux
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/lgtm-helm-lab.yml
+      - deploy/experiments/lgtm-helm/**
+      - tests/lgtm-helm-check.py
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar clúster efímero
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+          curl -fsSL https://github.com/fluxcd/flux2/releases/download/v2.5.1/flux_2.5.1_linux_amd64.tar.gz -o /tmp/flux.tar.gz
+          tar -xzf /tmp/flux.tar.gz -C /tmp flux
+          sudo install -m 0755 /tmp/flux /usr/local/bin/flux
+          k3d cluster create lgtm-helm --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik,servicelb,metrics-server@server:*' --wait
+          flux install --components=source-controller,helm-controller
+          kubectl -n flux-system rollout status deployment/source-controller --timeout=180s
+          kubectl -n flux-system rollout status deployment/helm-controller --timeout=180s
+      - name: Reconciliar HelmRelease
+        run: |
+          kubectl create namespace observability-lab
+          kubectl apply -f - <<YAML
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: GitRepository
+          metadata: {name: lab-chart, namespace: observability-lab}
+          spec:
+            interval: 1m
+            url: https://github.com/${GITHUB_REPOSITORY}
+            ref: {branch: main, commit: "${GITHUB_SHA}"}
+          ---
+          apiVersion: helm.toolkit.fluxcd.io/v2
+          kind: HelmRelease
+          metadata: {name: lgtm, namespace: observability-lab}
+          spec:
+            interval: 1m
+            timeout: 6m
+            chart:
+              spec:
+                chart: ./deploy/experiments/lgtm-helm
+                sourceRef: {kind: GitRepository, name: lab-chart}
+          YAML
+          kubectl -n observability-lab wait helmrelease/lgtm --for=condition=Ready --timeout=400s
+          kubectl -n observability-lab get helmrelease,pvc,deploy
+      - name: Probar OTLP y persistencia tras recrear pods aislados
+        run: |
+          ns=observability-lab
+          start_tunnels() {
+            kubectl -n "$ns" port-forward deploy/lgtm 19300:3000 19310:3100 19320:3200 >/tmp/lgtm-port.log 2>&1 & lgtm=$!
+            kubectl -n "$ns" port-forward deploy/mimir 19909:9009 >/tmp/mimir-port.log 2>&1 & mimir=$!
+            kubectl -n "$ns" port-forward deploy/otel 19418:4318 >/tmp/otel-port.log 2>&1 & otel=$!
+            for i in $(seq 1 20); do
+              if grep -q 'Forwarding from' /tmp/lgtm-port.log &&
+                 grep -q 'Forwarding from' /tmp/mimir-port.log &&
+                 grep -q 'Forwarding from' /tmp/otel-port.log; then return; fi
+              sleep 1
+            done
+            return 1
+          }
+          stop_tunnels() { kill "$lgtm" "$mimir" "$otel" 2>/dev/null || true; }
+          trap stop_tunnels EXIT
+          start_tunnels
+          python3 tests/lgtm-helm-check.py send
+          python3 tests/lgtm-helm-check.py verify
+          claims() { kubectl -n "$ns" get pvc -o 'custom-columns=NAME:.metadata.name,UID:.metadata.uid,PV:.spec.volumeName' --no-headers; }
+          claims > /tmp/lgtm-claims-before.txt
+          stop_tunnels
+          kubectl -n "$ns" rollout restart deployment/lgtm deployment/mimir
+          kubectl -n "$ns" rollout status deployment/lgtm --timeout=180s
+          kubectl -n "$ns" rollout status deployment/mimir --timeout=180s
+          claims | diff - /tmp/lgtm-claims-before.txt
+          start_tunnels
+          python3 tests/lgtm-helm-check.py verify
+          echo 'PASS datos OTLP recuperados después de recrear los pods del laboratorio'
+      - name: Estado del laboratorio al fallar
+        if: failure()
+        run: |
+          kubectl -n observability-lab get helmrelease,helmchart,deploy,pod,pvc
+          kubectl -n observability-lab get events --sort-by=.lastTimestamp | tail -18

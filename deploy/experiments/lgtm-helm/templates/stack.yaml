@@ -1,0 +1,204 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-config
+data:
+  gateway.yaml: "exporters:\n  otlp:\n    endpoint: lgtm:4317\n    tls:\n      insecure:\
+    \ true\n  otlphttp/mimir:\n    metrics_endpoint: http://mimir:9009/otlp/v1/metrics\n\
+    extensions:\n  health_check:\n    endpoint: 0.0.0.0:13133\nprocessors:\n  batch:\
+    \ {}\nreceivers:\n  otlp:\n    protocols:\n      grpc:\n        endpoint: 0.0.0.0:4317\n\
+    \      http:\n        endpoint: 0.0.0.0:4318\nservice:\n  extensions:\n  - health_check\n\
+    \  pipelines:\n    logs:\n      exporters:\n      - otlp\n      processors:\n\
+    \      - batch\n      receivers:\n      - otlp\n    metrics:\n      exporters:\n\
+    \      - otlp\n      - otlphttp/mimir\n      processors:\n      - batch\n    \
+    \  receivers:\n      - otlp\n    traces:\n      exporters:\n      - otlp\n   \
+    \   processors:\n      - batch\n      receivers:\n      - otlp\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel
+spec:
+  selector:
+    matchLabels: &id001
+      app: otel
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      containers:
+      - name: otel
+        image: otel/opentelemetry-collector-contrib:0.128.0
+        resources:
+          requests:
+            memory: 128Mi
+            cpu: 50m
+          limits:
+            memory: 512Mi
+            cpu: '2'
+        args:
+        - --config=/conf/gateway.yaml
+        volumeMounts:
+        - name: cfg
+          mountPath: /conf
+      volumes:
+      - name: cfg
+        configMap:
+          name: otel-config
+      automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel
+spec:
+  selector:
+    app: otel
+  ports:
+  - name: p4317
+    port: 4317
+  - name: p4318
+    port: 4318
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lgtm
+spec:
+  selector:
+    matchLabels: &id001
+      app: lgtm
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      containers:
+      - name: lgtm
+        image: grafana/otel-lgtm:0.11.4
+        resources:
+          requests:
+            memory: 1Gi
+            cpu: 50m
+          limits:
+            memory: 3Gi
+            cpu: '2'
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: lgtm-data
+      automountServiceAccountToken: false
+  strategy:
+    type: Recreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lgtm
+spec:
+  selector:
+    app: lgtm
+  ports:
+  - name: p3000
+    port: 3000
+  - name: p4317
+    port: 4317
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mimir-config
+data:
+  mimir.yaml: "activity_tracker:\n  filepath: /data/activity.log\nblocks_storage:\n\
+    \  bucket_store:\n    sync_dir: /data/sync\n  tsdb:\n    dir: /data/tsdb\ncommon:\n\
+    \  storage:\n    backend: filesystem\n    filesystem:\n      dir: /data/objects\n\
+    compactor:\n  data_dir: /data/compactor\ningester:\n  ring:\n    replication_factor:\
+    \ 1\nmultitenancy_enabled: false\nserver:\n  http_listen_port: 9009\nstore_gateway:\n\
+    \  sharding_ring:\n    replication_factor: 1\nruler_storage:\n  backend: filesystem\n\
+    \  filesystem:\n    dir: /data/rules\n"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mimir-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mimir
+spec:
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mimir
+  template:
+    metadata:
+      labels:
+        app: mimir
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+      - name: mimir
+        image: grafana/mimir:2.16.1
+        args:
+        - -config.file=/conf/mimir.yaml
+        - -target=all
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 9009
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: '2'
+            memory: 2Gi
+        volumeMounts:
+        - name: conf
+          mountPath: /conf
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: conf
+        configMap:
+          name: mimir-config
+      - name: data
+        persistentVolumeClaim:
+          claimName: mimir-data
+      automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mimir
+spec:
+  selector:
+    app: mimir
+  ports:
+  - port: 9009
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lgtm-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
