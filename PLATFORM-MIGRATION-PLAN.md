@@ -100,7 +100,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
   [index.js](./application/index.js).
 - [x] Define exchanges, queues, DLQs, and message schemas in version control.
 - [x] Add queue depth, consumer lag, and DLQ alerts.
-- [ ] Autoscale workers on queue depth (KEDA, optional).
+- [x] Autoscale workers on queue depth (KEDA, optional).
 
 ### Phase 4 – CI/CD with GitHub Actions
 - [x] `ci.yml` on PRs: lint, unit tests, build images, Trivy image scan,

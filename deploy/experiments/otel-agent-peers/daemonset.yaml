@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: otel-agent-peers
+  namespace: observability
+spec:
+  selector:
+    matchLabels:
+      app: otel-agent-peers
+  template:
+    metadata:
+      labels:
+        app: otel-agent-peers
+    spec:
+      serviceAccountName: otel
+      nodeSelector:
+        kubernetes.io/hostname: catalog-agent-daniela
+      containers:
+        - name: otel-agent
+          image: otel/opentelemetry-collector-contrib:0.128.0
+          imagePullPolicy: IfNotPresent
+          args: [--config=/conf/agent.yaml]
+          resources:
+            requests:
+              memory: 64Mi
+              cpu: 25m
+            limits:
+              memory: 192Mi
+              cpu: 150m
+          env:
+            - name: GOMEMLIMIT
+              value: 144MiB
+          volumeMounts:
+            - name: config
+              mountPath: /conf
+              readOnly: true
+            - name: logs
+              mountPath: /var/log/pods
+              readOnly: true
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: config
+          configMap:
+            name: otel-config
+        - name: logs
+          hostPath:
+            path: /var/log/pods
+            type: Directory
