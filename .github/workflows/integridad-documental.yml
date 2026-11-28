@@ -1,0 +1,45 @@
+name: Integridad documental y orden Flux
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - PLATFORM-MIGRATION-PLAN.md
+      - docs/estado-plan/README.md
+      - docs/arquitectura.jpg
+      - clusters/dev/stages.yaml
+      - clusters/prod/stages.yaml
+      - scripts/check-plan-integrity.py
+      - scripts/k3s-pv-inventory.py
+      - .github/workflows/integridad-documental.yml
+  pull_request:
+    paths:
+      - README.md
+      - PLATFORM-MIGRATION-PLAN.md
+      - docs/estado-plan/README.md
+      - docs/arquitectura.jpg
+      - clusters/dev/stages.yaml
+      - clusters/prod/stages.yaml
+      - scripts/check-plan-integrity.py
+      - scripts/k3s-pv-inventory.py
+      - .github/workflows/integridad-documental.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - run: python3 scripts/check-plan-integrity.py
+      - name: Ejemplo de inventario sin acceso a K3s
+        run: |
+          printf '%s\n' '{"items":[{"metadata":{"name":"pv-ejemplo"},"spec":{"claimRef":{"namespace":"catalog","name":"ejemplo"},"nodeAffinity":{"required":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"In","values":["nodo-prueba"]}]}]}},"persistentVolumeReclaimPolicy":"Delete"},"status":{"phase":"Bound"}}]}' |
+            python3 scripts/k3s-pv-inventory.py | grep -F 'NODO: nodo-prueba: 1 PV'
