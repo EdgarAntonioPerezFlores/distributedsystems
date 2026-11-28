@@ -59,6 +59,8 @@ flowchart LR
    `catalog.refresh` and repopulates the cache, so cache misses do not all hit
    MariaDB (addresses ToDo item 4).
 
+[Pruebas de Wazuh y laboratorio etcd](docs/evidencias/entrega-ha/README.md).
+
 ## Phases
 
 **Cómo leer los avances:** ✅ **Realizado** = implementado y comprobado en el alcance del laboratorio; 🟡 **Parcial** = trabajo realizado, pero falta alguna parte o validación; ⛔ **Limitación técnica** = no se pudo completar de forma segura con la infraestructura actual; ⬜ **Pendiente** = no se implementó o no se comprobó; ➖ **Opcional** = no requerido para la entrega. Las notas que empiezan con `=` explican qué falta y por qué.
@@ -66,8 +68,8 @@ flowchart LR
 | Estado | Requisitos |
 |---|---:|
 | ✅ Realizados | 14 |
-| 🟡 Con avances parciales | 23 |
-| ⛔ Limitados por infraestructura o dependencias | 4 |
+| 🟡 Con avances parciales | 26 |
+| ⛔ Limitados por infraestructura o dependencias | 1 |
 | ⬜ Pendientes | 6 |
 | ➖ Opcionales | 2 |
 | **Total** | **49** |
@@ -83,9 +85,9 @@ flowchart LR
 - 🟡 **PARCIAL** — Create `infra/terraform/` with modules: `network`, `k3s-nodes`,
   `flux-bootstrap`, `storage`.
   **= Parcial: módulos network, k3s-nodes y storage activos; flux-bootstrap quedó como antecedente por cambio de alcance.**
-- ⛔ **LIMITACIÓN TÉCNICA** — Provision 3 server nodes (VMs or local multipass/libvirt) and install K3s
+- 🟡 **PARCIAL** — Provision 3 server nodes (VMs or local multipass/libvirt) and install K3s
   with embedded etcd HA.
-  **= Limitación de infraestructura: tenemos un servidor y dos agentes, no tres servidores etcd HA; migrar requiere reprovisionamiento seguro.**
+  **= Laboratorio aislado con tres miembros etcd, escritura con uno detenido y recuperación verificada. Los tres servidores comparten host y funcionan sin kubelet. El catálogo conserva su topología.**
 - 🟡 **PARCIAL** — Remote state with locking; separate workspaces/tfvars for `dev` and
   `prod`.
   **= Parcial: backend y entornos preparados, sin prueba de estado remoto bloqueado real en dev/prod.**
@@ -185,15 +187,15 @@ Use cases to implement:
   **= Parcial: Nagios anterior monitoriza Compose; no se probó monitoreo externo continuo de K3s.**
 
 ### Phase 7 – Security
-- ⛔ **LIMITACIÓN TÉCNICA** — Deploy Wazuh (manager, indexer, dashboard) via Helm/manifests in a
+- 🟡 **PARCIAL** — Deploy Wazuh (manager, indexer, dashboard) via Helm/manifests in a
   dedicated namespace; Wazuh agents as a DaemonSet on every node.
-  **= Limitación de recursos: Wazuh completo (manager, indexer, dashboard y agentes) no se desplegó ni verificó.**
-- ⛔ **LIMITACIÓN TÉCNICA** — Enable FIM, vulnerability detection, rootcheck, Kubernetes/container and
+  **= Demostración Docker aislada con manager, indexer, dashboard y un agente. Queda pendiente instalarlos en K3s y cubrir todos sus nodos.**
+- 🟡 **PARCIAL** — Enable FIM, vulnerability detection, rootcheck, Kubernetes/container and
   audit-log ingestion; forward K3s audit logs to Wazuh.
-  **= Dependencia no satisfecha: faltó Wazuh operativo para demostrar FIM, rootcheck y auditoría.**
+  **= Wazuh indexó una alerta sintética enviada por el agente. Quedan pendientes FIM, rootcheck, vulnerabilidades y auditoría de K3s.**
 - ⛔ **LIMITACIÓN TÉCNICA** — Integrate Wazuh alerts with Grafana/Slack; tune rules and active
   response conservatively.
-  **= Dependencia no satisfecha: sin Wazuh completo no se probó integración de alertas con Grafana/Slack.**
+  **= Integración de alertas con Grafana/Slack, ajuste de reglas y respuesta activa pendientes.**
 - 🟡 **PARCIAL** — Cluster hardening: Pod Security Admission `restricted`, non-root
   containers, read-only root FS, RBAC least privilege, CIS benchmark via
   kube-bench.
@@ -213,7 +215,7 @@ Use cases to implement:
   **= Parcial: Compose y K3s coexistieron, pero no hubo corte gradual por DNS ponderado.**
 - 🟡 **PARCIAL** — Port the [resilience-lab](./resilience-lab/README.md) scenarios to
   Kubernetes (pod/node kill via Chaos Mesh or Litmus) and verify SLOs.
-  **= Limitación de quórum y PVC: 5/6 escenarios aprobados; falta caída total de nodo y medición de SLO.**
+  **= El catálogo sigue con 5/6 escenarios aprobados. La pérdida de un servidor etcd se probó en el laboratorio separado. La caída de un agente del catálogo sigue pendiente por sus PV locales y la falta de una ruta de encendido comprobada.**
 - ✅ **REALIZADO** — Test backup/restore for MariaDB, MongoDB, and RabbitMQ definitions.
   **= Realizado en contenedores aislados: 12 productos, 5 reseñas y definiciones de 9 colas quorum. Las definiciones excluyen mensajes.**
 - 🟡 **PARCIAL** — Write runbooks: deploy, rollback, node loss, queue backlog, security

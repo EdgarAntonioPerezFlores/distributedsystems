@@ -1,0 +1,20 @@
+2026-11-28T07:31:43Z
+NAME                    STATUS   ROLES                  AGE     VERSION
+catalog-agent-daniela   Ready    <none>                 11h     v1.33.5+k3s1
+catalog-server-1        Ready    control-plane,master   3d10h   v1.33.5+k3s1
+k3s-agent-edgar         Ready    <none>                 3d10h   v1.33.5+k3s1
+NAME                                          READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api                           3/3     3            3           9h
+deployment.apps/mongodb-kubernetes-operator   1/1     1            1           3d6h
+deployment.apps/web                           3/3     3            3           9h
+deployment.apps/worker                        1/1     1            1           9h
+
+NAME                             READY   AGE
+statefulset.apps/broker-server   3/3     10h
+statefulset.apps/cache-node      3/3     10h
+statefulset.apps/galera          3/3     10h
+statefulset.apps/reviews         3/3     10h
+statefulset.apps/reviews-arb     0/0     10h
+statefulset.apps/sql-proxy       2/2     10h
+PVC catálogo: {'Bound': 20}
+{"sql":true,"mongo":true,"cache":true}

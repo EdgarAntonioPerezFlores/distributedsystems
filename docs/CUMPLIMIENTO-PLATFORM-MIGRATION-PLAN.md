@@ -9,13 +9,13 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | Fase | Estado | Qué comprobamos y qué falta |
 |---|---|---|
 | 0. Prerrequisitos | **Parcial** | Probamos contenedores no-root, sondas y configuración externa. Falta revisar las etiquetas y el endurecimiento de todas las imágenes. |
-| 1. Terraform y K3s HA | **Parcial** | Validamos la IaC. Queda pendiente aprovisionar el entorno completo con Terraform y probar tres servidores con etcd de alta disponibilidad. |
+| 1. Terraform y K3s HA | **Parcial** | Validamos la IaC. Probamos el quórum y la recuperación de tres miembros etcd en un laboratorio separado. Quedan pendientes el aprovisionamiento completo por Terraform y la distribución entre hosts. |
 | 2. Workloads Kubernetes | **Operativa, con controles pendientes** | Probamos la aplicación, la VIP, TLS y los operadores de datos. Queda pendiente verificar las políticas de red y el comportamiento del HPA y los PDB bajo carga. |
 | 3. Colas | **Operativa, con monitoreo parcial** | Probamos RabbitMQ y el worker. Quedan por comprobar las alertas de backlog y DLQ, y el escalado por cola si se incorpora. |
 | 4. GitHub Actions | **Parcial** | CI y la publicación de imágenes funcionaron en ejecuciones anteriores. Falta comprobar la promoción automática, el estado remoto y el despliegue por GitOps. |
 | 5. FluxCD | **Demostración local completada (fase no obligatoria)** | Probamos la reconciliación y el rollback locales y luego el ciclo GitHub → Flux → demo v1 → v2 → rollback. Quedan pendientes la promoción y la automatización de imágenes. |
 | 6. Observabilidad LGTM | **Parcial** | Grafana, Loki, Tempo, Mimir y OTel se comprobaron en el laboratorio. Faltan alertas, SLO y trazas completas. |
-| 7. Wazuh y seguridad | **Parcial / preparado** | Verificamos TLS y configuramos controles de pods. Quedan pendientes el despliegue completo de Wazuh y la revisión de endurecimiento. |
+| 7. Wazuh y seguridad | **Parcial / preparado** | Verificamos TLS y configuramos controles de pods. Probamos los cuatro componentes de Wazuh en Docker y una alerta sintética. Quedan pendientes el despliegue en K3s y la revisión de endurecimiento. |
 | 8. Corte y validación | **Parcial** | Pasaron cinco pruebas de resiliencia y la comprobación de respaldos. Restauramos los respaldos en contenedores aislados. Faltan la caída de un nodo completo y el corte gradual de tráfico. |
 
 ## Verificación detallada por requisito
@@ -34,7 +34,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | Requisito | Estado y comprobaciones |
 |---|---|
 | Módulos network, k3s-nodes, flux-bootstrap, storage | **Parcial:** módulos activos network, k3s-nodes y storage en [Terraform](../infra/terraform/); flux-bootstrap se conserva como antecedente por cambio de alcance, no como bootstrap activo. |
-| Tres servidores K3s con etcd embebido HA | **Pendiente:** los tres nodos estaban `Ready`, con **un solo servidor K3s y dos agentes**. Si cae el servidor, se pierde el plano de control. Pasar a tres servidores requiere reorganizar el clúster, comprobar respaldos y reservar una ventana para probar la recuperación. |
+| Tres servidores K3s con etcd embebido HA | **Parcial:** el laboratorio aislado de tres servidores toleró la caída de un miembro etcd. El catálogo tiene **un solo servidor K3s y dos agentes**. Si cae el servidor, se pierde el plano de control. Pasar a tres servidores requiere reorganizar el clúster, comprobar respaldos y reservar una ventana para probar la recuperación. |
 | Estado remoto bloqueado y entornos dev/prod | **Preparado/parcial:** hay archivo de backend de ejemplo y [workflow Terraform](../.github/workflows/terraform.yml), pero no constan backend real, bloqueo y promoción aplicados y verificados para ambos entornos. |
 | Bootstrap Flux por proveedor Terraform | **No se usa en el despliegue operativo:** Flux se instaló para demostración local y por ruta separada. |
 | `fmt`, `validate`, TFLint, Checkov en CI | **Comprobado en ejecución previa:** [CI](../.github/workflows/ci.yml) y [resultados](RESULTADOS.md). Una ejecución anterior no certifica automáticamente todos los commits posteriores. |
@@ -90,8 +90,8 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 
 | Requisito | Estado y comprobaciones |
 |---|---|
-| Wazuh manager, indexer, dashboard y agentes en cada nodo | **Pendiente:** hay un manifiesto del [agente](../deploy/platform/wazuh/agent.yaml). Falta desplegar y probar el manager, el indexer y el dashboard en conjunto. |
-| FIM, vulnerabilidades, rootcheck, auditoría, alertas | **Pendiente:** falta probar la detección y correlación de un evento de seguridad. |
+| Wazuh manager, indexer, dashboard y agentes en cada nodo | **Parcial:** hay un manifiesto del [agente](../deploy/platform/wazuh/agent.yaml). Manager, indexer, dashboard y un agente probados en Docker aislado. Falta el DaemonSet en K3s. |
+| FIM, vulnerabilidades, rootcheck, auditoría, alertas | **Parcial:** se detectó e indexó un evento sintético en la demostración. Faltan FIM, rootcheck, vulnerabilidades y auditoría de K3s. |
 | Pod Security, no-root, FS read-only, RBAC, CIS | **Parcial:** configuramos controles de pods. Falta completar la evaluación CIS con kube-bench y comprobar que las políticas se apliquen en todos los namespaces. [Manifiestos](../deploy/base/apps.yaml). |
 | TLS cert-manager, usuarios mínimos, gestión de secretos | **Parcial:** TLS del ingreso verificado y Secrets de Kubernetes presentes; SOPS/External Secrets y mTLS no verificados (mTLS es opcional). |
 | Autenticación y rate limiting de API, Trivy, cosign/Kyverno, Dependabot | **Parcial:** existen componentes y workflows, pero no está probada toda la cadena de controles y políticas activas en el clúster. |
@@ -121,7 +121,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 
 1. **Plano de control.** El clúster tiene un solo servidor y el tercer nodo es un agente temporal en WSL2. Probar etcd en alta disponibilidad requiere aprovisionar tres servidores y ensayar la recuperación.
 2. **Persistencia y quórum.** Los PVC `local-path` dependen del disco de cada nodo. La antiafinidad estricta y el quórum de los servicios condicionan tanto la prueba de caída completa como la retirada del agente.
-3. **Recursos.** Comprobamos LGTM en el servidor del laboratorio. Wazuh completo necesita memoria, CPU y almacenamiento adicionales para convivir con el catálogo y la observabilidad.
+3. **Recursos.** Comprobamos LGTM en el servidor del laboratorio y Wazuh en una demostración Docker temporal. El Wazuh permanente en K3s requiere dimensionar el consumo junto al catálogo y LGTM.
 4. **Automatización.** CI y la publicación en GHCR funcionaron. También probamos FluxCD con Git local. Falta comprobar el flujo completo desde la imagen publicada hasta la promoción y la reconciliación del catálogo principal.
 5. **Pruebas de aceptación.** Las alertas y la auditoría con Wazuh, el reinicio integral con comprobación de datos y el cambio gradual de tráfico requieren entornos y ventanas de prueba autorizados.
 
@@ -134,3 +134,5 @@ Antes de limpiar la laptop, hay que preservar el tercer nodo o migrar sus datos.
 Referencias centrales: [plan](../PLATFORM-MIGRATION-PLAN.md), [arquitectura](ARQUITECTURA.md), [implementación](AVANCES-IMPLEMENTACION-K3S.md), [matriz de pruebas](MATRIZ-PRUEBAS-PRESENCIALES.md), [evidencias](evidencias/README.md), [guía de arranque](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md).
 
 La [ampliación de pruebas](evidencias/ampliacion-k3s/README.md) recoge la demostración posterior desde GitHub y los resultados de observabilidad, seguridad y recuperación.
+
+[Resultados de Wazuh y laboratorio etcd](evidencias/entrega-ha/README.md).
