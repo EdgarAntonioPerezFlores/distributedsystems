@@ -1,0 +1,48 @@
+=== TERRAFORM LOCAL CHECK (1.1, 1.2, 4.3) ===
+/home/ed/.local/bin/terraform
+infra
+infra/terraform-lan
+infra/terraform-lan/main.tf
+infra/terraform-lan/install.sh
+infra/terraform-lan/lab.tfvars.example
+infra/terraform
+infra/terraform/versions.tf
+infra/terraform/main.tf
+infra/terraform/antecedentes
+infra/terraform/antecedentes/flux-bootstrap
+infra/terraform/backend-lan.hcl.example
+infra/terraform/lab.tfvars.example
+infra/terraform/modules
+infra/terraform/modules/flux-bootstrap
+infra/terraform/modules/k3s-nodes
+infra/terraform/modules/network
+infra/terraform/modules/storage
+infra/terraform/providers.tf
+infra/terraform/variables.tf
+infra/terraform/.terraform
+infra/terraform/.terraform/modules
+.github/workflows/terraform-modules-check.yml:28:          for module in network k3s-nodes storage flux-bootstrap; do
+=== TERRAFORM FMT & VALIDATE (infra/terraform) ===
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+--- module network ---
+main.tf
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+--- module k3s-nodes ---
+install.sh
+main.tf
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+--- module storage ---
+main.tf
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+--- module flux-bootstrap ---
+main.tf
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+=== OIDC REFERENCES (4.3) ===
+.github/workflows/terraform.yml:33:    permissions: {contents: read, actions: read, pull-requests: write, id-token: write}
+.github/workflows/release.yml:8:permissions: {contents: read, packages: write, id-token: write}
+infra/terraform/modules/flux-bootstrap/.terraform/providers/registry.terraform.io/fluxcd/flux/1.5.1/linux_amd64/CHANGELOG.md:49:- Import client-go auth plugin to fix oidc auth issue

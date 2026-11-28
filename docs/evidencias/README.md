@@ -19,6 +19,8 @@
 - **Cierre final (2.5)** · [NetworkPolicies por capa en producción](cierre-final/netpol-2.5.txt).
 - **Cierre final (7.4)** · [Hardening PSA, RBAC y postura K3s](cierre-final/hardening-7.4.txt).
 - **Cierre final (7.6)** · [Auditoría de privilegios y dry-run Grant mínimo](cierre-final/privilegios-7.6.txt).
+- **Cierre final (4.4, 5.2)** · [Guarda Terraform, estado de PR #3 y render rollback prod](cierre-final/cicd-4.4-5.2.txt).
+- **Cierre final (1.1, 1.2, 4.3)** · [Validación local de módulos Terraform y OIDC](cierre-final/infra-1.1-1.2-4.3.txt).
 
 ## Sesión K3s
 
