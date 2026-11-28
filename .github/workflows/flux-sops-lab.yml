@@ -54,7 +54,7 @@ jobs:
             - path_regex: .*
               age: $pub
           YAML
-          sops encrypt --config "$RUNNER_TEMP/sops-creation.yaml" --encrypted-regex '^(data|stringData)
+          sops encrypt --config "$RUNNER_TEMP/sops-creation.yaml" --encrypted-regex '^(data|stringData)$' --input-type yaml --output-type yaml "$RUNNER_TEMP/secret.yaml" > deploy/experiments/flux-sops-lab/secret.sops.yaml
           grep -Fq 'ENC[' deploy/experiments/flux-sops-lab/secret.sops.yaml
           cat > deploy/experiments/flux-sops-lab/kustomization.yaml <<'YAML'
           apiVersion: kustomize.config.k8s.io/v1beta1
