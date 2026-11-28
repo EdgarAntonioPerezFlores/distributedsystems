@@ -1,0 +1,45 @@
+name: Traefik - autenticacion y limites en K3s aislado
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tests/ingress-auth-rate-lab.sh
+      - deploy/base/access.yaml
+      - .github/workflows/ingress-auth-lab.yml
+  pull_request:
+    paths:
+      - tests/ingress-auth-rate-lab.sh
+      - deploy/base/access.yaml
+      - .github/workflows/ingress-auth-lab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas del laboratorio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2-utils
+          python3 -m pip install --break-system-packages --disable-pip-version-check PyYAML==6.0.3
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+      - name: Crear K3s temporal fuera de las VM
+        run: |
+          k3d cluster create auth-test --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --port '127.0.0.1:18080:80@loadbalancer' --wait
+          kubectl -n kube-system rollout status deployment/traefik --timeout=240s
+      - name: Probar ruta real con valores de prueba reducidos
+        env:
+          ISOLATED_RUNNER: 'yes'
+        run: bash tests/ingress-auth-rate-lab.sh
+      - name: Estado mínimo en fallo
+        if: failure()
+        run: |
+          kubectl -n catalog get pods,svc,ingressroute,middleware || true
+          kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik || true
