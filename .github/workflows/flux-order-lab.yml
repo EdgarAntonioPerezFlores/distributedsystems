@@ -1,0 +1,87 @@
+name: Flux - cadena de dependencias en K3s aislado
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - clusters/dev/stages.yaml
+      - deploy/experiments/flux-order/**
+      - .github/workflows/flux-order-lab.yml
+  pull_request:
+    paths:
+      - clusters/dev/stages.yaml
+      - deploy/experiments/flux-order/**
+      - .github/workflows/flux-order-lab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas fijadas
+        run: |
+          python3 -m pip install --break-system-packages --disable-pip-version-check PyYAML==6.0.3
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+          curl -fsSL https://github.com/fluxcd/flux2/releases/download/v2.5.1/flux_2.5.1_linux_amd64.tar.gz -o /tmp/flux.tar.gz
+          mkdir -p /tmp/catalog-flux-cli
+          tar -xzf /tmp/flux.tar.gz -C /tmp/catalog-flux-cli flux
+          sudo install -m 0755 /tmp/catalog-flux-cli/flux /usr/local/bin/flux
+      - name: Crear clúster y Flux efímeros
+        run: |
+          k3d cluster create flux-order --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik@server:*' --wait
+          flux install --components=source-controller,kustomize-controller
+          kubectl -n flux-system rollout status deployment/source-controller --timeout=240s
+          kubectl -n flux-system rollout status deployment/kustomize-controller --timeout=240s
+          kubectl create namespace flux-order-lab
+      - name: Fuente Git pública de solo lectura
+        run: |
+          cat <<'YAML' | kubectl apply -f -
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: GitRepository
+          metadata:
+            name: flux-order-source
+            namespace: flux-system
+          spec:
+            interval: 1m
+            url: https://github.com/EdgarAntonioPerezFlores/distributedsystems.git
+            ref:
+              branch: main
+          YAML
+      - name: Reconciliar el grafo real con cargas livianas
+        run: |
+          python3 - <<'PY' | kubectl apply -f -
+          import yaml
+          from pathlib import Path
+          source = list(yaml.safe_load_all(Path('clusters/dev/stages.yaml').read_text()))
+          expected = {'operators', 'data', 'queues', 'apps', 'observability'}
+          assert {d['metadata']['name'] for d in source} == expected
+          for d in source:
+              name = d['metadata']['name']
+              d['metadata']['name'] = 'flux-order-' + name
+              d['spec']['path'] = './deploy/experiments/flux-order/' + name
+              d['spec']['sourceRef'] = {'kind': 'GitRepository', 'name': 'flux-order-source'}
+              d['spec']['interval'] = '1m'
+              d['spec']['retryInterval'] = '20s'
+              d['spec']['timeout'] = '5m'
+              for dep in d['spec'].get('dependsOn', []):
+                  dep['name'] = 'flux-order-' + dep['name']
+          print(yaml.safe_dump_all(source))
+          PY
+          kubectl -n flux-system wait --for=condition=Ready kustomizations.kustomize.toolkit.fluxcd.io/flux-order-observability --timeout=300s
+          for stage in operators data queues apps observability; do
+            value=$(kubectl -n flux-order-lab get cm "stage-$stage" -o jsonpath='{.data.stage}')
+            test "$value" = "$stage"
+          done
+          kubectl -n flux-system get kustomizations.kustomize.toolkit.fluxcd.io -o wide
+          echo 'PASS: cinco etapas declarativas de Flux reconciliadas en orden sin tocar el catálogo'
+      - name: Diagnóstico breve en fallo
+        if: failure()
+        run: |
+          kubectl -n flux-system get gitrepositories,kustomizations || true
+          kubectl -n flux-system get pods || true
