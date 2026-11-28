@@ -94,7 +94,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | FIM, vulnerabilidades, rootcheck, auditoría, alertas | **Parcial:** se detectó e indexó un evento sintético en la demostración. Faltan FIM, rootcheck, vulnerabilidades y auditoría de K3s. |
 | Pod Security, no-root, FS read-only, RBAC, CIS | **Parcial:** configuramos controles de pods. Falta completar la evaluación CIS con kube-bench y comprobar que las políticas se apliquen en todos los namespaces. [Manifiestos](../deploy/base/apps.yaml). |
 | TLS cert-manager, usuarios mínimos, gestión de secretos | **Parcial:** TLS del ingreso verificado y Secrets de Kubernetes presentes. SOPS/age fue demostrado solo en laboratorio aislado; los secretos reales requieren integración y revisión de privilegios (mTLS es opcional). |
-| Autenticación y rate limiting de API, Trivy, cosign/Kyverno, Dependabot | **Parcial:** existen componentes y workflows, pero no está probada toda la cadena de controles y políticas activas en el clúster. |
+| Autenticación y rate limiting de API, Trivy, cosign/Kyverno, Dependabot | **Verificado con límites:** 401/200/429 en laboratorio aislado; Trivy y firma Cosign previos. La [admisión Kyverno con política real](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167828446) validó una imagen GHCR firmada y rechazó otra referencia no verificable. Dependabot tiene configuración para cinco ecosistemas/directorios; no se demostró aún un PR de actualización ni la admisión Kyverno en el clúster principal. |
 
 ### Fase 8 — Corte y aceptación
 

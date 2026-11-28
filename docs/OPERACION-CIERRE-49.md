@@ -34,7 +34,7 @@ encender y comprobar, sin implementar soluciones nuevas.
 | 3 | 6.4 | Verificar métricas y paneles de caché, Galera y saturación; adicionar solo consultas con series reales. Conservar capturas y consultas verificadas. |
 | 4 | 7.4, 7.6 | Inventario de namespaces, PSA, seccomp, RBAC, root FS y permisos de usuarios; CIS/kube-bench sin aplicar cambios incompatibles. Gestión de secretos solo con datos ficticios en laboratorio. |
 | 5 | 5.3, 5.6, 5.7 | **PASS aislados**: ImageRepository/ImagePolicy/ImageUpdateAutomation (commit Git temporal), SOPS/age y GitHub status. No promover imágenes ni migrar secretos reales al catálogo principal sin una validación separada. |
-| 6 | 7.8 | Verificar imágenes GHCR por digest/firma y un caso de admisión Kyverno en clúster desechable. Dependabot ya tiene configuración: comprobar aperturas reales de PR cuando proceda. |
+| 6 | 7.8 | **PASS aislado:** la política Kyverno real permitió imagen GHCR firmada y rechazó referencia no verificable en K3s desechable. Dependabot está configurado; revisar PR reales cuando se generen. No instalar Kyverno en el catálogo operativo sin revisar capacidad y ventana. |
 | 7 | 6.1 | Comprobar qué cargas LGTM son gestionadas por Helm/Flux y su persistencia; no confundir manifiesto directo con gestión GitOps. |
 | 8 | 8.2 | Inventariar y respaldar/restituir los PV en un destino recuperable; probar acceso al hipervisor; solo entonces planear pérdida de nodo y arranque integral. |
 | 9 | 1.1, 1.3, 1.4, 4.3, 4.4 | Ejecutar validaciones Terraform/CI sin `apply`. Backend remoto con locking, OIDC, bootstrap completo y protección de entornos necesitan recursos/credenciales y evidencia reales. |

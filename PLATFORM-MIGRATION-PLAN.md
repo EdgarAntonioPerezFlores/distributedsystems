@@ -164,8 +164,7 @@ Use cases to implement:
 - [ ] Least-privilege MongoDB/Redis/MariaDB users; secrets in SOPS/External
   Secrets (resolves ToDo item 6).
 - [x] API authentication and rate limiting at the ingress.
-- [ ] Supply chain: Trivy in CI, cosign signature verification (Kyverno
-  policy), Dependabot.
+- [x] Supply chain: Trivy in CI, Cosign-signed GHCR images, Kyverno policy tested at Kubernetes admission in isolated K3s, and Dependabot configuration. The main cluster admission installation is not claimed.
 
 ### Phase 8 – Cutover and validation
 - [ ] Run Compose and K3s in parallel; shift traffic gradually via DNS weights.

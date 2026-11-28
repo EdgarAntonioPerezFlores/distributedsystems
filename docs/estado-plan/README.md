@@ -104,7 +104,7 @@ Evidencia principal: [consultar registros](../evidencias/entrega-ha/README.md).
 | 7.5 TLS en ingress mediante cert-manager | Realizado | La entrada HTTPS usa cert-manager; mTLS entre servicios sigue siendo opcional. |
 | 7.6 Privilegios mínimos y gestión de secretos | Parcial | usuarios y Secrets disponibles, sin gestión integral SOPS/External Secrets probada. |
 | 7.7 Autenticación y rate limiting de API | Realizado | La ruta de escritura del catálogo devolvió HTTP 401 sin credenciales y permitió la reseña autorizada probada. El middleware activo tiene throttle y writer-auth. En un K3s desechable de GitHub Actions se aplicaron los mismos recursos con un umbral de prueba reducido y se verificaron HTTP 401, 200 y 429, sin cargar el catálogo principal. [Ensayo aislado](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165214077). |
-| 7.8 Seguridad de cadena de suministro | Parcial | Trivy ejecutado y firmas API/web de GHCR verificadas con Cosign. Quedan pendientes la admisión por firma en el clúster y Dependabot. |
+| 7.8 Seguridad de cadena de suministro | Realizado | Trivy y Cosign verificados en CI/publicación; Dependabot configurado para npm, GitHub Actions y Terraform. En [K3s efímero con Kyverno real](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167828446) la política versionada `catalog-signed-images` quedó Ready, admitió la imagen firmada `catalog-api:1.0.12` y rechazó por webhook Kyverno una etiqueta inexistente/no verificable. **Alcance:** admisión comprobada solo en K3s aislado, no instalada en el clúster operativo; PR reales de Dependabot aún no confirmados. |
 
 ## Fase 8 — Corte y validación
 
