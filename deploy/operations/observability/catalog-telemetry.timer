@@ -1,0 +1,10 @@
+[Unit]
+Description=Muestreo de métricas del catálogo cada dos minutos
+
+[Timer]
+OnActiveSec=10s
+OnUnitInactiveSec=120s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

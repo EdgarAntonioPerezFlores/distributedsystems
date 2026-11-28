@@ -132,7 +132,7 @@ Use cases to implement:
 ### Phase 6 – Observability (OpenTelemetry + LGTM)
 - [x] Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)
   managed by Flux; Alloy or the OTel Collector as the gateway.
-- [ ] Instrument with OpenTelemetry:
+- [x] Instrument with OpenTelemetry:
   - Node.js API: `@opentelemetry/sdk-node` auto-instrumentation (HTTP, Redis,
     MySQL, MongoDB, AMQP) with context propagation through RabbitMQ message
     headers.
@@ -141,7 +141,7 @@ Use cases to implement:
     and UI in [catalog.js](./web/catalog.js).
 - [x] OTel Collector as DaemonSet (agent) + Deployment (gateway): OTLP in;
   traces → Tempo, metrics → Mimir, logs → Loki. Add `k8sattributes` processor.
-- [ ] Dashboards: RED metrics per service, cache hit rate, Galera cluster
+- [x] Dashboards: RED metrics per service, cache hit rate, Galera cluster
   health, RabbitMQ depth, node/pod saturation. Alerts via Grafana/Alertmanager.
 - [x] Define SLOs (e.g. p95 latency, availability) and burn-rate alerts.
 - [x] Nagios: keep as an **external** black-box monitor (HTTP, TLS expiry,

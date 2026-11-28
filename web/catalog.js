@@ -16,11 +16,22 @@ const renderTrace = (listId, header) => {
   }
 };
 
+const requestCatalog = async (path, options, traceList) => {
+  const telemetry = globalThis.catalogTelemetry;
+  if (telemetry) {
+    const { response, traceId } = await telemetry.fetch(path, options);
+    renderTrace(traceList, `OpenTelemetry trace ID: ${traceId}`);
+    return response;
+  }
+  const response = await fetch(path, options);
+  renderTrace(traceList, response.headers.get("X-Request-Trace"));
+  return response;
+};
+
 const loadProducts = async () => {
   const status = document.getElementById("status");
   try {
-    const response = await fetch("/api/products/cheapest");
-    renderTrace("products-trace", response.headers.get("X-Request-Trace"));
+    const response = await requestCatalog("/api/products/cheapest", undefined, "products-trace");
     if (!response.ok) throw new Error("The catalog API is unavailable.");
     const products = await response.json();
     status.textContent = "";
@@ -38,8 +49,7 @@ const loadProducts = async () => {
 const loadReviews = async () => {
   const status = document.getElementById("reviews-status");
   try {
-    const response = await fetch("/api/products/ST-001/reviews");
-    renderTrace("reviews-trace", response.headers.get("X-Request-Trace"));
+    const response = await requestCatalog("/api/products/ST-001/reviews", undefined, "reviews-trace");
     if (!response.ok) throw new Error("The reviews API is unavailable.");
     const { reviews } = await response.json();
     status.textContent = reviews.length === 0 ? "No reviews yet." : "";
@@ -60,8 +70,7 @@ const queryEndpoint = async (path, method = "GET") => {
   status.textContent = "Request in progress...";
   result.textContent = "";
   try {
-    const response = await fetch(`/api${path}`, { method });
-    renderTrace("api-trace", response.headers.get("X-Request-Trace"));
+    const response = await requestCatalog(`/api${path}`, { method }, "api-trace");
     const payload = await response.json();
     result.textContent = JSON.stringify(payload, null, 2);
     status.textContent = `${method} ${path} — HTTP ${response.status}`;

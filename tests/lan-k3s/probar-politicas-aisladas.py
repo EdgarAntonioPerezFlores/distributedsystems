@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verifica una matriz por capa con sondas descartables, sin seleccionar pods del catálogo."""
+import argparse
 import json
 import os
 import subprocess
@@ -54,6 +55,10 @@ def probe(src, *cmd):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--restantes", action="store_true",
+                        help="ensaya únicamente los pares que faltan en la matriz")
+    args = parser.parse_args()
     if not os.environ.get("KUBECONFIG"):
         raise SystemExit("Define KUBECONFIG explícitamente")
     kube("create", "namespace", NS)
@@ -98,12 +103,18 @@ def main():
         apply(policies)
         time.sleep(5)
         failed = 0
-        for role in PORTS:
-            actual = probe(role, "nslookup", "kubernetes.default.svc.cluster.local")
-            print(f"{'PASS' if actual else 'FAIL'} {role} → DNS")
-            failed += not actual
-        for expected, flows in ((True, [(s, d) for s, ds in FLOWS.items() for d in ds]),
-                                (False, DENIED)):
+        allowed = [(src, dst) for src, destinations in FLOWS.items() for dst in destinations]
+        if args.restantes:
+            known = set(allowed).union(DENIED)
+            groups = [(False, [(src, dst) for src in PORTS for dst in PORTS
+                               if src != dst and (src, dst) not in known])]
+        else:
+            for role in PORTS:
+                actual = probe(role, "nslookup", "kubernetes.default.svc.cluster.local")
+                print(f"{'PASS' if actual else 'FAIL'} {role} → DNS")
+                failed += not actual
+            groups = [(True, allowed), (False, DENIED)]
+        for expected, flows in groups:
             for src, dst in flows:
                 actual = connect(src, dst)
                 print(f"{'PASS' if actual == expected else 'FAIL'} {src} → {dst}: "

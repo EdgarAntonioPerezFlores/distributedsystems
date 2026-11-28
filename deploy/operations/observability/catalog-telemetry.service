@@ -1,0 +1,11 @@
+[Unit]
+Description=Muestra de salud del catálogo hacia OpenTelemetry
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/catalog-telemetry.conf
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash -c 'exec /bin/bash "$${CATALOG_CHECKOUT}/scripts/k3s-muestreo-observabilidad.sh"'
+TimeoutStartSec=90
+Nice=10
+NoNewPrivileges=true

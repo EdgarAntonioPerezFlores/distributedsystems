@@ -24,6 +24,19 @@ spec:
       memory: 512Mi
   galera:
     enabled: true
+  # La recuperación por IST puede superar el plazo predeterminado de la sonda.
+  startupProbe:
+    httpGet:
+      path: /liveness
+      port: 5566
+      scheme: HTTP
+    initialDelaySeconds: 20
+    periodSeconds: 10
+    timeoutSeconds: 5
+    successThreshold: 1
+    failureThreshold: 18
+  updateStrategy:
+    type: OnDelete
   affinity:
     antiAffinityEnabled: true
 ---

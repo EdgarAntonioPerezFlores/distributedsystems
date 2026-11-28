@@ -4,6 +4,8 @@
 
 ## Capturas del cierre por fase
 
+- **Recuperación de Galera y observabilidad** · [Galera 3/3 en Grafana](recuperacion-galera/grafana-galera.png), [traza completa en Tempo](recuperacion-galera/tempo-nueva.png), [UI con IDs OpenTelemetry](recuperacion-galera/ui-trace-id.png) y [registros](recuperacion-galera/README.md).
+
 - **Funcionamiento y almacenamiento** · [Catálogo en Firefox](mision-final/catalogo.png) y [salud de nodos, PVC, HTTPS y bases](mision-final/salud.txt).
 - **Red y seguridad (2.5, 7.4)** · [Matriz aislada de DNS, permisos y bloqueos](mision-final/politicas.txt), sin captura de terminal.
 - **Observabilidad (6.2, 6.4)** · [Traza de reseña en Tempo](mision-final/tempo.png), [Nginx directo en Tempo](mision-final/tempo-nginx-directo.png), [dashboard RabbitMQ y RED](mision-final/grafana.png) y [consultas Mimir](mision-final/mimir.txt).
