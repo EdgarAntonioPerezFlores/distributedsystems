@@ -7,6 +7,7 @@
 - **Funcionamiento y almacenamiento** · [Catálogo en Firefox](mision-final/catalogo.png) y [salud de nodos, PVC, HTTPS y bases](mision-final/salud.txt).
 - **Red y seguridad (2.5, 7.4)** · [Matriz aislada de DNS, permisos y bloqueos](mision-final/politicas.txt), sin captura de terminal.
 - **Observabilidad (6.2, 6.4)** · [Traza de reseña en Tempo](mision-final/tempo.png), [Nginx directo en Tempo](mision-final/tempo-nginx-directo.png), [dashboard RabbitMQ y RED](mision-final/grafana.png) y [consultas Mimir](mision-final/mimir.txt).
+- **Helm/Flux y observabilidad en tres nodos** · [HelmRelease persistente](continuacion-otel/helm-actions.png), [métricas Mimir](continuacion-otel/mimir-muestra.png), [Loki en Edgar](continuacion-otel/loki-edgar.png) y [registros](continuacion-otel/README.md).
 - **Rendimiento y Nagios** · [Capturas históricas y logs](adjuntos-cierre/README.md).
 - **CI/CD y escalado** · [Jenkins](laboratorios-entrega/jenkins.png), [KEDA](laboratorios-entrega/keda-actions.png) y [registros](laboratorios-entrega/README.md).
 - **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).

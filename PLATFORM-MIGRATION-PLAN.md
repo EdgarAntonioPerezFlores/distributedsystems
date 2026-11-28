@@ -130,7 +130,7 @@ Use cases to implement:
 - [x] **Notifications**: Flux `Provider`/`Alert` published a verified GitHub commit status during an isolated K3s test (ephemeral branch; not attached to operational catalog).
 
 ### Phase 6 – Observability (OpenTelemetry + LGTM)
-- [ ] Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)
+- [x] Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)
   managed by Flux; Alloy or the OTel Collector as the gateway.
 - [ ] Instrument with OpenTelemetry:
   - Node.js API: `@opentelemetry/sdk-node` auto-instrumentation (HTTP, Redis,
@@ -139,7 +139,7 @@ Use cases to implement:
   - Nginx: `ngx_otel_module` to start/continue `traceparent`.
   - Browser: `@opentelemetry/sdk-trace-web`, replacing the custom trace headers
     and UI in [catalog.js](./web/catalog.js).
-- [ ] OTel Collector as DaemonSet (agent) + Deployment (gateway): OTLP in;
+- [x] OTel Collector as DaemonSet (agent) + Deployment (gateway): OTLP in;
   traces → Tempo, metrics → Mimir, logs → Loki. Add `k8sattributes` processor.
 - [ ] Dashboards: RED metrics per service, cache hit rate, Galera cluster
   health, RabbitMQ depth, node/pod saturation. Alerts via Grafana/Alertmanager.

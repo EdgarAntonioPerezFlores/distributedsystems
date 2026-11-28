@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../otel-agent-peers
+patches:
+  - target:
+      kind: DaemonSet
+      name: otel-agent-peers
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: otel-agent-edgar
+      - op: replace
+        path: /spec/selector/matchLabels/app
+        value: otel-agent-edgar
+      - op: replace
+        path: /spec/template/metadata/labels/app
+        value: otel-agent-edgar
+      - op: replace
+        path: /spec/template/spec/nodeSelector/kubernetes.io~1hostname
+        value: k3s-agent-edgar
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "0"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 40m

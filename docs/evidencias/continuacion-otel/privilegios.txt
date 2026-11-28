@@ -1,0 +1,2 @@
+PASS MariaDB: SELECT en products y estado; lectura externa y DDL rechazados
+PASS Redis: caché y métricas permitidas; clave externa y CONFIG rechazados

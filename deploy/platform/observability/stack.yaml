@@ -365,7 +365,25 @@ data:
     "sum by(job,http_response_status_code) (rate(http_server_request_duration_count[5m]))"}]},
     {"id": 6, "title": "Latencia HTTP p95 ms (RED Duration)", "type": "timeseries",
     "datasource": {"type": "prometheus", "uid": "catalog-mimir"}, "gridPos": {"x": 12,
-    "y": 16, "w": 12, "h": 8}, "targets": [{"refId": "A", "expr": "1000 * histogram_quantile(0.95, sum by(job,le) (rate(http_server_request_duration_bucket[5m])))"}]}]}'
+    "y": 16, "w": 12, "h": 8}, "targets": [{"refId": "A", "expr": "1000 * histogram_quantile(0.95, sum by(job,le) (rate(http_server_request_duration_bucket[5m])))"}]},
+    {"id": 7, "title": "Redis: aciertos acumulados (%)", "type": "timeseries",
+    "datasource": {"type": "prometheus", "uid": "catalog-mimir"},
+    "gridPos": {"x": 0, "y": 24, "w": 12, "h": 8},
+    "targets": [{"refId": "A", "expr": "catalog_lab_redis_hit_percent"}]},
+    {"id": 8, "title": "Galera: miembros y estado sincronizado", "type": "timeseries",
+    "datasource": {"type": "prometheus", "uid": "catalog-mimir"},
+    "gridPos": {"x": 12, "y": 24, "w": 12, "h": 8},
+    "targets": [{"refId": "A", "expr": "catalog_lab_galera_members"},
+    {"refId": "B", "expr": "catalog_lab_galera_synced"}]},
+    {"id": 9, "title": "Nodos: CPU y memoria (%)", "type": "timeseries",
+    "datasource": {"type": "prometheus", "uid": "catalog-mimir"},
+    "gridPos": {"x": 0, "y": 32, "w": 12, "h": 8},
+    "targets": [{"refId": "A", "expr": "catalog_lab_node_cpu_percent"},
+    {"refId": "B", "expr": "catalog_lab_node_memory_percent"}]},
+    {"id": 10, "title": "Cargas: máximo de CPU respecto al límite (%)", "type": "timeseries",
+    "datasource": {"type": "prometheus", "uid": "catalog-mimir"},
+    "gridPos": {"x": 12, "y": 32, "w": 12, "h": 8},
+    "targets": [{"refId": "A", "expr": "catalog_lab_workload_cpu_max_percent"}]}]}'
   alerts.yaml: |
     apiVersion: 1
     groups:
