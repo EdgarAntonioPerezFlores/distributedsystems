@@ -37,9 +37,9 @@ encender y comprobar, sin implementar soluciones nuevas.
 | 6 | 7.8 | **PASS aislado:** la política Kyverno real permitió imagen GHCR firmada y rechazó referencia no verificable en K3s desechable. Dependabot está configurado; revisar PR reales cuando se generen. No instalar Kyverno en el catálogo operativo sin revisar capacidad y ventana. |
 | 7 | 6.1 | Comprobar qué cargas LGTM son gestionadas por Helm/Flux y su persistencia; no confundir manifiesto directo con gestión GitOps. |
 | 8 | 8.2 | Inventariar y respaldar/restituir los PV en un destino recuperable; probar acceso al hipervisor; solo entonces planear pérdida de nodo y arranque integral. |
-| 9 | 1.1, 1.3, 4.3, 4.4 | Validar Terraform/CI sin aplicar al clúster operativo. El bootstrap Flux via Terraform ya tiene PASS en K3s efímero. Estado remoto con locking, OIDC y protección de entornos siguen requiriendo cuenta/rol/runner reales. |
+| 9 | 1.1, 1.3, 4.3, 4.4 | Validar Terraform/CI sin aplicar al clúster operativo. El bootstrap Flux via Terraform ya tiene PASS en K3s efímero. El locking remoto se comprobó con un endpoint S3 emulado. OIDC y la protección de entornos siguen requiriendo cuenta, rol y runner reales. |
 | 10 | 1.2, 7.1, 7.2, 7.3, 8.1 | Tres servidores independientes, Wazuh completo en K3s y corte gradual DNS requieren capacidad/infraestructura y una ventana aislada. No declarar PASS por una simulación de un solo host. |
-| Fuera del alcance opcional | 3.5, 4.5 | KEDA y Jenkins no son necesarios salvo cambio de alcance. |
+| Escalado y CI local | 3.5, 4.5 | KEDA pasó con RabbitMQ de laboratorio. Jenkins ejecutó el job de validación local. [Evidencias](evidencias/laboratorios-entrega/README.md). |
 
 ## Comprobación inicial y final (solo lectura)
 

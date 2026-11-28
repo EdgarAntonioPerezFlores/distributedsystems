@@ -76,7 +76,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
   `flux-bootstrap`, `storage`.
 - [ ] Provision 3 server nodes (VMs or local multipass/libvirt) and install K3s
   with embedded etcd HA.
-- [ ] Remote state with locking; separate workspaces/tfvars for `dev` and
+- [x] Remote state with locking; separate workspaces/tfvars for `dev` and
   `prod`.
 - [x] Bootstrap FluxCD via the Terraform `flux` provider, proven with a real apply to disposable K3s and a temporary Git branch (not on the operational cluster).
 - [x] Run `terraform fmt`, `validate`, `tflint`, and `checkov` in CI.
