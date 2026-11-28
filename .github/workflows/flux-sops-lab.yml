@@ -1,0 +1,122 @@
+name: Flux SOPS age - prueba aislada
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/flux-sops-lab.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: flux-sops-lab
+  cancel-in-progress: false
+jobs:
+  decrypt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar herramientas de laboratorio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/install-k3d.sh
+          TAG=v5.8.3 bash /tmp/install-k3d.sh
+          curl -fsSL https://github.com/fluxcd/flux2/releases/download/v2.5.1/flux_2.5.1_linux_amd64.tar.gz -o /tmp/flux.tar.gz
+          mkdir -p /tmp/flux-cli
+          tar -xzf /tmp/flux.tar.gz -C /tmp/flux-cli flux
+          sudo install -m 0755 /tmp/flux-cli/flux /usr/local/bin/flux
+          curl -fsSL https://github.com/getsops/sops/releases/download/v3.10.2/sops-v3.10.2.linux.amd64 -o /tmp/sops
+          sudo install -m 0755 /tmp/sops /usr/local/bin/sops
+      - name: Preparar secreto ficticio cifrado en rama temporal
+        env:
+          LAB_BRANCH: flux-sops-lab-${{ github.run_id }}
+        run: |
+          umask 077
+          age-keygen -o "$RUNNER_TEMP/sops-lab.agekey" >/dev/null 2>&1
+          pub=$(age-keygen -y "$RUNNER_TEMP/sops-lab.agekey")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$LAB_BRANCH"
+          mkdir -p deploy/experiments/flux-sops-lab
+          cat > "$RUNNER_TEMP/secret.yaml" <<'YAML'
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: sops-lab-proof
+            namespace: sops-lab
+          type: Opaque
+          stringData:
+            proof: FLUX_SOPS_DECRYPTED
+          YAML
+          sops encrypt --age "$pub" --encrypted-regex '^(data|stringData)$' --input-type yaml --output-type yaml "$RUNNER_TEMP/secret.yaml" > deploy/experiments/flux-sops-lab/secret.sops.yaml
+          grep -Fq 'ENC[' deploy/experiments/flux-sops-lab/secret.sops.yaml
+          cat > deploy/experiments/flux-sops-lab/kustomization.yaml <<'YAML'
+          apiVersion: kustomize.config.k8s.io/v1beta1
+          kind: Kustomization
+          resources:
+            - secret.sops.yaml
+          YAML
+          git add deploy/experiments/flux-sops-lab
+          git commit -m 'test(flux): cifrado SOPS age con valor ficticio'
+          git push origin "HEAD:refs/heads/$LAB_BRANCH"
+      - name: Instalar K3s y Flux efimeros
+        run: |
+          k3d cluster create flux-sops --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik@server:*' --wait
+          flux install --components=source-controller,kustomize-controller
+          kubectl -n flux-system rollout status deploy/source-controller --timeout=240s
+          kubectl -n flux-system rollout status deploy/kustomize-controller --timeout=240s
+          kubectl create namespace sops-lab
+          kubectl -n flux-system create secret generic sops-age --from-file=age.agekey="$RUNNER_TEMP/sops-lab.agekey"
+      - name: Flux debe leer Git, descifrar SOPS y aplicar el Secret
+        env:
+          LAB_BRANCH: flux-sops-lab-${{ github.run_id }}
+        run: |
+          cat <<YAML | kubectl apply -f -
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: GitRepository
+          metadata:
+            name: sops-demo
+            namespace: flux-system
+          spec:
+            interval: 1m
+            url: https://github.com/EdgarAntonioPerezFlores/distributedsystems.git
+            ref:
+              branch: $LAB_BRANCH
+          ---
+          apiVersion: kustomize.toolkit.fluxcd.io/v1
+          kind: Kustomization
+          metadata:
+            name: sops-demo
+            namespace: flux-system
+          spec:
+            interval: 1m
+            retryInterval: 20s
+            timeout: 5m
+            prune: true
+            sourceRef:
+              kind: GitRepository
+              name: sops-demo
+            path: ./deploy/experiments/flux-sops-lab
+            targetNamespace: sops-lab
+            decryption:
+              provider: sops
+              secretRef:
+                name: sops-age
+            wait: true
+          YAML
+          kubectl -n flux-system wait --for=condition=Ready gitrepository/sops-demo --timeout=240s
+          kubectl -n flux-system wait --for=condition=Ready kustomization.kustomize.toolkit.fluxcd.io/sops-demo --timeout=300s
+          actual=$(kubectl -n sops-lab get secret sops-lab-proof -o jsonpath='{.data.proof}' | base64 -d)
+          test "$actual" = FLUX_SOPS_DECRYPTED
+          echo "PASS: fuente Git cifrada -> Flux -> Secret descifrado en K3s efimero"
+      - name: Diagnostico minimo en caso de error
+        if: failure()
+        run: |
+          kubectl -n flux-system get gitrepositories,kustomizations || true
+          kubectl -n flux-system get pods || true
+      - name: Borrar rama de prueba con datos ficticios
+        if: always()
+        env:
+          LAB_BRANCH: flux-sops-lab-${{ github.run_id }}
+        run: git push origin --delete "$LAB_BRANCH" || true
