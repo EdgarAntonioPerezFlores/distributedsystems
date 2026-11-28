@@ -30,6 +30,7 @@ jobs:
           tags: |
             type=sha,format=long
             type=semver,pattern={{version}}
+            type=raw,value=1.0.${{ github.run_number }},enable=${{ github.ref == 'refs/heads/main' }}
       - id: build
         uses: docker/build-push-action@v6
         with:
