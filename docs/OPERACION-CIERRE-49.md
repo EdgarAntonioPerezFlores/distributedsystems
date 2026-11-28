@@ -33,7 +33,7 @@ encender y comprobar, sin implementar soluciones nuevas.
 | 2 | 6.2, 6.3 | Una escritura de reseña autorizada e idempotente con `traceparent`, correlación real navegador → ingreso → API → AMQP → worker → MongoDB y recepción OTLP/Tempo/Loki/Mimir. No asumir spans por separado como traza única. |
 | 3 | 6.4 | Verificar métricas y paneles de caché, Galera y saturación; adicionar solo consultas con series reales. Conservar capturas y consultas verificadas. |
 | 4 | 7.4, 7.6 | Inventario de namespaces, PSA, seccomp, RBAC, root FS y permisos de usuarios; CIS/kube-bench sin aplicar cambios incompatibles. Gestión de secretos solo con datos ficticios en laboratorio. |
-| 5 | 5.3 | Probar ImageRepository, ImagePolicy e ImageUpdateAutomation con escritura Git temporal en Flux aislado y revisar el SHA. Las pruebas aisladas de SOPS/age (5.6) y GitHub status (5.7) ya tienen evidencia PASS; no aplicarlas automáticamente al catálogo principal. |
+| 5 | 5.3, 5.6, 5.7 | **PASS aislados**: ImageRepository/ImagePolicy/ImageUpdateAutomation (commit Git temporal), SOPS/age y GitHub status. No promover imágenes ni migrar secretos reales al catálogo principal sin una validación separada. |
 | 6 | 7.8 | Verificar imágenes GHCR por digest/firma y un caso de admisión Kyverno en clúster desechable. Dependabot ya tiene configuración: comprobar aperturas reales de PR cuando proceda. |
 | 7 | 6.1 | Comprobar qué cargas LGTM son gestionadas por Helm/Flux y su persistencia; no confundir manifiesto directo con gestión GitOps. |
 | 8 | 8.2 | Inventariar y respaldar/restituir los PV en un destino recuperable; probar acceso al hipervisor; solo entonces planear pérdida de nodo y arranque integral. |

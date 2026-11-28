@@ -121,8 +121,8 @@ Use cases to implement:
   `Kustomization` objects; Terraform only bootstraps Flux itself.
 - [ ] **Environment promotion**: `dev` tracks `main`; `prod` tracks tags or a
   `release` branch, with PR approval as the promotion gate.
-- [ ] **Image automation**: `ImageRepository`, `ImagePolicy`,
-  `ImageUpdateAutomation` to update tags in Git.
+- [x] **Image automation**: `ImageRepository`, `ImagePolicy`,
+  `ImageUpdateAutomation` updated the catalog API image tag through an actual Flux-authored commit in an isolated K3s/Git branch test. No production promotion occurred.
 - [x] **Dependency ordering**: `dependsOn` chain — operators → data tier →
   queues → apps → observability configs.
 - [x] **Drift correction & rollback**: manual `kubectl` changes are reverted;
