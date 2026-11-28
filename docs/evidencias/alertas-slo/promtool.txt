@@ -1,0 +1,4 @@
+  SUCCESS
+
+prom/prometheus:v3.5.0, test rules
+Expresiones exactas de los dos SLO: tasa normal -> 0, incidente sostenido -> 1, sin tráfico -> sin muestra.

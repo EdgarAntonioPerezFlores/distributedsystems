@@ -1,0 +1,2 @@
+PASS: actionlint 1.7.7 validó los workflows de GitHub Actions
+PASS: el guard acepta 0 y falla con 2 respuestas no 2xx

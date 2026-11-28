@@ -1,0 +1,2 @@
+Conectividad basal: ambos clientes reciben la misma página
+PASS: TCP 8080 permitido al cliente seleccionado y bloqueado al cliente excluido

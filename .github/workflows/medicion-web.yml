@@ -41,7 +41,7 @@ jobs:
       - name: Medir GET / (30 segundos, c20)
         run: |
           url=http://127.0.0.1:18080/
-          (for n in $(seq 1 100); do curl -sS --max-time 3 -o /dev/null -w '%{http_code},%{size_download},%{time_total}\n' "$url" || true; sleep 0.25; done) > evidencia/sonda.csv &
+          (for _ in $(seq 1 100); do curl -sS --max-time 3 -o /dev/null -w '%{http_code},%{size_download},%{time_total}\n' "$url" || true; sleep 0.25; done) > evidencia/sonda.csv &
           probe=$!
           ab -k -c 20 -t 30 -n 10000000 "$url" | tee evidencia/ab.txt
           wait "$probe"
@@ -50,7 +50,10 @@ jobs:
           grep -E 'Failed requests:|Non-2xx responses:|Keep-Alive requests:' evidencia/ab.txt
           cat evidencia/ab.txt >> "$GITHUB_STEP_SUMMARY"
           grep -Eq '^Failed requests: +0$' evidencia/ab.txt
-          ! grep -Eq '^Non-2xx responses: +[1-9]' evidencia/ab.txt
+          if grep -Eq '^Non-2xx responses: +[1-9]' evidencia/ab.txt; then
+            echo 'ApacheBench registró respuestas no 2xx' >&2
+            exit 1
+          fi
           awk -F, -v expected="$(wc -c < evidencia/index.html)" '($1!="200" || $2!=expected){bad=1} END{exit (NR!=100 || bad)}' evidencia/sonda.csv
       - uses: actions/upload-artifact@v4
         if: always()
