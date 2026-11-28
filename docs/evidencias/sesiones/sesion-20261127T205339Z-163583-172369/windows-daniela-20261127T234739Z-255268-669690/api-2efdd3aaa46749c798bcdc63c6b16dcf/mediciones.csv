@@ -1,0 +1,4 @@
+"UTC","Red","Direccion","HostTLS","Ruta","HTTP","ms","OK","Error"
+"2026-11-27T21:52:17.8026114Z","","192.168.1.50","catalog.lab.test","/api/healthz","200","261.362","True",""
+"2026-11-27T21:52:18.3753519Z","","192.168.1.50","catalog.lab.test","/api/readyz","200","50.997","True",""
+"2026-11-27T21:52:18.4730389Z","","192.168.1.50","catalog.lab.test","/api/health/deep","200","150.076","True",""

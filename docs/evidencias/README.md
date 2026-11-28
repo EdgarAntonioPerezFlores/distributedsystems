@@ -1,30 +1,24 @@
-# Guía de Capturas y Evidencias Reales para la Entrega del 30 de Noviembre de 2026
+# Evidencias verificables
 
-Esta carpeta (`docs/evidencias/`) organiza las evidencias verificadas y las capturas que se presentarán el lunes 30 de noviembre de 2026 en la Universidad del Caribe.
+## Sesión K3s
 
-> [!IMPORTANT]
-> - Ningún archivo en `docs/evidencias/` debe contener claves privadas, tokens, contraseñas ni volcados completos de `Secret`.
-> - Las evidencias crudas generadas automáticamente por `tests/lan-k3s/recolectar-evidencias.sh` se guardan además en `results/evidencias-lan-*` (ignorado por Git con permisos `0600`).
+Las marcas UTC y los nombres de archivo identifican cada ejecución. El nombre histórico `windows-daniela` identifica la función del recolector. El equipo real fue la laptop sustituta, en una prueba local.
 
----
+| Comprobación | Registro |
+|---|---|
+| Nodos y distribución | [3 Ready](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/01-nodos-k3s-ready.txt), [pods](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/02-pods-por-nodo.txt) |
+| Red e ingreso | [malla 6/6](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/03-malla-internodo.txt), [TLS estricto](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/04-https-tls-estricto.txt), [MetalLB y Traefik](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/05-metallb-y-traefik.txt) |
+| GitOps | [FluxCD local](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/06-fluxcd-gitops.txt) |
+| Datos y cola | [Galera](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/09-mariadb-galera.txt), [MongoDB](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/10-mongodb-replicaset.txt), [Redis](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/11-redis-sentinel.txt), [RabbitMQ](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/12-rabbitmq-cluster.txt) |
+| Aplicación | [Web, API, worker e idempotencia](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/13-aplicacion-e-idempotencia.txt) |
+| Resiliencia | [Registro de los cinco escenarios aprobados](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/14-failover-sesion-actual.txt) |
+| Almacenamiento | [20 PVC Bound y verificación de respaldos](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/15-persistencia-y-respaldos.txt) |
+| Windows local | [Resumen](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/16-cliente-windows-daniela.txt), [seis corridas y CSV](sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/) |
+| Cronología | [Historial de etapas](sesiones/sesion-20261127T205339Z-163583-172369/HISTORIAL-ETAPAS.log), [recursos y eventos](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/17-recursos-y-eventos.txt) |
 
-## Catálogo de las 16 Evidencias Requeridas, Comandos para Obtenerlas y Estado Actual
+Se conserva una copia de cada medición Windows. Los textos publicados ocultan rutas personales y convierten los registros UTF-16 a UTF-8. Los originales, las capturas Windows con rutas visibles y los archivos auxiliares se guardan localmente fuera de Git con un inventario SHA-256. Las entradas PNG de los índices generados describen la captura original. La captura con cuadros rosas o morados queda pendiente de identificar.
 
-| N.º | Archivo / Captura en `docs/evidencias/` | Componente / Prueba | Comando Exacto para Generar la Evidencia / Captura | Resultado Esperado | Estado Actual |
-|---|---|---|---|---|---|
-| **01** | `01-nodos-k3s-ready.txt` | Nodos K3s en estado `Ready` (2 nodos en Etapa 1; 3 nodos con Daniela en Bloque 10) | `kubectl get nodes -o wide` | En Etapa 1: `catalog-server-1` y `k3s-agent-edgar` `Ready`. En Bloque 10: + `catalog-agent-daniela` `Ready`. | **Etapa 1 (2 nodos): VERIFICADO**<br>**Bloque 10 (3 nodos): PENDIENTE** |
-| **02** | `02-pods-distribuidos.txt` | Pods distribuidos entre las computadoras | `kubectl get pods -A -o wide` | Pods de sistema, operadores, FluxCD y cargas distribuidos según `nodeSelector` y antiafinidad. | **Etapa 1: VERIFICADO**<br>**3 nodos: PENDIENTE** |
-| **03** | `03-red-internodo-vxlan.txt` | Comunicación de red entre nodos (CoreDNS y Flannel VXLAN) | `bash tests/lan-k3s/probar-conectividad-lan.sh <IP_NODO> agent` | `0% packet loss`, resolución DNS en `10.43.0.10:53` y respuesta HTTP entre pods en distintos nodos. | **Etapa 1 (2 nodos): PASS**<br>**Bloque 10 (3 nodos): PENDIENTE** |
-| **04** | `04-traefik-https-tls.txt` | Traefik y acceso HTTPS con validación TLS estricta | `curl -sS -D - --cacert /tmp/lab-ca.crt --resolve catalog.lab.test:443:192.168.1.50 https://catalog.lab.test/` | `HTTP/2 200` sin usar `curl -k`, certificado emitido por `CN=Laboratorio Sistemas Distribuidos CA`. | **VERIFICADO / PASS** |
-| **05** | `05-metallb-vip.txt` | MetalLB (`IPAddressPool` y `L2Advertisement`) | `kubectl -n metallb-system get pods,ipaddresspools,l2advertisements && kubectl -n kube-system get svc traefik` | `IPAddressPool/lab` asignando `EXTERNAL-IP: 192.168.1.50` a `svc/traefik`. | **VERIFICADO / PASS** |
-| **06** | `06-fluxcd-gitops-reconciliacion.txt` | FluxCD `v2.5.1` y reconciliaciones automáticas GitOps (`v1 → v2 → rollback v1`) | `/home/ed/.local/bin/flux check && /home/ed/.local/bin/flux get all -n flux-system` | 4 controladores `Ready`, `✔ all checks passed`, commits `4fcbc691` (`v1`) → `e309c1f4` (`v2`) → `98884c6b` (`rollback v1`) reconciliados automáticamente. | **VERIFICADO / PASS (LOCAL)** |
-| **07** | `07-terraform-validacion.txt` | Terraform (`infra/terraform` e `infra/terraform-lan`) y planes de 2 y 3 nodos | `bash scripts/validar-iac.sh && (cd infra/terraform-lan && terraform validate)` | `Success! The configuration is valid.` en ambos perfiles; planes de 3 y 4 recursos sin errores. | **VERIFICADO / PASS** |
-| **08** | `08-github-actions-ci.txt` | Workflows de GitHub Actions (`ci.yml`, `release.yml`, `terraform.yml`, `medicion-web.yml`) | Validación local con `scripts/k3s-pvc-persistence-test.sh` y captura de GitHub Actions tras `git push` autorizado | 4 workflows válidos localmente; ejecución remota en GitHub tras autorización de `git push`. | **VALIDADO LOCALMENTE / PENDIENTE EJECUCIÓN REMOTA** |
-| **09** | `09-mariadb-galera-replicacion.txt` | MariaDB Galera (3 réplicas + MaxScale) y respaldos originales protegidos | `bash scripts/galera-verificar-respaldos.sh` (Etapa 1) / `kubectl -n catalog get mariadb,maxscale,pods -o wide` (Bloque 11) | Respaldos originales `PASS` (`seqno: 186`); clúster Galera K3s de 3 nodos sincronizado en Bloque 11. | **Respaldos: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
-| **10** | `10-mongodb-replicaset.txt` | MongoDB ReplicaSet (`reviews`, 3 miembros) | `kubectl -n catalog get mongodbcommunity/reviews -o wide` | 3 pods `reviews-0..2` en `Running` (1 por nodo) con autenticación SCRAM y `cacheSizeGB: 0.25`. | **Validado `--dry-run=server`: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
-| **11** | `11-redis-sentinel.txt` | Redis HA y Sentinel (3 réplicas) | `kubectl -n catalog get pods -l app.kubernetes.io/name=redis -o wide` | 3 pods `cache-node-0..2` (`2/2 Running`) con masterSet `cachemaster` monitoreado por Sentinel. | **Validado `--dry-run=server`: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
-| **12** | `12-rabbitmq-cluster.txt` | RabbitMQ Cluster (3 réplicas y colas Quorum) | `kubectl -n catalog get rabbitmqcluster/broker pods -o wide` | Operador `Running` (`PASS`); 3 réplicas `broker-server-0..2` con `AllReplicasReady=True` en Bloque 11. | **Operador y pruebas unitarias: PASS**<br>**Clúster 3 réplicas: PENDIENTE (Bloque 11)** |
-| **13** | `13-aplicacion-catalogo.txt` | Aplicación funcionando (`web`, `api`, `worker`) | `kubectl -n catalog get deploy,pods,svc,ingress,ingressroute -o wide` | Imágenes `catalog-api` y `catalog-web` construidas y verificadas en local (`PASS`); despliegue en 3 nodos en Bloque 11. | **Imágenes locales: PASS**<br>**Despliegue 3 nodos: PENDIENTE (Bloque 11)** |
-| **14** | `14-alta-disponibilidad-failover.txt` | Pruebas de alta disponibilidad (eliminación controlada de pod con tráfico HTTPS continuo) | `cat results/failover-demo-20261125T020810Z/summary.txt` (Etapa 1) / `bash scripts/k3s-pod-failover-test.sh` (Bloque 11) | `15/15 HTTP 200` (`0` fallos, `100%` disponibilidad observada) durante la caída y recreación del pod. | **Etapa 1 (2 nodos): PASS**<br>**Etapa 2 (3 nodos): PENDIENTE** |
-| **15** | `15-recuperacion-y-persistencia.txt` | Recuperación después de fallos y persistencia de PVC `local-path` | `bash scripts/k3s-pvc-persistence-test.sh` | SHA-256 escrito y leído idéntico (`0cb74f08...600fb6`) tras destruir el pod escritor y montar el PVC en un nuevo pod lector. | **VERIFICADO / PASS** |
-| **16** | `16-acceso-windows-daniela.txt` | Acceso HTTPS y prueba de carga p95 desde la computadora Windows 11 de Daniela | `.\scripts\windows\Probar-Catalogo.ps1 -Prueba api -Direccion "<LAB_VIP>" -Certificado .\lab-ca.crt` | Respuestas `HTTP 200` con validación TLS real desde Windows 11 de Daniela y latencia p95 registrada en CSV. | **PENDIENTE (Sesión presencial con Daniela)** |
+## Docker Compose
+
+- [Capturas de Nagios](nagios-parcial2/README.md)
+- [Registro y captura del catálogo desde Windows](2026-11-21/windows-compose/README.md)

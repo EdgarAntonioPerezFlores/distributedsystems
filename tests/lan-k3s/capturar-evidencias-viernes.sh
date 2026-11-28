@@ -451,24 +451,58 @@ elif kind == "backup":
 
 elif kind == "win":
     win_dir = sys.argv[2]
-    res_files = sorted(glob.glob(os.path.join(win_dir, "resumen.txt")) + glob.glob(os.path.join(win_dir, "*", "resumen.txt")))
-    if not res_files:
-        print("PENDIENTE|Sin corridas de Probar-Catalogo.ps1 importadas todavia"); sys.exit(0)
-    ok_c, err_c = 0, 0
-    for rf in res_files:
+    expected = {"frontend": 1, "api": 3, "rendimiento": 30}
+    runs = {k: [] for k in expected}
+
+    for rf in glob.glob(os.path.join(win_dir, "*", "resumen.txt")):
+        folder = os.path.basename(os.path.dirname(rf))
+        category = folder.split("-", 1)[0]
+        if category not in expected:
+            continue
+
         cf = os.path.join(os.path.dirname(rf), "mediciones.csv")
-        txt = open(rf, encoding="utf-8", errors="replace").read()
-        if not os.path.isfile(cf) or "fallos_totales=0" not in txt:
-            err_c += 1; continue
-        rows_ok, rows_bad = 0, 0
-        with open(cf, "r", encoding="utf-8", errors="replace") as fh:
-            for r in csv.DictReader(fh):
-                if r.get("HTTP") == "200" and r.get("OK") == "True": rows_ok += 1
-                else: rows_bad += 1
-        if rows_ok >= 1 and rows_bad == 0: ok_c += 1
-        else: err_c += 1
-    if err_c > 0 or ok_c == 0: print(f"ERROR|Corridas Windows invalidas o con fallos (ok={ok_c}, error={err_c})")
-    else: print(f"PASS|{ok_c} corrida(s) Windows PowerShell con mediciones.csv HTTP 200 y 0 fallos")
+        try:
+            with open(cf, newline="", encoding="utf-8-sig") as f:
+                rows = list(csv.DictReader(f))
+
+            valid = (
+                len(rows) == expected[category]
+                and all(
+                    r.get("HTTP") == "200"
+                    and r.get("OK", "").lower() == "true"
+                    for r in rows
+                )
+            )
+            timestamp = max(r["UTC"] for r in rows)
+        except (OSError, ValueError, KeyError):
+            valid = False
+            timestamp = ""
+
+        runs[category].append((timestamp, valid, folder))
+
+    missing = [k for k, v in runs.items() if not v]
+    if missing:
+        print("PENDIENTE|Faltan pruebas Windows: " + ",".join(missing))
+        sys.exit(0)
+
+    latest = {k: max(v, key=lambda x: x[0]) for k, v in runs.items()}
+    failed_latest = [k for k, v in latest.items() if not v[1]]
+
+    total = sum(len(v) for v in runs.values())
+    historical_failures = sum(
+        not entry[1] for v in runs.values() for entry in v
+    )
+
+    if failed_latest:
+        print("ERROR|Último ensayo fallido: " + ",".join(failed_latest))
+    else:
+        print(
+            f"PASS|Último ensayo de frontend/API/rendimiento aprobado; "
+            f"{total} corridas registradas; "
+            f"{historical_failures} corrida(s) anterior(es) con fallos "
+            f"conservadas como evidencia"
+        )
+
 PY
 py_eval() { python3 -c "$PY_EVAL_CODE" "$@"; }
 
@@ -553,7 +587,7 @@ for r in / /api/healthz /api/readyz /api/health/deep /api/products/cheapest?noca
       /api/healthz) python3 -c 'import json,sys; assert json.load(open(sys.argv[1])).get("alive") is True' "$btmp" 2>/dev/null && alive_ok=1 ;;
       /api/readyz) python3 -c 'import json,sys; assert json.load(open(sys.argv[1])).get("ready") is True' "$btmp" 2>/dev/null && ready_ok=1 ;;
       /api/health/deep) cat "$btmp" >> "$F04"; echo >> "$F04"; python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("sql") is True and d.get("mongo") is True and d.get("cache") is True' "$btmp" 2>/dev/null && deep_ok=1 ;;
-      /api/products/cheapest?nocache=1) python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d.get("product", d); assert isinstance(p, dict) and bool(p.get("sku") or p.get("id")) and p.get("price") is not None' "$btmp" 2>/dev/null && cheap_ok=1 ;;
+      /api/products/cheapest?nocache=1) python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, list) and len(d) > 0 and all(isinstance(p, dict) and p.get("sku") and p.get("price") is not None for p in d)' "$btmp" 2>/dev/null && cheap_ok=1 ;;
     esac
   fi
   rm -f "$btmp"
@@ -681,7 +715,8 @@ if ! kubectl -n catalog get rabbitmqcluster broker >/dev/null 2>&1; then
   reg_ev "E-12" "12-rabbitmq-cluster.txt" "PENDIENTE" "RabbitMQ Cluster aún no desplegado en catalog"
 else
   cab "RabbitMQ Cluster (cluster_status + colas durables)" "rabbitmq-diagnostics cluster_status + list_queues" "$F12"
-  kubectl -n catalog get rabbitmqcluster broker,pods -l app.kubernetes.io/name=broker -o wide >> "$F12" 2>&1
+  kubectl -n catalog get rabbitmqcluster broker -o wide >> "$F12" 2>&1
+  kubectl -n catalog get pods -l app.kubernetes.io/name=broker -o wide >> "$F12" 2>&1
   qpods_json="$(kubectl -n catalog get pods -l app.kubernetes.io/name=broker -o json 2>/dev/null || echo '{}')"
   all_ready="$(kubectl -n catalog get rabbitmqcluster broker -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}' 2>/dev/null || true)"
   cs_json="$(kubectl -n catalog exec broker-server-0 -c rabbitmq -- rabbitmq-diagnostics -q cluster_status --formatter json 2>>"$F12" || echo '{}')"

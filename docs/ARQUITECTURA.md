@@ -1,13 +1,30 @@
 # Arquitectura y decisiones
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+## K3s · topología operativa
 
+Tres nodos forman la malla Flannel y CoreDNS. `catalog-server-1` aloja el plano de control. Los dos agentes son `k3s-agent-edgar` y `catalog-agent-daniela`; este último está en WSL2 de la laptop sustituta.
+
+```mermaid
+flowchart LR
+    Cliente --> Traefik["MetalLB VIP / Traefik TLS"]
+    Traefik --> Web["Web · 3 réplicas"]
+    Traefik --> API["API · 3 réplicas"]
+    API --> MaxScale --> Galera["Galera · 3 miembros"]
+    API --> MongoDB["MongoDB · 3 miembros"]
+    API --> Redis["Redis / Sentinel · 3 pods"]
+    API --> RabbitMQ["RabbitMQ · 3 miembros"]
+    RabbitMQ --> Worker
+```
+
+Las réplicas se observaron repartidas en los tres nodos. Los PVC de clase `local-path` dependen del nodo que aloja sus datos; `catalog-agent-daniela` tiene siete. El servidor único es un punto de fallo del plano de control. El perfil [Terraform de tres servidores](../infra/terraform/) se conserva para otra topología. Consulta [resultados y límites](RESULTADOS.md) y [GitOps](GITOPS-FLUXCD.md).
+
+## Arquitectura histórica de Docker Compose
 
 ![Arquitectura](arquitectura.jpg)
 
 Diagrama inspirado en el estilo visual cloud/AWS de la referencia: contenedores, grupos y conexiones. **La implementación es Docker en VirtualBox, no servicios desplegados en AWS.** Los símbolos son genéricos y no sustituyen HAProxy por ELB, MariaDB por RDS, ni MongoDB por DocumentDB.
 
-## Alcance solicitado y trazabilidad
+### Alcance solicitado y trazabilidad
 
 Los «2.1, 2.2, 2.3» se interpretan como las primeras tres viñetas de la sección 2 de `ToDo.md`. El archivo original usa viñetas sin esa numeración.
 
@@ -22,7 +39,7 @@ Los «2.1, 2.2, 2.3» se interpretan como las primeras tres viñetas de la secci
 | ToDo 3.4 Pools | 5 conexiones por proxy por API, 50 en cola por pool, timeouts y reintentos de SELECT acotados | Threads_connected/Max_used_connections bajo carga |
 | TEST-PLAN 1–5 | Runbooks, carga externa, fallos, Chaos Monkey del repo, logs y Nagios | Completar RESULTADOS.md sin inventar métricas |
 
-## Flujo real
+### Flujo real
 
 1. El cliente entra a `IP_UBUNTU:80`; Docker publica `presentation-entry`.
 2. Entry envía a VIP `172.30.0.250:80`, movida por Keepalived entre dos HAProxy. Web 1–3 usan Nginx.
@@ -30,7 +47,7 @@ Los «2.1, 2.2, 2.3» se interpretan como las primeras tres viñetas de la secci
 4. APIs consultan dos proxies SQL, el replica set MongoDB y el master Redis descubierto mediante Sentinel. `/api/products/cheapest` usa caché; reseñas usan MongoDB.
 5. Galera replica entre tres miembros. Cada sidecar comparte la red de su nodo y sirve un chequeo HTTP en 9200; no abre este puerto a la LAN.
 
-## Comportamiento de fallo
+### Comportamiento de fallo
 
 **Galera:** un puerto TCP abierto no prueba salud. El proxy exige `wsrep_cluster_status=Primary`, `wsrep_connected=ON`, `wsrep_ready=ON`, `wsrep_local_state=4`. No exige tamaño 3 para continuar con dos miembros. Dos fallos pueden perder quorum y deben causar rechazo de operaciones; no se fuerza una partición minoritaria para «pasar» la prueba.
 
@@ -44,7 +61,7 @@ Ambos proxies usan el primer nodo elegible, con backups ordenados, sin repartir 
 
 `/health` comprueba SQL y declara el estado de caché, sin retirar todos los servidores por una caché caída. `/health/deep` prueba SQL/MongoDB y disponibilidad del cliente Redis para supervisión. No garantiza por sí solo el quorum; verificar también Sentinel y `rs.status()`.
 
-## Límites que deben explicarse en la defensa
+### Límites que deben explicarse en la defensa
 
 - Una VM, un host físico, un entry proxy y un motor Docker: no hay HA de host ni de zona. Si cae la VM, cae todo. Tres contenedores no equivalen a tres servidores independientes.
 - Mantener tres web/API permite repartir carga, pero no hay escalado automático. Para añadir una cuarta réplica hay que añadir servicio y backend; `--scale app1=4` no basta con estos nombres estáticos.
@@ -53,7 +70,7 @@ Ambos proxies usan el primer nodo elegible, con backups ordenados, sin repartir 
 - Se conserva la imagen Galera legacy del repositorio (`11.4.7-debian-12-r3`); su distribuidor indica que no recibe actualizaciones. Se limita al laboratorio. Validar disponibilidad con `docker compose pull`; registrar digests después del arranque y planificar sustitución antes de producción.
 - Publicación HTTP sin TLS ni autenticación de API: laboratorio de confianza. `ENABLE_LAB_TESTS=true` permite `?nocache=1` y diagnóstico SQL; desactivarlo fuera de las pruebas. No contiene secretos en el repositorio.
 
-## Fuentes
+### Fuentes
 
 - Base: [tuxtter/distributedsystems](https://github.com/tuxtter/distributedsystems), commit `cf8f9f9046602ec294d4abb2477db979122efda4`.
 - [ToDo original](https://github.com/tuxtter/distributedsystems/blob/main/ToDo.md).

@@ -1,4 +1,6 @@
-# Entrega del sistema distribuido — resumen verificable
+# Entrega histórica · laboratorio Docker Compose
+
+Consulta el [cierre K3s](../README.md) para la implementación vigente.
 
 **Universidad:** Universidad del Caribe  
 **Licenciatura:** Ingeniería en Datos e Inteligencia Organizacional  

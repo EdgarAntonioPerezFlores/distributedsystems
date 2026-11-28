@@ -1,4 +1,28 @@
-# Informe de resultados — laboratorio de sistema distribuido
+# Resultados de Sistemas Distribuidos
+
+## Cierre K3s
+
+| Comprobación | Resultado |
+|---|---|
+| Topología y red | 3 nodos Ready, 6/6 rutas de malla |
+| Ingreso | Traefik y MetalLB PASS, TLS estricto PASS |
+| Cargas | Web 3/3, API 3/3, worker Ready |
+| Datos y mensajería | Galera, MongoDB, Redis Sentinel y RabbitMQ PASS |
+| GitOps | FluxCD PASS con fuente Git local en `98884c6b` |
+| Persistencia | 20 PVC Bound, verificación de respaldos PASS |
+| Resiliencia | 5/6 PASS. Caída completa de un nodo **PENDIENTE** |
+
+Pruebas Windows locales realizadas desde la laptop sustituta. Los ensayos de la computadora de Daniela y de la red universitaria quedan fuera de esta evidencia.
+
+| Corrida de rendimiento | Respuestas correctas | p95 | CSV |
+|---|---:|---:|---|
+| Inicial | 29/30, un HTTP 503 | 157.998 ms | [Mediciones](evidencias/sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/rendimiento-166e3a0f4fb146349bf17e3e4e576b4b/mediciones.csv) |
+| Primera repetición | 30/30 | 256.678 ms | [Mediciones](evidencias/sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/rendimiento-d2f273ad0d6c4e5d865327deaee9a19b/mediciones.csv) |
+| Segunda repetición | 30/30 | 174.78 ms | [Mediciones](evidencias/sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/rendimiento-ea77a5ae9cce47248f41ecdfa04b62b0/mediciones.csv) |
+
+Las incidencias y las salidas intermedias se conservan en los registros de ejecución. [Índice de evidencias](evidencias/README.md) · [Matriz de resiliencia](MATRIZ-PRUEBAS-PRESENCIALES.md).
+
+## Historial de Docker Compose y preparación K3s
 
 ## Prueba desde Windows · 21-11-2026
 
@@ -647,11 +671,11 @@ El estudiante aportó **tres capturas** de Nagios Core tomadas en el cliente Win
 
 | Captura | Hora de panel (UTC) | Hosts UP | Hosts DOWN | Servicios OK | Servicios CRITICAL |
 |---|---|---:|---:|---:|---:|
-| [Estado inicial](evidencias/nagios-01-estado-inicial-20261024.png) | 22:08 | **24** | 0 | **30** | 0 |
-| [Detección de host caído](evidencias/nagios-02-web1-down-20261024.png) | 22:38 | **23** | **1** | **30** | 0 |
-| [Recuperación](evidencias/nagios-03-recuperacion-20261024.png) | 22:41 | **24** | 0 | **30** | 0 |
+| [Estado inicial](evidencias/nagios-parcial2/nagios-01-estado-inicial-20261024.png) | 22:08 | **24** | 0 | **30** | 0 |
+| [Detección de host caído](evidencias/nagios-parcial2/nagios-02-web1-down-20261024.png) | 22:38 | **23** | **1** | **30** | 0 |
+| [Recuperación](evidencias/nagios-parcial2/nagios-03-recuperacion-20261024.png) | 22:41 | **24** | 0 | **30** | 0 |
 
-![Captura intermedia: un host DOWN mientras los 30 servicios siguen OK](evidencias/nagios-02-web1-down-20261024.png)
+![Captura intermedia: un host DOWN mientras los 30 servicios siguen OK](evidencias/nagios-parcial2/nagios-02-web1-down-20261024.png)
 
 La fila del host `web1` aparece resaltada en la captura intermedia. El contador superior confirma **un host DOWN**, que desaparece en la tercera captura. La evidencia visual constituye un **resultado positivo de detección de caída y recuperación a nivel de host**. No se afirma que un servicio haya pasado a `CRITICAL`, ya que los tres paneles muestran **30 servicios OK**. Tampoco se puede calcular con precisión el tiempo de detección y el de recuperación sin correlacionar los registros de Nagios y los comandos de inyección de fallo del mismo ensayo. La prueba anterior (22:14–22:16 UTC), que no mostró cambios, se mantiene documentada como un ensayo distinto.
 

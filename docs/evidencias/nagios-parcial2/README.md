@@ -28,7 +28,7 @@ En la tabla está resaltado el host **web1**; el contador superior de Nagios ind
 
 El registro activo `/opt/nagios/var/nagios.log` facilitado posteriormente **sí** incluye, para el ensayo que empezó a las **22:38:42 UTC**, `SERVICE ALERT: web1;Website HTTP;CRITICAL;HARD;1` a las **22:38:56 UTC**, `HOST ALERT: web1;DOWN;HARD;2` a las **22:39:30 UTC**, y `SERVICE ... OK;HARD` / `HOST ... UP;HARD` a las **22:40:56 UTC**. El host tuvo primer aviso `DOWN;SOFT` a las **22:38:48 UTC**.
 
-La consola indicó restauración solicitada a las **22:40:45 UTC**. Por tanto, la detección del host SOFT ocurrió a **+6 s**, la alerta del servicio CRITICAL HARD a **+14 s**, el host DOWN HARD a **+48 s** y la recuperación reconocida por Nagios **11 s después de solicitarse**. Se trata de una sola observación, no de MTTD/MTTR promedios. [Tabla de eventos y explicación](../RESULTADOS.md#evidencia-correlacionada-de-nagios-y-fallo-real-de-web1-24-10-2026).
+La consola indicó restauración solicitada a las **22:40:45 UTC**. Por tanto, la detección del host SOFT ocurrió a **+6 s**, la alerta del servicio CRITICAL HARD a **+14 s**, el host DOWN HARD a **+48 s** y la recuperación reconocida por Nagios **11 s después de solicitarse**. Se trata de una sola observación, no de MTTD/MTTR promedios. [Tabla de eventos y explicación](../../RESULTADOS.md#evidencia-correlacionada-de-nagios-y-fallo-real-de-web1-24-10-2026).
 
 **No alterar la interpretación de las capturas:** sus contadores muestran **30 servicios OK**, y el estado **CRITICAL del servicio fue demostrado por los registros, no por esos PNG**. Los logs originales deben publicarse después de revisar que no contienen credenciales.
 
@@ -40,4 +40,4 @@ La consola indicó restauración solicitada a las **22:40:45 UTC**. Por tanto, l
 - La captura de un host **DOWN** no significa que un servicio esté en estado **CRITICAL**: el resumen de servicios muestra 30 OK en las tres imágenes.
 - Los tres archivos PNG originales **ya están publicados** en `docs/evidencias/` en la rama `main`, en el commit [`b685f277`](https://github.com/EdgarAntonioPerezFlores/distributedsystems/commit/b685f2771b54f6462f0c4f4cf49f48a645d26548). Los enlaces de las imágenes se muestran directamente en esta galería.
 
-[Volver a resultados](../RESULTADOS.md).
+[Volver a resultados](../../RESULTADOS.md).

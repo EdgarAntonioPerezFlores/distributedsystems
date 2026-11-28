@@ -1,11 +1,11 @@
 # Lista de Verificación y Control de Calidad — Migración K3s
 
-**Perfil presencial vigente.** Un servidor en sistemas y dos agentes en Linux independientes. Revisar el [procedimiento de plan, red y recuperación](PLAN-PRUEBAS-LAN-K3S.md) y la [comparación de opciones de aislamiento](AUDITORIA-LAN-K3S.md). El perfil histórico de tres servidores etcd permanece disponible por separado. La validación de infraestructura en ejecución sigue pendiente.
+Lista histórica de preparación. Consulta el [cierre K3s](RESULTADOS.md#cierre-k3s) para el estado observado.
 
 
 > **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
 
-**Universidad del Caribe · Sistemas Distribuidos · Entrega: 30 de noviembre de 2026**  
+**Universidad del Caribe · Sistemas Distribuidos**
 **Autores:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
 
 Este documento clasifica el estado riguroso y verificado de cada elemento del proyecto antes de la sesión presencial de pruebas.
@@ -95,20 +95,3 @@ Este documento clasifica el estado riguroso y verificado de cada elemento del pr
 | Agente Wazuh por nodo | **PREPARADO SIN EJECUTAR** | Manifiesto `deploy/platform/wazuh/agent.yaml` conservado para hardware superior. |
 
 ---
-
-## 6. Preparación de Bloques 10 a 14, Conectividad LAN y Sesión con Daniela
-
-| Elemento | Estado | Justificación / Evidencia y Alcance Real |
-|---|---|---|
-| Verificador de arranque en 2 nodos (`k3s-arranque-verificacion.sh`) | **PROBADO (PASS en 2 nodos)** | Ejecutado en el clúster real (`ARRANQUE: OK`) tras corregir `reg()`; comprueba IPs, nodos `2/2`, pods críticos, VIP, HTTPS TLS, Flux `4/4` y Compose (`27 Up`, `0` Galera activos). La comprobación de `wsrep_cluster_size=3` queda **PENDIENTE** hasta desplegar el Bloque 11. |
-| Malla entre pods sin privilegios (`probar-pods-entre-nodos.sh`) | **PROBADO (PASS en 2 nodos)** | Ejecutado entre `catalog-server-1` y `k3s-agent-edgar` (`DNS=OK, TCP=OK, HTTP=OK` en ambos sentidos, `UID 65532`, `readOnlyRootFilesystem=true`, `drop=[ALL]`, namespace temporal eliminado). *Limitación documentada:* `ping` en `busybox:1.37.0` usa `SOCK_RAW` y falla sin `CAP_NET_RAW`; se usa `nc -z` TCP sobre Flannel VXLAN sin reducir la seguridad. Malla de 3 nodos: **PENDIENTE**. |
-| Contingencia HTTPS por `NodePort 32711` | **PROBADO (PASS en red local)** | `curl --cacert /tmp/lab-ca.crt --resolve catalog.lab.test:32711:192.168.1.88` devolvió `HTTP 200`. Prueba desde otra red física universitaria: **PENDIENTE**. |
-| Paquete USB offline (`results/paquete-daniela-usb/`) | **PROBADO (SHA-256) Y VALIDADO** | Actualizado con `get-k3s-install.sh`, `k3s-unir-agente-daniela.sh` (offline), `Capturar-Pantalla.ps1` (DPI Win11), `catalog-local-images.tar`, `redis-20.13.4.tgz`, binario `k3s` y `lab-ca.crt`; `13/13` archivos verificados con `sha256sum -c` y sin credenciales. El `agent-token` real se copiará y borrará aparte el viernes 27. |
-| Adaptación de cambio de IP (`k3s-actualizar-ip-lan.sh`) | **VALIDADO (SIMULACIÓN)** | Incluye `detectar` (solo lectura) y simulaciones de `server`, `agent`, `kubeconfig` y `vip` preservando `token-file`; sin IPs universitarias fijas. Cambio real de IP en red universitaria: **PENDIENTE**. |
-| Overlay local y despliegue Bloque 11 (`deploy/overlays/lab-local`, `k3s-bloque11.sh`, `k3s-precargar-imagenes.sh`) | **VALIDADO** | `kubectl kustomize`, `--dry-run=server`, autodetección de VIP desde Traefik sin fallback fijo (reporta `PENDIENTE` si no hay VIP y verifica `NodePort` TLS real antes de usarlo) y sintaxis/AST de `k3s-precargar-imagenes.sh` verificados. Despliegue real: **PENDIENTE** de 3 nodos `Ready`. |
-| Diagnósticos y recolectores Linux (`diagnostico-edgar.sh`, `diagnostico-daniela.sh`, `probar-conectividad-lan.sh`, `verificar-cluster.sh`, `recolectar-evidencias.sh`) | **VALIDADO** | Sintaxis `bash -n` verificada en `validate-static.py`; `diagnostico-daniela.sh` aún **PENDIENTE** de ejecutarse dentro del WSL2 de Daniela. |
-| Scripts de unión del Nodo 3 (`k3s-unir-agente-daniela.sh`, `k3s-bloque10.sh`) | **IMPLEMENTADO Y VALIDADO (`bash -n`)** | Preflight con modo simulación por defecto y soporte 100% offline; ejecución real en Ubuntu WSL2 de Daniela: **PENDIENTE (VIERNES 27-NOV)**. |
-| Scripts de respaldo, resiliencia y evidencias de 3 nodos (`k3s-logical-backup.sh`, `k3s-resiliencia-bloque13.sh`, `capturar-evidencias-viernes.sh`, `capturar-pantalla.sh`) | **VALIDADO (SIMULACIÓN AISLADA PASS) / PENDIENTE REAL** | Integrados en modo `0700` tras superar las 4 suites aisladas (`rc=0`: auditoría pre-`drain`/`emptyDir`, `--autorizar-drain`, `uncordon` verificado por `kubectl`, señales `130`/`143` y sesiones únicas sin sobrescritura). **Ejecución real en 3 nodos: PENDIENTE (VIERNES 27-NOV)**. |
-| Plan de recuperación ante reinicios y cambio de red (`PLAN-RECUPERACION-PRESENTACION.md`) | **IMPLEMENTADO / PENDIENTE EN 3 NODOS** | Reinicio de las 2 VMs de Edgar en Etapa 1 ya probado; el reinicio y recuperación de quórum/persistencia con las bases de datos de 3 réplicas desplegadas sigue **PENDIENTE**. |
-| Scripts PowerShell para Windows 11 (`Preparar-WSL-Daniela.ps1`, `Diagnostico-Daniela.ps1`, `Probar-Catalogo.ps1`, `Capturar-Pantalla.ps1`) | **IMPLEMENTADO (SIN PROBAR EN WINDOWS)** | Redactados para Windows PowerShell 5.1+ y PS 7+ (incluyendo `-Puerto 32711` en `Probar-Catalogo.ps1`), pero **no ejecutados todavía** en la laptop Windows 11 de Daniela (**PENDIENTE VIERNES 27-NOV**). |
-| Integración física de `catalog-agent-daniela` (Bloque 10), despliegue de 3 réplicas (Bloques 11–12), pruebas de resiliencia (Bloque 13) y capturas finales (Bloque 14) | **PENDIENTE** | Programado para el viernes 27 de noviembre (con la laptop de Daniela) y demostración presencial el lunes 30 de noviembre de 2026. |

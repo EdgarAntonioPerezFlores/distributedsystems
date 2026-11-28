@@ -1,11 +1,8 @@
-# Entrega del 30 de noviembre · despliegue directo
+# Despliegue directo de K3s
 
-**Perfil presencial vigente.** Un servidor en sistemas y dos agentes en Linux independientes. Revisar el [procedimiento de plan, red y recuperación](PLAN-PRUEBAS-LAN-K3S.md) y la [comparación de opciones de aislamiento](AUDITORIA-LAN-K3S.md). El perfil histórico de tres servidores etcd permanece disponible por separado. La validación de infraestructura en ejecución sigue pendiente.
+El perfil operativo usa un servidor y dos agentes, Helm para los operadores y Kustomize para las cargas. La [guía de encendido](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) cubre el sistema ya instalado. La [demostración FluxCD](GITOPS-FLUXCD.md) se reconcilia desde una fuente Git local en un namespace separado.
 
-
-> **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
-
-**Fase 5 — No requerida por indicación del profesor, 23/11/2026.** Los archivos de clusters y el módulo de bootstrap se conservan como antecedentes. La ruta de entrega usa Terraform para los tres servidores y su almacenamiento, Helm para los operadores y Kustomize para las aplicaciones.
+## Antecedentes y opciones de despliegue
 
 1. Preservar Compose en sistemas. El perfil de tres servidores (2 vCPU, 4 GiB y 30 GiB por servidor) necesita 13 GiB disponibles en Windows de Edgar frente a 6.42 medidos. Daniela necesita 8.50 GiB disponibles frente a 1.89 y 50 GiB libres en C frente a 41.52. Posponer el piloto hasta acreditar margen. La caída del host con dos miembros de etcd deja un solo voto.
 2. Usar backend y workspace nuevos. Para un estado previo consultar primero `terraform state list`, guardar una copia privada y revisar proveedores, reemplazos y eliminaciones. Si figura flux_bootstrap, detener esa migración hasta decidir su tratamiento y preservar la configuración original.

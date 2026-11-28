@@ -13,7 +13,7 @@ Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista
 
 **Distribución acordada.** Edgar y Daniela utilizarán únicamente sus dos computadoras. La demostración considera dos servidores virtuales en D de Edgar y uno en C de Daniela, condicionados al margen medido en ambos Windows. Compose conserva su VM y sus datos.
 
-## Dos computadoras disponibles para la entrega del 30 de noviembre
+## Equipos considerados en la planificación
 
 Edgar trabaja en Ubuntu, dentro de la VM VirtualBox `sistemas`, que ejecuta Compose. La medición directa del invitado mostró 4 vCPU, 15.11 GiB de RAM total, 8.22 GiB disponibles y 123 GiB libres en ext4. El inventario anterior de su anfitrión Windows (21 de noviembre, aproximadamente 20:57 UTC−05:00) sirve para dimensionar VMs hermanas. Sumar la memoria del invitado y del anfitrión contaría recursos dos veces.
 

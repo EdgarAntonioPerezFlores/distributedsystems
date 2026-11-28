@@ -41,7 +41,7 @@ if [[ -z "$BASE_URL" ]]; then
   fi
 fi
 resolve_opts=()
-host_port="$(python3 -c 'import urllib.parse,sys; u=urllib.parse.urlparse(sys.argv[1]); print(f"{u.hostname}:{u.port or (443 if u.scheme==\"https\" else 80)}")' "$BASE_URL")"
+host_port="$(python3 -c 'import urllib.parse,sys; u=urllib.parse.urlparse(sys.argv[1]); print(u.hostname + ":" + str(u.port or (443 if u.scheme=="https" else 80)))' "$BASE_URL")"
 host_only="${host_port%:*}"
 if [[ -n "${LAB_VIP:-}" ]]; then
   resolve_opts+=(--resolve "${host_port}:${LAB_VIP}")

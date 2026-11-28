@@ -1,44 +1,18 @@
-# Avances de Implementación y Migración a K3s
+# Implementación de K3s
 
-**Perfil presencial vigente.** Un servidor en sistemas y dos agentes en Linux independientes. Revisar el [procedimiento de plan, red y recuperación](PLAN-PRUEBAS-LAN-K3S.md) y la [comparación de opciones de aislamiento](AUDITORIA-LAN-K3S.md). El perfil histórico de tres servidores etcd permanece disponible por separado. La validación de infraestructura en ejecución sigue pendiente.
+La topología operativa es un servidor y dos agentes. El tercer nodo activo conserva el nombre técnico `catalog-agent-daniela` y corre en WSL2 de la laptop sustituta.
 
-
-> **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
-
-**Universidad del Caribe · Sistemas Distribuidos · Entrega: 30 de noviembre de 2026**  
-**Autores del Proyecto:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
-**Repositorio de Trabajo:** `checkout-k3s` (rama `main`)  
-**Base del Segundo Parcial:** commit `f018537` congelado en rama `segundo-parcial`
-
----
-
-## 1. Resumen Ejecutivo del Estado del Proyecto
-
-Este documento consolida la auditoría técnica y el registro retroactivo de todas las tareas de migración, refactorización, empaquetado y validación implementadas hasta el 23 de noviembre de 2026.
-
-El proyecto transita de una arquitectura monolítica basada en Docker Compose (demostración de alta disponibilidad en una sola máquina virtual) hacia una plataforma distribuida en **Kubernetes ligero (K3s)** orquestada mediante **despliegue directo con Helm y Kustomize**.
-
-### Estado General de Componentes
-
-| Componente | Estado Operativo | Ubicación de Manifiestos / Scripts |
+| Capa | Artefactos | Resultado observado |
 |---|---|---|
-| **Arquitectura K3s** | Preparado (2 nodos `Ready` en Etapa 1; 3er nodo pendiente en Bloque 10) | `deploy/base/`, `deploy/direct/` |
-| **GitOps con FluxCD (Fase 5 — Mejora Voluntaria)** | **INSTALADO Y VERIFICADO / PASS (`v2.5.1`, 4 controladores `1/1 Running` en `catalog-server-1`, `56–70 MiB` RAM) · DEMOSTRACIÓN GITOPS LOCAL (`v1 → v2 → rollback v1`): PASS · Reconciliación remota desde GitHub: PENDIENTE DE GIT PUSH** | `deploy/platform/flux-system/`, `deploy/overlays/gitops-demo/`, `clusters/gitops-demo/`, `scripts/k3s-flux-gitops.sh`, `docs/GITOPS-FLUXCD.md`, `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt` |
-| **Ingreso y TLS (Traefik)** | Instalado y verificado en Etapa 1 (`HTTPS 200` en VIP `192.168.1.50`) | `deploy/base/apps.yaml`, `deploy/base/access.yaml`, `scripts/k3s-prepare.sh` |
-| **IaC (Terraform)** | Validado estructuralmente (sin Flux) | `infra/terraform/` |
-| **Integración Continua (CI/CD)** | Workflows validados localmente; imágenes construidas en local; publicación GHCR pendiente de verificación remota | `.github/workflows/ci.yml`, `release.yml`, `terraform.yml`, `medicion-web.yml` |
-| **MariaDB Galera (Compose)** | Detenido intencionalmente / Volúmenes protegidos | `distributedsystems/` (entorno original) |
-| **Galera K3s (Operador)** | Preparado en manifiestos declarativos | `deploy/direct/databases.yaml` |
-| **Recuperación Galera** | Plan aislado documentado y verificado | `docs/GALERA-RECUPERACION-AISLADA.md`, `scripts/galera-verificar-respaldos.sh` |
-| **MongoDB ReplicaSet** | Declarado con operador oficial | `deploy/direct/databases.yaml` |
-| **Redis HA + Sentinel** | Declarado con valores Helm | `deploy/direct/redis-values.yaml` |
-| **RabbitMQ y Worker** | Implementado en código y manifiestos | `worker/index.js`, `application/events.js`, `deploy/platform/queues/` |
-| **Observabilidad (OTel/LGTM)** | Preparado como módulo desacoplado | `deploy/platform/observability/` |
-| **Seguridad (Wazuh)** | Evaluado: aplazado por restricción de RAM | `docs/CAPACIDAD-K3S.md`, `scripts/k3s-wazuh.sh` |
-| **Kit de Pruebas LAN** | Preparado y con sintaxis verificada | `tests/lan-k3s/` |
-| **Cliente Windows PowerShell** | Preparado para Windows 11 / PS 7.2+ | `scripts/windows/Probar-Catalogo.ps1` |
+| Infraestructura | [Terraform LAN](../infra/terraform-lan/), [Helm](../scripts/k3s-helm.sh) | 3 Ready, malla 6/6, MetalLB y Traefik con TLS estricto |
+| Datos | [Manifiestos directos](../deploy/direct/), [colas](../deploy/platform/queues/) | Galera/MaxScale, MongoDB, Redis Sentinel y RabbitMQ operativos, 20 PVC Bound |
+| Aplicación | [Overlay local](../deploy/overlays/lab-local/) | Web y API 3/3, worker Ready, idempotencia AMQP verificada |
+| GitOps | [FluxCD](GITOPS-FLUXCD.md) | 4 controladores Ready y reconciliación local aplicada |
+| Resiliencia | [Matriz](MATRIZ-PRUEBAS-PRESENCIALES.md) | Cinco escenarios aprobados. Caída total de un nodo pendiente |
 
----
+Los respaldos se verificaron y se conservan fuera de Git. La [guía del lunes](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) usa los servicios instalados. Las secciones siguientes describen la preparación y los hitos previos a la integración de los tres nodos.
+
+## Antecedentes de implementación
 
 ## 2. Auditoría Detallada por Componente
 
@@ -71,12 +45,12 @@ El proyecto transita de una arquitectura monolítica basada en Docker Compose (d
   * **Coexistencia sin Conflictos:** Ninguna `Kustomization` activa de Flux apunta a `Traefik`, `MetalLB`, `cert-manager` ni a las bases de datos de 3 réplicas (Bloque 11).
   * **Caso Demostrativo Aislado (`catalog-gitops-demo`):** Se prepararon `deploy/overlays/gitops-demo/`, `clusters/gitops-demo/`, `scripts/k3s-flux-gitops.sh` y `docs/GITOPS-FLUXCD.md` para demostrar los 7 pasos GitOps (recurso gestionado, cambio en Git, detección, reconciliación automática, comprobación, rollback con `git revert` y recuperación) sin alterar `catalog-demo` ni las bases de datos.
 * **Archivos Afectados:** `docs/DESPLIEGUE-DIRECTO.md`, `docs/GITOPS-FLUXCD.md`, `deploy/direct/`, `deploy/platform/flux-system/`, `deploy/overlays/gitops-demo/`, `clusters/gitops-demo/`, `scripts/k3s-helm.sh`, `scripts/k3s-flux-gitops.sh`.
-* **Pruebas Realizadas:** Instalación verificada por SHA-256 de Flux CLI `v2.5.1` en `/home/ed/.local/bin/flux`, `flux check --pre` (`PASS` contra K3s `v1.33.5+k3s1`), `kubectl kustomize` sobre `deploy/platform/flux-system`, `deploy/overlays/gitops-demo` y `clusters/gitops-demo` (`PASS`), `kubectl apply -k deploy/overlays/gitops-demo --dry-run=client` (`PASS`) y `python3 scripts/validate-static.py` (`PASS`).
+* **Pruebas Realizadas:** Instalación verificada por SHA-256 de Flux CLI `v2.5.1` en `flux`, `flux check --pre` (`PASS` contra K3s `v1.33.5+k3s1`), `kubectl kustomize` sobre `deploy/platform/flux-system`, `deploy/overlays/gitops-demo` y `clusters/gitops-demo` (`PASS`), `kubectl apply -k deploy/overlays/gitops-demo --dry-run=client` (`PASS`) y `python3 scripts/validate-static.py` (`PASS`).
 * **Estado Actual:**
   * Despliegue directo (`scripts/k3s-helm.sh`, `deploy/direct/`): **VERIFICADO / PASS**.
   * Instalación de FluxCD (`v2.5.1` en `flux-system`): **INSTALADO Y VERIFICADO / PASS** (`helm-controller v1.2.0`, `kustomize-controller v1.5.1`, `notification-controller v1.5.0`, `source-controller v1.5.0` `1/1 Running` en `catalog-server-1`, `0` reinicios, `56–70 MiB` RAM / `9–13m` CPU en total, `flux check` `✔ all checks passed`).
   * Caso demostrativo GitOps (`demo-local` en `catalog-gitops-demo`): **VERIFICADO / PASS** (7/7 pasos automáticos completados con Gitea Smart HTTP: `v1` `4fcbc691` → `v2` `e309c1f4` → `rollback v1` `98884c6b`; evidencia en `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt`).
-  * Reconciliación remota desde GitHub (`clusters/gitops-demo/stages.yaml`): **PREPARADO / PENDIENTE DE AUTORIZACIÓN DE GIT PUSH**.
+  * Reconciliación remota desde GitHub (`clusters/gitops-demo/stages.yaml`): **CONFIGURADA / RECONCILIACIÓN REMOTA SIN VALIDAR**.
 
 ---
 
@@ -337,18 +311,6 @@ Durante la validación sobre las dos máquinas virtuales del anfitrión principa
 
 ---
 
-## 5. Próximas Actividades Pendientes para la Sesión Presencial (Etapa 2 / Bloque 10 — Entrega 30 de noviembre de 2026)
-
-1. Conectar ambas computadoras a la misma red LAN universitaria y actualizar direcciones IP de los nodos y `LAB_VIP` mediante `scripts/k3s-actualizar-ip-lan.sh`.
-2. Ejecutar `diagnostico-edgar.sh`, `Diagnostico-Daniela.ps1` y `diagnostico-daniela.sh` para registrar direcciones IP reales y estado de firewall/memoria.
-3. Ejecutar `probar-conectividad-lan.sh` confirmando comunicación bidireccional en puertos `6443/TCP`, `10250/TCP` y `8472/UDP`.
-4. Unir el tercer nodo (`catalog-agent-daniela` en Ubuntu 24.04.5 LTS WSL2 de Daniela) y comprobar con `EXPECTED_NODES=3 bash tests/lan-k3s/verificar-cluster.sh` que los 3 nodos alcancen el estado `Ready`.
-5. Desplegar los servicios de datos replicados de 3 miembros (`kubectl apply -k deploy/direct` para MariaDB Galera y MongoDB ReplicaSet, `bash scripts/k3s-helm.sh redis` para Redis HA + Sentinel, y `kubectl apply -k deploy/platform/queues` para RabbitMQ).
-6. Retirar el Ingress de `catalog-demo` y desplegar la aplicación completa (`kubectl apply -k deploy/overlays/dev`), verificando pruebas de replicación, idempotencia AMQP (`scripts/k3s-review-test.sh`), failover (`scripts/k3s-pod-failover-test.sh`), cliente Windows (`scripts/windows/Probar-Catalogo.ps1`), ejecución remota de GitHub Actions y publicación GHCR tras `git push` autorizado y recolección final de evidencias (`tests/lan-k3s/recolectar-evidencias.sh`).
-
-
----
-
 ## 6. Validación de Fase 5 (FluxCD) y Simulaciones Aisladas Pre-Integración (25–26 de noviembre de 2026)
 
 1. **Fase 5 GitOps con FluxCD `v2.5.1` (`PASS` real en `catalog-server-1`):**
@@ -357,4 +319,4 @@ Durante la validación sobre las dos máquinas virtuales del anfitrión principa
 2. **Simulaciones Aisladas de Resiliencia y Recolector (`SIMULADO_PASS` — ejecución real en 3 nodos: `PENDIENTE` viernes 27/11):**
    - `scripts/k3s-resiliencia-bloque13.sh` (`849` líneas, modo `0700`) y `tests/lan-k3s/capturar-evidencias-viernes.sh` (`786` líneas, modo `0700`) superaron con `rc=0` las 4 suites aisladas con mocks (`HOME`/`PATH`/`KUBECONFIG`/`TMPDIR` temporales sin acceso al clúster real): sesiones únicas inmutables (`0400`), 13 casos E2E de sustitución de UID/maestro Redis/señales `130`/`143`/`EXIT`, auditoría cerrada pre-`drain`/`emptyDir` + `--autorizar-drain` + verificación `kubectl` tras `uncordon`, y compatibilidad `PASS`/`PENDIENTE`/`ERROR` del recolector.
 3. **Paquete USB Offline y Red Universitaria (`PASS` estático/SHA-256; cambio de red y 3 nodos: `PENDIENTE` viernes 27/11):**
-   - `results/paquete-daniela-usb/` verificado (`13/13 SHA256SUMS OK`, `0` credenciales), `scripts/k3s-arranque-verificacion.sh` probado en lectura (`ARRANQUE: OK`) con soporte CIDR `/16`–`/24`, `scripts/k3s-bloque11.sh` sin IP doméstica fija de respaldo, y guía maestra consolidada en `docs/GUIA-90-MINUTOS-VIERNES27.md` junto con `scripts/k3s-viernes-evidencias-git.sh`.
+   - `results/paquete-daniela-usb/` verificado (`13/13 SHA256SUMS OK`, `0` credenciales), `scripts/k3s-arranque-verificacion.sh` probado en lectura (`ARRANQUE: OK`) con soporte CIDR `/16`–`/24`, `scripts/k3s-bloque11.sh` sin IP doméstica fija de respaldo, y automatización de evidencias con `scripts/k3s-viernes-evidencias-git.sh`.

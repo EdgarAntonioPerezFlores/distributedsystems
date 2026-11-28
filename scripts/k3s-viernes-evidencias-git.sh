@@ -265,19 +265,16 @@ case "${1:-}" in
     uid="$(id_unico)"
     dest_win="$sdir/windows-daniela-${uid}"
     mkdir -m 0755 "$dest_win"
-    mkdir -p "$ROOT/docs/evidencias/capturas"
     copiados=0
     while IFS= read -r -d '' f; do
       [[ -r "$f" ]] || { echo "ERROR DE LECTURA en archivo origen: $f" >&2; exit 1; }
-      base="$(basename "$f" | tr -c 'A-Za-z0-9._-' '_')"
+      base="$(printf '%s' "${f#"$origen"/}" | tr -c 'A-Za-z0-9._-' '_')"
       ext_low="$(printf '%s' "${base##*.}" | tr 'A-Z' 'a-z')"
       case "$ext_low" in
         png)
-          dst1="$sdir/capturas/${uid}-${base}"
-          dst2="$ROOT/docs/evidencias/capturas/${uid}-${base}"
-          [[ ! -e "$dst1" && ! -e "$dst2" ]] || { echo "ERROR: destino ya existe ($dst1)" >&2; exit 1; }
-          cp -- "$f" "$dst1"
-          cp -- "$f" "$dst2"
+          dst_png="$sdir/capturas/${uid}-${base}"
+          [[ ! -e "$dst_png" ]] || { echo "ERROR: destino ya existe ($dst_png)" >&2; exit 1; }
+          cp -- "$f" "$dst_png"
           copiados=$((copiados + 1))
           ;;
         csv|txt|md|json)
@@ -290,7 +287,7 @@ case "${1:-}" in
     done < <(find "$origen" -maxdepth 4 -type f -print0)
     (( copiados > 0 )) || { echo "ERROR: no se hallaron archivos .png/.csv/.txt/.md/.json en $origen" >&2; exit 1; }
     auditar_repositorio_completo
-    echo "Importados ${copiados} archivo(s) verificados desde Windows de Daniela sin sobrescritura."
+    echo "Importados ${copiados} archivo(s) verificados desde Windows sin sobrescritura."
     ;;
   finalizar)
     sdir="$(sesion_activa_obligatoria)"

@@ -1,0 +1,1 @@
+HTTP correctas=3 fallidas=0 p95_ms=261.362 fallos_totales=0 CSV=mediciones.csv

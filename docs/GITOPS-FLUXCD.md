@@ -1,11 +1,6 @@
-# Fase 5 (Reincorporada Voluntariamente): GitOps con FluxCD en K3s
+# GitOps con FluxCD en K3s
 
-> [!IMPORTANT]
-> **Naturaleza de esta implementación:**
-> El 23 de noviembre de 2026, el profesor indicó que la **Fase 5 (GitOps con FluxCD)** ya no era obligatoria para la entrega y podía sustituirse por despliegue directo con Helm y Kustomize (`docs/DESPLIEGUE-DIRECTO.md`).
-> No obstante, tras verificar que el servidor principal `catalog-server-1` cuenta con **`15 GiB` de RAM asignados (~`10 GiB` disponibles)** y amplio margen tras la instalación de los operadores de datos, **el equipo decidió voluntariamente reincorporar FluxCD como mejora técnica**, preservando simultáneamente el registro histórico del 23/11/2026 y la compatibilidad total con la arquitectura en funcionamiento.
-
----
+FluxCD `v2.5.1` quedó operativo con cuatro controladores Ready. En el cierre, `GitRepository/catalog-gitops-local` y `Kustomization/catalog-gitops-demo-local` mostraron `Ready=True` en `main@sha1:98884c6b`. El demo funciona en `catalog-gitops-demo`; el catálogo sigue en despliegue directo. La reconciliación desde GitHub queda sin validar. [Registro de cierre](evidencias/README.md#sesión-k3s).
 
 ## 1. Medición Real de Recursos y Viabilidad Técnica (25 de noviembre de 2026)
 
@@ -112,13 +107,6 @@ El 25 de noviembre de 2026 se ejecutaron y verificaron los 7 pasos en el namespa
 | **Pasos 6 y 7: Reversión Automática (`git revert → v1`)** | `98884c6b7fb87c3fffe8b550b302f2ce915216b4`<br>(`Revert "feat(gitops-demo): update index page to v2"`) | `main@sha1:98884c6b` (`Ready=True`) | `main@sha1:98884c6b` (`Ready=True`) | `<p id="gitops-version">Versión gitops-demo-v1</p>` | **VERIFICADO / PASS** |
 
 - **Evidencia guardada:** `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt` (y logs de tareas `task-275.log` y `task-286.log`).
-
-> [!NOTE]
-> **Distinción entre prueba local en clúster y reconciliación remota desde GitHub:**
-> Como existen 10 commits locales y cambios en el árbol de trabajo pendientes de autorización para `git commit` y `git push` hacia `EdgarAntonioPerezFlores/distributedsystems`, la reconciliación remota directa desde GitHub (`clusters/gitops-demo/stages.yaml`) queda **PREPARADA Y PENDIENTE DE PUSH AUTORIZADO**.
-> Mientras no se autorice publicar en GitHub, el ciclo GitOps real de 7 pasos puede ejecutarse y demostrarse íntegramente dentro del clúster contra un repositorio Git servible en `flux-system` (`catalog-gitops-local`) o habilitarse hacia GitHub inmediatamente después de autorizar el `git push`.
-
----
 
 ## 5. Procedimientos de Control, Suspensión y Reversión (Rollback)
 

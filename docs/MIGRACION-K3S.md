@@ -1,4 +1,4 @@
-# Migración del catálogo a K3s — entrega 30 de noviembre
+# Migración del catálogo a K3s
 
 **Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
 

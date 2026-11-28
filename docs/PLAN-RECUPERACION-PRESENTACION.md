@@ -1,4 +1,7 @@
-# Plan de Recuperación, Reinicios y Cambio de Red — Viernes 27 y Lunes 30 de Noviembre de 2026
+# Recuperación y cambio de red
+
+Las comprobaciones habituales están en la [guía del lunes](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md). Los procedimientos de recuperación que cambian el clúster requieren autorización.
+
 
 **Universidad del Caribe · Sistemas Distribuidos**
 **Propósito:** Guía de respuesta rápida ante reinicios completos de máquinas virtuales/laptops, cambio de subred LAN (casa → universidad), bloqueo de MetalLB L2 o pérdida de quórum tras apagado simultáneo. **Ningún procedimiento borra PVCs ni datos.**

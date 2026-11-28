@@ -2,7 +2,7 @@
 
 > **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
 
-**Universidad del Caribe · Sistemas Distribuidos · Entrega: 30 de noviembre de 2026**  
+**Universidad del Caribe · Sistemas Distribuidos**
 **Autores:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
 **Objetivo:** Guía de ejecución paso a paso para la sesión presencial de conexión, despliegue y pruebas del clúster de tres nodos.
 

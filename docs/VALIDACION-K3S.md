@@ -1,6 +1,6 @@
 # Ensayo de aceptación en las computadoras de la entrega
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+Plan de aceptación del perfil original de tres servidores. La topología operativa de un servidor y dos agentes está en los [resultados de cierre](RESULTADOS.md#cierre-k3s).
 
 
 1. Anotar la relación equipo físico / VM / nodo, recursos asignados, versión K3s, revisión exacta e IP del cliente (sólo direcciones privadas en un informe público). Guardar `kubectl get nodes -o wide`, `kubectl -n catalog get pods -o wide` y `flux get all -A`. Los tres nodos deben ser servidores etcd y las tres réplicas web/API deben repartirse entre ellos.
@@ -13,7 +13,7 @@
 
 El guion de restauración scripts/k3s-restore-lab.sh exige un namespace de pruebas llamado catalog-restore-* con etiqueta catalog-restore=disposable, bases vacías y credenciales de destino cuyos hosts incluyan ese namespace. Los pods de herramientas necesitan mariadb, mongosh y mongorestore según el motor. Ejecutar únicamente con un clúster de restauración seleccionado. Los totales finales se comparan con los anotados en el origen antes de dar por buena la copia.
 
-## Evidencias pendientes para el 30 de noviembre
+## Evidencias previstas en el plan original
 
 | Etapa | Procedimiento | Evidencia de aceptación |
 |---|---|---|

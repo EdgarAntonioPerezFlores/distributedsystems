@@ -5,7 +5,7 @@
 > [!CAUTION]
 > **Ninguna operación de este documento modifica los volúmenes originales de producción.**
 > Los volúmenes `distributed-ha-lab_galera{1,2,3}-data` y los respaldos en
-> `backups/galera-resguardo/`, `backups/galera23-*/` y `/home/ed/respaldo-galera/`
+> `backups/galera-resguardo/`, `backups/galera23-*/` y `$HOME/respaldo-galera/`
 > permanecen **intactos**. El bootstrap de cualquier contenedor sobre volúmenes
 > de producción requiere autorización explícita del operador.
 
@@ -20,12 +20,12 @@ Tres copias independientes verificadas con SHA-256:
 | Ubicación | Contenido | Estado de integridad |
 |---|---|---|
 | `backups/galera-resguardo/galera{1,2,3}.tar.gz` | Volcados físicos de los 3 nodos | ✅ Verificado al 23/11/2026 |
-| `/home/ed/respaldo-galera/galera{1,2,3}.tar.gz` | Segunda copia (fuera del proyecto) | ✅ Verificado al 23/11/2026 |
+| `$HOME/respaldo-galera/galera{1,2,3}.tar.gz` | Segunda copia (fuera del proyecto) | ✅ Verificado al 23/11/2026 |
 | `backups/galera23-20261121T213923Z-oFgSzye2/galera{2,3}.tar.gz` | Copia datada con operacion.txt | ✅ Verificado por SHA256SUMS interno |
 | `backups/galera23-20261121T213923Z-oFgSzye2/galera{2,3}.sql` | Volcado lógico SQL | Presente — no regenerar sin autorización |
 
 > [!NOTE]
-> Las sumas de `galera-resguardo` y de `/home/ed/respaldo-galera` difieren entre sí.
+> Las sumas de `galera-resguardo` y de `$HOME/respaldo-galera` difieren entre sí.
 > Ambas son copias legítimas tomadas en momentos distintos. La copia datada (`oFgSzye2`)
 > tiene su propio `SHA256SUMS` verificado por el script de cierre ordenado.
 
@@ -37,7 +37,7 @@ Tres copias independientes verificadas con SHA-256:
 cca22ed0081dfc61a1c3bd79c1f3b3214fc14db67a379b9b352d3a398effbc6c  galera2.tar.gz
 24a148fef7fe48304a6ff41fdc2b830492b5488d339a1deafe8dbd936d5d4b08  galera3.tar.gz
 
-# /home/ed/respaldo-galera/
+# $HOME/respaldo-galera/
 56b415db1f83416ea82e7b0dba7c20b2e55cc6313b6aab968ec940a70a351152  galera1.tar.gz
 b948a148b011b447bd8eeaf333ae1517ae4f9b5968c93aa2ad7be9417b2b0907  galera2.tar.gz
 372e5fed97e2bf7612283ac145a17be1f1aa7fc6d574cada9d3d329d7131c261  galera3.tar.gz
@@ -146,19 +146,19 @@ docker volume create galera-ensayo-3-data
 
 # Restaurar galera2 desde la copia datada (la de seqno más alto conocido)
 docker run --rm --network none \
-  -v /home/ed/distributedsystems/backups/galera23-20261121T213923Z-oFgSzye2:/src:ro \
+  -v "$PWD"/backups/galera23-20261121T213923Z-oFgSzye2:/src:ro \
   -v galera-ensayo-2-data:/dest \
   alpine:3.21 sh -c 'cd /dest && tar xzf /src/galera2.tar.gz'
 
 # Restaurar galera3 desde la copia datada
 docker run --rm --network none \
-  -v /home/ed/distributedsystems/backups/galera23-20261121T213923Z-oFgSzye2:/src:ro \
+  -v "$PWD"/backups/galera23-20261121T213923Z-oFgSzye2:/src:ro \
   -v galera-ensayo-3-data:/dest \
   alpine:3.21 sh -c 'cd /dest && tar xzf /src/galera3.tar.gz'
 
 # Restaurar galera1 desde galera-resguardo
 docker run --rm --network none \
-  -v /home/ed/distributedsystems/backups/galera-resguardo:/src:ro \
+  -v "$PWD"/backups/galera-resguardo:/src:ro \
   -v galera-ensayo-1-data:/dest \
   alpine:3.21 sh -c 'cd /dest && tar xzf /src/galera1.tar.gz'
 ```
@@ -230,7 +230,7 @@ echo "Limpieza completada. Volúmenes originales intactos."
 
 ```bash
 # Verificar galera-resguardo
-cd /home/ed/distributedsystems/backups/galera-resguardo
+cd "$PWD"/backups/galera-resguardo
 sha256sum -c <<'EOF'
 1e8114355b7af8896ed1099cf4bfbf640fd73e7c109288daa469c7caf3677dcc  galera1.tar.gz
 cca22ed0081dfc61a1c3bd79c1f3b3214fc14db67a379b9b352d3a398effbc6c  galera2.tar.gz
@@ -238,7 +238,7 @@ cca22ed0081dfc61a1c3bd79c1f3b3214fc14db67a379b9b352d3a398effbc6c  galera2.tar.gz
 EOF
 
 # Verificar la copia datada (incluye SHA256SUMS interno verificado en el cierre)
-cd /home/ed/distributedsystems/backups/galera23-20261121T213923Z-oFgSzye2
+cd "$PWD"/backups/galera23-20261121T213923Z-oFgSzye2
 sha256sum -c SHA256SUMS
 ```
 
