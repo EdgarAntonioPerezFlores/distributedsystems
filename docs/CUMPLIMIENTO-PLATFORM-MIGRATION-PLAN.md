@@ -36,7 +36,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | Módulos network, k3s-nodes, flux-bootstrap, storage | **Parcial:** módulos activos network, k3s-nodes y storage en [Terraform](../infra/terraform/); flux-bootstrap se conserva como antecedente por cambio de alcance, no como bootstrap activo. |
 | Tres servidores K3s con etcd embebido HA | **Parcial:** el laboratorio aislado de tres servidores toleró la caída de un miembro etcd. El catálogo tiene **un solo servidor K3s y dos agentes**. Si cae el servidor, se pierde el plano de control. Pasar a tres servidores requiere reorganizar el clúster, comprobar respaldos y reservar una ventana para probar la recuperación. |
 | Estado remoto bloqueado y entornos dev/prod | **Preparado/parcial:** hay archivo de backend de ejemplo y [workflow Terraform](../.github/workflows/terraform.yml), pero no constan backend real, bloqueo y promoción aplicados y verificados para ambos entornos. |
-| Bootstrap Flux por proveedor Terraform | **No se usa en el despliegue operativo:** Flux se instaló para demostración local y por ruta separada. |
+| Bootstrap Flux por proveedor Terraform | **Demostrado en laboratorio:** [Terraform provider `fluxcd/flux` aplicó bootstrap real](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167985632) a un K3s temporal; los controladores y recursos GitRepository/Kustomization quedaron Ready. **No** se aplicó a producción. |
 | `fmt`, `validate`, TFLint, Checkov en CI | **Comprobado en ejecución previa:** [CI](../.github/workflows/ci.yml) y [resultados](RESULTADOS.md). Una ejecución anterior no certifica automáticamente todos los commits posteriores. |
 
 ### Fase 2 — Cargas Kubernetes
@@ -74,7 +74,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 |---|---|
 | Cuatro controladores FluxCD operativos | **Comprobado:** cuatro controladores Ready en la sesión. |
 | Reconciliación Git v1→v2→rollback | **Comprobado localmente:** Gitea Smart HTTP, `GitRepository` y `Kustomization` Ready; [demostración](GITOPS-FLUXCD.md). |
-| Bootstrap completo GitHub/Terraform, promoción dev→prod | **No comprobado:** el catálogo principal se despliega directamente; la demo Flux está aislada y no representa promoción real entre entornos. |
+| Bootstrap completo GitHub/Terraform, promoción dev→prod | **Bootstrap comprobado en aislamiento:** Terraform realizó el bootstrap y reconcilió los objetos [en un K3s temporal](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167985632). Sigue **sin comprobarse** la promoción dev→prod y la aplicación del catálogo principal mediante Flux. |
 | ImageRepository/ImagePolicy/ImageUpdateAutomation, SOPS, notificaciones | **Parcial:** la [prueba aislada SOPS/age con Flux](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167099177) terminó en PASS y eliminó su rama temporal. La [notificación GitHub status](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167285386) también terminó PASS en K3s aislado. La [automatización de imagen de Flux](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167556233) también registró PASS con commit Git real en rama temporal. Los tres ensayos son aislados; no acreditan integración productiva ni migración de secretos reales. |
 
 ### Fase 6 — OpenTelemetry y LGTM

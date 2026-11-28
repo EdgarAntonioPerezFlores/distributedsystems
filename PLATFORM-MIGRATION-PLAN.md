@@ -78,7 +78,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
   with embedded etcd HA.
 - [ ] Remote state with locking; separate workspaces/tfvars for `dev` and
   `prod`.
-- [ ] Bootstrap FluxCD via the Terraform `flux` provider.
+- [x] Bootstrap FluxCD via the Terraform `flux` provider, proven with a real apply to disposable K3s and a temporary Git branch (not on the operational cluster).
 - [x] Run `terraform fmt`, `validate`, `tflint`, and `checkov` in CI.
 - Local alternative: `minikube start --nodes 3` for developer testing.
 
@@ -117,8 +117,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
 
 ### Phase 5 – GitOps with FluxCD
 Use cases to implement:
-- [ ] **Cluster bootstrap**: `clusters/<env>/` holds Flux `GitRepository` and
-  `Kustomization` objects; Terraform only bootstraps Flux itself.
+- [x] **Cluster bootstrap**: Terraform authored the Flux bootstrap manifests under `clusters/terraform-flux-lab/flux-system` in a disposable Git branch and reconciled a real `GitRepository` and `Kustomization` in isolated K3s; operational dev/prod bootstrap not applied.
 - [ ] **Environment promotion**: `dev` tracks `main`; `prod` tracks tags or a
   `release` branch, with PR approval as the promotion gate.
 - [x] **Image automation**: `ImageRepository`, `ImagePolicy`,
