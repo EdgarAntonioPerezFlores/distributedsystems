@@ -32,3 +32,13 @@ La [evidencia de resiliencia](evidencias/README.md#sesión-k3s) incluye el regis
 | **P-12b** | Arranque en 2 nodos, contingencia HTTPS `NodePort 32711`, malla no-root (`DNS+TCP+HTTP`) y verificación SHA-256/estructural del paquete USB | `bash scripts/k3s-arranque-verificacion.sh`, `bash tests/lan-k3s/probar-pods-entre-nodos.sh` y verificación de `results/paquete-daniela-usb/` | `ARRANQUE: OK`, `HTTP 200` en `32711`, malla `DNS/TCP/HTTP OK` (`UID 65532`, `drop=[ALL]`, limpieza OK) y `12/12 SHA256SUMS OK` | `ARRANQUE: OK`; `NodePort 32711 -> HTTP 200`; malla bidireccional `OK/OK/OK` (ICMP dentro de `busybox` no se usa por requerir `SOCK_RAW`); `12/12` archivos verificados y sin secretos evidentes en manifiestos/capas | **PASS (2 nodos)** | `docs/evidencias/03-red-internodo-vxlan.txt`, `results/paquete-daniela-usb/SHA256SUMS` | `catalog-server-1` + `k3s-agent-edgar` |
 
 ---
+
+## Comprobaciones del cierre en casa
+
+| Requisito | Ensayo | Estado | Evidencia |
+|---|---|---|---|
+| 2.5 / 7.4 | 28 sondas con default-deny y PSA restricted | PASS aislado | [Log](evidencias/mision-final/politicas.txt) |
+| 6.2 | Correlación de reseña hasta MongoDB, sin span Nginx | PARCIAL | [Tempo](evidencias/mision-final/tempo.png) |
+| 6.4 | RabbitMQ visible y consultas RED nuevas comprobadas en Mimir | PARCIAL | [Grafana](evidencias/mision-final/grafana.png) y [consultas](evidencias/mision-final/mimir.txt) |
+| Entrega | Portada, HTTPS, productos, nodos y PVC | PASS en casa | [Captura](evidencias/mision-final/catalogo.png) y [salud](evidencias/mision-final/salud.txt) |
+| Offline | MongoDB conserva diez referencias Always | BLOQUEADO | [Inventario](evidencias/mision-final/offline.txt) |

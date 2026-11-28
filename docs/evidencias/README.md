@@ -2,6 +2,14 @@
 
 [Galería de cierre](adjuntos-cierre/README.md) con las capturas de PowerShell y Nagios y el registro de la incidencia de pantalla.
 
+## Capturas del cierre por fase
+
+- **Funcionamiento y almacenamiento** · [Catálogo en Firefox](mision-final/catalogo.png) y [salud de nodos, PVC, HTTPS y bases](mision-final/salud.txt).
+- **Red y seguridad (2.5, 7.4)** · [Matriz aislada de DNS, permisos y bloqueos](mision-final/politicas.txt), sin captura de terminal.
+- **Observabilidad (6.2, 6.4)** · [Traza de reseña en Tempo](mision-final/tempo.png), [dashboard RabbitMQ y RED](mision-final/grafana.png) y [consultas Mimir](mision-final/mimir.txt).
+- **Rendimiento y Nagios** · [Capturas históricas y logs](adjuntos-cierre/README.md).
+- **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).
+
 ## Sesión K3s
 
 Las marcas UTC y los nombres de archivo identifican cada ejecución. El nombre histórico `windows-daniela` identifica la función del recolector. El equipo real fue la laptop sustituta, en una prueba local.
