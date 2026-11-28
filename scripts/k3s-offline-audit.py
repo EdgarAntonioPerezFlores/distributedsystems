@@ -24,6 +24,8 @@ def normalize(image):
     for alias in ('index.docker.io/', 'registry-1.docker.io/'):
         if name.startswith(alias):
             name = 'docker.io/' + name[len(alias):]
+    if name.startswith('docker.io/') and name.count('/') == 1:
+        name = 'docker.io/library/' + name.removeprefix('docker.io/')
     if not digest and ':' not in name.rsplit('/', 1)[-1]:
         name += ':latest'
     return name + ('@' + digest if digest else '')

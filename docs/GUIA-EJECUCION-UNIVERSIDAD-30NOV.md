@@ -2,6 +2,8 @@
 
 Usa los dos equipos y la instalación actual. Conéctalos a una red que permita comunicación entre ambos. Mantén el agente de la laptop sustituta, donde están siete volúmenes del catálogo.
 
+Para este arranque, usa una conexión con acceso a `quay.io`. MongoDB puede necesitarla si sus contenedores se recrean. [Resultado de la auditoría](evidencias/cierre-prioridades/README.md#arranque-sin-internet).
+
 1. Enciende la VM `sistemas` y luego la VM `k3s-agent-edgar`. Comprueba `systemctl is-active k3s` en la primera y `systemctl is-active k3s-agent` en la segunda. En PowerShell de la laptop sustituta ejecuta:
 
    ```powershell

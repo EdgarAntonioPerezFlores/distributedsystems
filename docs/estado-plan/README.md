@@ -38,7 +38,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/segurida
 | 2.2 Traefik y MetalLB en lugar de HAProxy | Realizado | El tráfico del catálogo K3s entra por Traefik y VIP MetalLB, con HTTPS validado. |
 | 2.3 Requests, límites, sondas, HPA y PDB | Realizado | Los recursos, sondas, HPA y PDB están definidos en manifiestos; falta validar su comportamiento bajo carga. |
 | 2.4 Operadores de Galera, MongoDB, Redis y RabbitMQ | Realizado | Galera, MongoDB, Redis Sentinel y RabbitMQ funcionan con sus operadores y réplicas verificadas. |
-| 2.5 NetworkPolicies por capa | Parcial | La prueba aislada y las sondas sobre el catálogo comprobaron las rutas seleccionadas. Web llegó a la API. API y worker llegaron a SQL, MongoDB, Redis y RabbitMQ, y se rechazó su conexión a web. Falta la matriz completa de permisos. |
+| 2.5 NetworkPolicies por capa | Parcial | El control web → API y DNS respondió. Desde web fallaron las conexiones TCP a MaxScale, MongoDB, Redis/Sentinel y RabbitMQ. API y worker ya alcanzaron datos en la prueba anterior. Hay siete políticas por etiqueta y falta default-deny y la matriz completa para datos y operadores. |
 
 ## Fase 3 — Colas y workers
 
@@ -84,10 +84,10 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/observab
 
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
-| 6.1 LGTM con Helm/Flux | Parcial | Grafana, Loki, Tempo, Mimir y OTel quedaron Ready en el overlay del laboratorio y respondieron consultas. No se probó su gestión por Helm/Flux ni su persistencia completa entre recreaciones. |
-| 6.2 Instrumentación completa OpenTelemetry | Parcial | Tempo correlacionó Nginx con la API y consultas SQL/MongoDB en una petición HTTP 200. Una traza separada de un HTTP 503 incluyó un span de publicación AMQP y spans del worker. Firefox ejecutó el SDK servido por el catálogo. Tempo correlacionó la misma traza de una consulta HTTP 200 entre navegador, Nginx y API. Falta seguir una escritura completa de reseña y reemplazar la traza personalizada donde siga en uso. |
-| 6.3 Agente y gateway OTel y exportación | Parcial | Agente y gateway Ready. Tempo y Loki devolvieron datos y Mimir devolvió métricas RabbitMQ. Falta verificar la cobertura completa y la continuidad de la ingesta. |
-| 6.4 Dashboards y alertas operativas | Parcial | Dashboard de seis paneles disponible y alertas RabbitMQ verificadas. Quedan pendientes los paneles de caché, Galera y saturación. |
+| 6.1 LGTM con Helm/Flux | Parcial | LGTM, Mimir y OTel activos con manifiestos directos. El namespace no tiene HelmRelease. Mimir tiene PVC de 4 GiB; el Deployment LGTM no tiene volumen de datos. Falta probar Helm gestionado por Flux y persistencia de los componentes. |
+| 6.2 Instrumentación completa OpenTelemetry | Parcial | Firefox envió una reseña (HTTP 202), quedó una sola copia y Tempo correlacionó navegador, API, publicación AMQP, worker y actualización de MongoDB con el mismo ID. Nginx tuvo span en una consulta anterior, pero no en esta escritura. Falta cerrar ese tramo y sustituir la traza personalizada en la UI. [Traza](../evidencias/cierre-prioridades/traza-resena.txt). |
+| 6.3 Agente y gateway OTel y exportación | Parcial | Tempo, Loki y Mimir ya devolvieron datos. El gateway procesa OTLP y tiene k8sattributes en las tres señales. El agente envía logs al gateway y está Ready solo en el nodo fijado por selector. Falta comprobar ingesta desde los otros dos nodos y continuidad. |
+| 6.4 Dashboards y alertas operativas | Parcial | Dashboard y alertas RabbitMQ ya probados. La consulta de nombres en Mimir no mostró métricas de hit rate, wsrep o saturación de nodos y pods. kubectl top ofrece una lectura puntual; faltan series y paneles con datos reales. |
 | 6.5 SLO y alertas burn-rate | Realizado | Grafana evalúa disponibilidad de 99,9 % y un objetivo de 99 % de peticiones de API dentro de 250 ms. Las reglas alertan a 14,4 veces el presupuesto en ventanas de 5 min y 1 h. Promtool verificó tráfico sano, un incidente sostenido y ausencia de tráfico. |
 | 6.6 Nagios externo como monitor K3s | Realizado | Nagios ejecuta fuera de Kubernetes tres sondas periódicas, con HTTP 200 del ingreso, vigencia de TLS y conectividad TCP a la API. El monitor está en Docker en la misma VM y usa las direcciones de la LAN probada. [Registro](../evidencias/arranque-lunes/nagios.txt). |
 
@@ -100,9 +100,9 @@ Evidencia principal: [consultar registros](../evidencias/entrega-ha/README.md).
 | 7.1 Wazuh manager, indexer, dashboard y agentes en K3s | Parcial | Wazuh manager, indexer, dashboard y un agente detectaron una alerta sintética en Docker aislado. Falta desplegarlo en Kubernetes y probar DaemonSet en todos los nodos; el catálogo ya consume recursos considerables. |
 | 7.2 FIM, rootcheck, vulnerabilidades y auditoría | Parcial | Wazuh indexó una alerta sintética enviada por el agente. Quedan pendientes FIM, rootcheck, vulnerabilidades y auditoría de K3s. |
 | 7.3 Alertas Wazuh en Grafana/Slack | Pendiente / limitación | El Wazuh de Docker aislado no se enlazó con Grafana/Slack, no se probaron reglas personalizadas ni respuesta activa. Falta integración con la plataforma y validación de alertas. |
-| 7.4 Hardening PSA, FS, RBAC y CIS | Parcial | contenedores no-root, FS de solo lectura y RBAC configurados; faltan PSA restricted y CIS/kube-bench completos. |
+| 7.4 Hardening PSA, FS, RBAC y CIS | Parcial | El dry-run de PSA restricted detectó incompatibilidades en Galera/MaxScale, MongoDB y RabbitMQ. Las cuentas comprobadas no pueden leer Secrets ni crear pods o sesiones exec en catalog. Falta corregir los pods de datos y ejecutar CIS/kube-bench con acceso a los hosts. |
 | 7.5 TLS en ingress mediante cert-manager | Realizado | La entrada HTTPS usa cert-manager; mTLS entre servicios sigue siendo opcional. |
-| 7.6 Privilegios mínimos y gestión de secretos | Parcial | usuarios y Secrets disponibles, sin gestión integral SOPS/External Secrets probada. |
+| 7.6 Privilegios mínimos y gestión de secretos | Parcial | MongoDB usa readWrite limitado a catalog. MariaDB concede ALL PRIVILEGES sobre catalog y Redis usa default. SOPS/age ya pasó con un secreto ficticio en laboratorio. Faltan permisos granulares y gestionar secretos operativos en una ventana separada. |
 | 7.7 Autenticación y rate limiting de API | Realizado | La ruta de escritura del catálogo devolvió HTTP 401 sin credenciales y permitió la reseña autorizada probada. El middleware activo tiene throttle y writer-auth. En un K3s desechable de GitHub Actions se aplicaron los mismos recursos con un umbral de prueba reducido y se verificaron HTTP 401, 200 y 429, sin cargar el catálogo principal. [Ensayo aislado](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165214077). |
 | 7.8 Seguridad de cadena de suministro | Realizado | Trivy y Cosign verificados en CI/publicación; Dependabot configurado para npm, GitHub Actions y Terraform. En [K3s efímero con Kyverno real](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167828446) la política versionada `catalog-signed-images` quedó Ready, admitió la imagen firmada `catalog-api:1.0.12` y rechazó por webhook Kyverno una etiqueta inexistente/no verificable. **Alcance:** admisión comprobada solo en K3s aislado, no instalada en el clúster operativo; PR reales de Dependabot aún no confirmados. |
 
@@ -191,3 +191,7 @@ La simulación de direcciones se hizo sin escribir configuración. Falta el ensa
 - **Etiquetas de imagen:** el [release de GitHub Actions](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46164738561) aprobó para API y web con `1.0.10` y `sha-b3fe9d3a5467030ab339655ea74f186288d0db4b`, y firmó los artefactos. No se aplicó ninguna promoción ni cambio de imagen en producción.
 - **Terraform:** el módulo `infra/terraform/modules/flux-bootstrap` ahora existe como módulo independiente sin permisos externos; el [workflow](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46164830219) validó los cuatro módulos. Esto no equivale a aprovisionamiento real de red, servidores o Flux.
 - **Seguridad de la entrega:** no se reiniciaron nodos ni se alteraron PV. Desplegar esta nueva versión requiere validación controlada en Ubuntu y comprobación de salud antes del lunes.
+
+## Comprobaciones de entrega
+
+La auditoría de imágenes reconoce los alias de Docker Hub. El inventario actual reportó todas las referencias de los pods asignados. MongoDB requiere resolver diez imágenes con `Always` si esos contenedores se recrean. La entrega requiere acceso a Quay o una prueba aislada de arranque sin registro. [Resultados y límites](../evidencias/cierre-prioridades/README.md).

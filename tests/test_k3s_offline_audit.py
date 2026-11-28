@@ -36,6 +36,16 @@ class OfflineAuditTests(unittest.TestCase):
         self.assertFalse(report['not_reported'])
         self.assertFalse(report['nodes_not_ready'])
 
+    def test_traefik_docker_hub_sin_espacio_de_nombres(self):
+        for registry in ('docker.io', 'index.docker.io', 'registry-1.docker.io'):
+            with self.subTest(registry=registry):
+                report = mod.audit(
+                    {'items': [node('n1', ['docker.io/library/traefik:v3.3.4'])]},
+                    {'items': [pod('traefik', f'{registry}/traefik:v3.3.4')]},
+                )
+                self.assertFalse(report['not_reported'])
+        self.assertEqual(mod.normalize('quay.io/traefik:v3.3.4'), 'quay.io/traefik:v3.3.4')
+
     def test_no_reportada_no_ready_y_pull_always(self):
         report = mod.audit({'items': [node('n1', ['busybox:1.37.0'], False)]},
                            {'items': [pod('p', 'quay.io/mongodb/agent:1', pull='Always')]})
