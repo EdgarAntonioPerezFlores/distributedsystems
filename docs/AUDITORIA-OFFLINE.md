@@ -44,3 +44,15 @@ Comprobar digests, arquitecturas y `imagePullPolicy`. El script existente
 La precarga con Internet, la restauración y las pruebas de un apagado completo
 requieren una ventana segura, respaldos recuperables y acceso al hipervisor.
 **Hasta ejecutar una prueba real sin Internet, este requisito sigue pendiente.**
+
+Para preparar la contingencia, comprobar desde cada consola `sudo k3s crictl images`
+y el espacio libre con `df -h /var/lib/rancher/k3s`. Registrar los digests y
+verificar que el destino tenga espacio antes de exportar o importar archivos de
+imágenes. Conservar el archivo y su SHA-256 fuera de Git. La importación
+precarga capas sin cambiar manifiestos ni políticas de descarga.
+
+MongoDB conserva diez referencias a Quay con `Always`. Ensayar primero en un
+clúster aislado un registro local con los mismos digests o una política compatible
+con imágenes precargadas. Volver al manifiesto original si falla el ensayo.
+Para la presentación, conservar acceso a Quay si se necesita recrear un pod y
+evitar una prueba de desconexión en el catálogo. [Última comprobación](evidencias/preflight-lunes/README.md).

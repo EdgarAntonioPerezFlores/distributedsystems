@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Garantiza que TODOS los nodos tengan en caché las imágenes que usan los pods de catalog (y operadores), para
-# arrancar sin Internet en la universidad. Se ejecuta DESPUÉS de desplegar el Bloque 11 con Internet (o con IMAGENES_BASE=1 antes).
+# Consulta la caché reportada por Kubernetes y permite precargar imágenes con Internet.
+# El inventario puede ser parcial. La presencia en caché no demuestra el arranque offline.
 #   bash scripts/k3s-precargar-imagenes.sh estado              # solo lectura
-#   bash scripts/k3s-precargar-imagenes.sh ejecutar            # crea pods temporales (ns precarga-imagenes) que fuerzan la descarga
+#   bash scripts/k3s-precargar-imagenes.sh ejecutar            # descarga con pods en un namespace temporal propio
 # Protección de disco: no descarga si el imagefs libre del nodo es < MIN_LIBRE_GIB (4 por defecto).
 set -euo pipefail
 : "${KUBECONFIG:?Defina KUBECONFIG}"
 MIN_LIBRE_GIB="${MIN_LIBRE_GIB:-4}"
 NAMESPACES="${NAMESPACES:-catalog observability}"
-NS_TMP="precarga-imagenes"
+NS_TMP="precarga-imagenes-$$"
 
 faltantes() {
 python3 - "$NAMESPACES" "${IMAGENES_BASE:-1}" <<'PY'
@@ -39,8 +39,7 @@ if sys.argv[2] == "1":
     ):
         imgs.add(norm(base))
 for ns in sys.argv[1].split():
-    try: items = k("get", "pods", "-n", ns)["items"]
-    except Exception: continue
+    items = k("get", "pods", "-n", ns)["items"]
     for p in items:
         for c in p["spec"].get("initContainers", []) + p["spec"]["containers"]:
             imgs.add(norm(c["image"]))
@@ -54,7 +53,7 @@ for n in nodos:
     except Exception:
         pass
     for img in sorted(imgs):
-        print(f'{n["metadata"]["name"]}\t{libre}\t{img}\t{"PRESENTE" if img in tiene else "AUSENTE"}')
+        print(f'{n["metadata"]["name"]}\t{libre}\t{img}\t{"REPORTADA" if img in tiene else "NO_REPORTADA"}')
 PY
 }
 
@@ -64,9 +63,10 @@ case "${1:-}" in
     faltantes | column -t -s $'\t'
     ;;
   ejecutar)
-    mapfile -t FALTAN < <(faltantes | awk -F'\t' '$4=="AUSENTE"')
-    (( ${#FALTAN[@]} > 0 )) || { echo "Todas las imágenes ya están presentes en todos los nodos."; exit 0; }
-    kubectl create namespace "$NS_TMP" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    inventario="$(faltantes)"
+    mapfile -t FALTAN < <(awk -F'\t' '$4=="NO_REPORTADA"' <<<"$inventario")
+    (( ${#FALTAN[@]} > 0 )) || { echo "El inventario reporta las imágenes consultadas."; exit 0; }
+    kubectl create namespace "$NS_TMP" >/dev/null
     trap 'kubectl delete namespace "$NS_TMP" --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT
     i=0
     for linea in "${FALTAN[@]}"; do

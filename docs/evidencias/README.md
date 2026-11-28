@@ -15,6 +15,7 @@
 - **Rendimiento y Nagios** · [Capturas históricas y logs](adjuntos-cierre/README.md).
 - **CI/CD y escalado** · [Jenkins](laboratorios-entrega/jenkins.png), [KEDA](laboratorios-entrega/keda-actions.png) y [registros](laboratorios-entrega/README.md).
 - **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).
+- **Comprobación previa al lunes** · [Salud, red, respaldos, caché y captura NodePort](preflight-lunes/README.md).
 
 ## Sesión K3s
 
