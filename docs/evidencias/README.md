@@ -30,6 +30,7 @@
 - **Capturas de cierre final (Firefox 161.0)** · [Catálogo por VIP HTTPS](cierre-final/catalogo-vip-https.png), [PR #3 en borrador](cierre-final/github-pr3-borrador.png) y [GitHub Actions](cierre-final/github-actions-main.png).
 - **Cierre final (Lote 3/4 · 7.2, 8.1)** · [Inventario syscollector Wazuh](cierre-final/wazuh-integracion-7.2-7.3.txt) y [corte gradual 90/10 → 50/50 → 100% en laboratorio](cierre-final/lote4-cutover-8.1.txt).
 - **Recuperación tras ampliación de Edgar** · [Diagnóstico, recuperación de broker-server-2 y ARRANQUE: OK](recuperacion-edgar/README.md) · [Catálogo por VIP HTTPS](recuperacion-edgar/catalogo-recuperado-vip.png).
+- **Variante HA 3 servidores y red LAN** · [Script y bloqueo inotify (1.2)](cierre-final/ha-3-servidores-1.2.txt) · [Detección automática LAN/VIP/NodePort](cierre-final/universidad-red-detectar.txt).
 
 ## Sesión K3s
 
