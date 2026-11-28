@@ -1,0 +1,63 @@
+name: K3s HA tres servidores - laboratorio aislado
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/k3s-ha3-lab.yml
+      - tests/lan-k3s/verificar-servidores-ha.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quorum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar k3d sin tocar el catalogo de entrega
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+      - name: Tres servidores K3s con kubelet y etcd embebido
+        run: |
+          set -euo pipefail
+          k3d cluster create ha3-lab --servers 3 --agents 0 \
+            --image rancher/k3s:v1.33.5-k3s1 \
+            --k3s-arg '--disable=traefik,servicelb@server:*' --wait --timeout 300s
+          kubectl wait --for=condition=Ready nodes --all --timeout=180s
+          kubectl get nodes -o json | python3 tests/lan-k3s/verificar-servidores-ha.py | tee /tmp/ha3-inicio.txt
+      - name: Quorum 2 de 3 y reincorporacion de servidor
+        run: |
+          set -euo pipefail
+          kubectl create namespace ha3-prueba
+          kubectl -n ha3-prueba create configmap marcador --from-literal=fase=antes
+          docker stop --time 15 k3d-ha3-lab-server-2
+          logrado=0
+          for i in $(seq 1 30); do
+            if kubectl --request-timeout=8s -n ha3-prueba patch cm marcador \
+               --type=merge -p '{"data":{"fase":"despues"}}' >/dev/null 2>&1; then
+              logrado=1
+              break
+            fi
+            sleep 4
+          done
+          test "$logrado" -eq 1
+          test "$(kubectl --request-timeout=10s -n ha3-prueba get cm marcador -o jsonpath='{.data.fase}')" = despues
+          echo 'PASS: lectura y escritura API con un servidor detenido (quorum 2/3)' | tee /tmp/ha3-quorum.txt
+          docker start k3d-ha3-lab-server-2
+          kubectl wait --for=condition=Ready nodes --all --timeout=180s
+          kubectl get nodes -o json | python3 tests/lan-k3s/verificar-servidores-ha.py | tee /tmp/ha3-recuperado.txt
+          test "$(kubectl -n ha3-prueba get cm marcador -o jsonpath='{.data.fase}')" = despues
+          echo 'PASS: reincorporacion a 3/3 con dato conservado' | tee -a /tmp/ha3-quorum.txt
+      - name: Evidencia autentica del runner
+        if: always()
+        run: |
+          kubectl get nodes -o wide > /tmp/ha3-nodos.txt 2>&1 || true
+          docker ps -a --format '{{.Names}} {{.Status}}' > /tmp/ha3-contenedores.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comprobacion-ha3-k3s
+          path: /tmp/ha3-*.txt
+          retention-days: 30
