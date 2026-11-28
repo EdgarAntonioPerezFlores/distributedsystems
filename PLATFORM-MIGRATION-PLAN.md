@@ -61,55 +61,69 @@ flowchart LR
 
 ## Phases
 
+**Casillas:** `[x]` = requisito implementado según la evidencia; `[ ]` = incompleto o no verificado por completo. `=` indica el motivo: limitación técnica, estado parcial, cambio de alcance u opción no requerida. [Detalle y evidencias](docs/CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md).
+
 ### Phase 0 – Prerequisites
 - [ ] Containerize with versioned, non-root, minimal images for `web` and
   `application`; add `/healthz` and `/readyz` endpoints to the API.
-- [ ] Make the API configuration 12-factor (env vars only, no hardcoded hosts).
-- [ ] Decide registry (GHCR) and image tagging (`sha-<commit>` + semver).
+  **= Parcial: imágenes no-root y sondas probadas; falta confirmar imágenes mínimas e inmutables en todos los despliegues.**
+- [x] Make the API configuration 12-factor (env vars only, no hardcoded hosts).
+- [x] Decide registry (GHCR) and image tagging (`sha-<commit>` + semver).
 
 ### Phase 1 – IaC with Terraform
 - [ ] Create `infra/terraform/` with modules: `network`, `k3s-nodes`,
   `flux-bootstrap`, `storage`.
+  **= Parcial: módulos network, k3s-nodes y storage activos; flux-bootstrap quedó como antecedente por cambio de alcance.**
 - [ ] Provision 3 server nodes (VMs or local multipass/libvirt) and install K3s
   with embedded etcd HA.
+  **= Limitación de infraestructura: tenemos un servidor y dos agentes, no tres servidores etcd HA; migrar requiere reprovisionamiento seguro.**
 - [ ] Remote state with locking; separate workspaces/tfvars for `dev` and
   `prod`.
+  **= Parcial: backend y entornos preparados, sin prueba de estado remoto bloqueado real en dev/prod.**
 - [ ] Bootstrap FluxCD via the Terraform `flux` provider.
-- [ ] Run `terraform fmt`, `validate`, `tflint`, and `checkov` in CI.
+  **= Cambio de alcance: FluxCD se instaló para una demo local, no mediante Terraform.**
+- [x] Run `terraform fmt`, `validate`, `tflint`, and `checkov` in CI.
 - Local alternative: `minikube start --nodes 3` for developer testing.
 
 ### Phase 2 – Kubernetes workloads
-- [ ] Add `deploy/` (Kustomize base + `dev`/`prod` overlays) or Helm charts for:
+- [x] Add `deploy/` (Kustomize base + `dev`/`prod` overlays) or Helm charts for:
   web, API, worker, ConfigMaps, Services, Ingress.
-- [ ] Replace HAProxy + Keepalived with Service/Ingress (Traefik ships with K3s)
+- [x] Replace HAProxy + Keepalived with Service/Ingress (Traefik ships with K3s)
   and MetalLB for a VIP on bare metal.
-- [ ] Set resource requests/limits, liveness/readiness probes, HPAs,
+- [x] Set resource requests/limits, liveness/readiness probes, HPAs,
   PodDisruptionBudgets, and topology spread constraints.
-- [ ] Deploy data tier via operators: MariaDB Operator (Galera) with
+- [x] Deploy data tier via operators: MariaDB Operator (Galera) with
   MaxScale/ProxySQL, MongoDB Community Operator (replica set), Redis
   Sentinel/operator, RabbitMQ Cluster Operator.
 - [ ] Add NetworkPolicies (default-deny, explicit allows per tier).
+  **= Parcial: políticas definidas, pero no se probó default-deny con todos los permisos entre capas.**
 
 ### Phase 3 – Queues
-- [ ] Deploy RabbitMQ (3 replicas, quorum queues, persistent volumes).
-- [ ] Add a `worker/` service; add publisher code to
+- [x] Deploy RabbitMQ (3 replicas, quorum queues, persistent volumes).
+- [x] Add a `worker/` service; add publisher code to
   [index.js](./application/index.js).
-- [ ] Define exchanges, queues, DLQs, and message schemas in version control.
+- [x] Define exchanges, queues, DLQs, and message schemas in version control.
 - [ ] Add queue depth, consumer lag, and DLQ alerts.
+  **= Limitación de observabilidad: no se probó emisión y recepción de alertas de cola, consumidores y DLQ.**
 - [ ] Autoscale workers on queue depth (KEDA, optional).
+  **= Opcional no implementado: KEDA queda fuera del alcance ensayado.**
 
 ### Phase 4 – CI/CD with GitHub Actions
-- [ ] `ci.yml` on PRs: lint, unit tests, build images, Trivy image scan,
+- [x] `ci.yml` on PRs: lint, unit tests, build images, Trivy image scan,
   `terraform validate`, `kubeconform` on manifests.
 - [ ] `release.yml` on `main`: build and push images to GHCR, sign with cosign,
   generate SBOM, then commit the new image tag to the GitOps path (or let Flux
   image automation do it).
+  **= Parcial: GHCR, cosign y SBOM configurados y publicación exitosa; no se probó el commit automático de etiqueta GitOps.**
 - [ ] Use OIDC to cloud/registry; no long-lived credentials in repo secrets
   where avoidable.
+  **= Parcial: OIDC previsto en Terraform, sin autenticación real hacia proveedor verificada.**
 - [ ] `terraform plan` comment on PRs; `apply` only from protected `main` with
   manual approval.
+  **= Parcial: workflow plan/apply preparado; faltan ejecución real en PR y comprobación de controles de protección.**
 - [ ] Optional Jenkins alternative is out of scope unless a self-hosted
   requirement appears.
+  **= Opcional, no aplica: el proyecto usa GitHub Actions y no requiere Jenkins.**
 
 ### Phase 5 – GitOps with FluxCD
 
@@ -117,20 +131,28 @@ flowchart LR
 Use cases to implement:
 - [ ] **Cluster bootstrap**: `clusters/<env>/` holds Flux `GitRepository` and
   `Kustomization` objects; Terraform only bootstraps Flux itself.
+  **= Parcial: GitRepository/Kustomization local verificados, pero no bootstrap Flux mediante Terraform.**
 - [ ] **Environment promotion**: `dev` tracks `main`; `prod` tracks tags or a
   `release` branch, with PR approval as the promotion gate.
+  **= Pendiente: promoción dev→prod y aprobación PR no comprobadas.**
 - [ ] **Image automation**: `ImageRepository`, `ImagePolicy`,
   `ImageUpdateAutomation` to update tags in Git.
+  **= Pendiente: automatización ImageRepository/ImagePolicy/ImageUpdateAutomation no probada.**
 - [ ] **Dependency ordering**: `dependsOn` chain — operators → data tier →
   queues → apps → observability configs.
+  **= Pendiente: orden completo dependsOn para todas las capas no verificado.**
 - [ ] **Drift correction & rollback**: manual `kubectl` changes are reverted;
   rollback is `git revert`.
+  **= Parcial: rollback Git v2→v1 comprobado; no se probó por separado la corrección automática de drift manual.**
 - [ ] **Secrets**: SOPS (age) or External Secrets with Flux decryption.
+  **= Pendiente: SOPS o External Secrets no se verificaron como gestión de secretos para Flux.**
 - [ ] **Notifications**: Flux `Provider`/`Alert` to Slack/GitHub commit status.
+  **= Pendiente: avisos automáticos Flux a Slack o GitHub no comprobados.**
 
 ### Phase 6 – Observability (OpenTelemetry + LGTM)
 - [ ] Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)
   managed by Flux; Alloy or the OTel Collector as the gateway.
+  **= Limitación de recursos: LGTM tiene manifiestos, pero no existe prueba final del stack completo en ejecución.**
 - [ ] Instrument with OpenTelemetry:
   - Node.js API: `@opentelemetry/sdk-node` auto-instrumentation (HTTP, Redis,
     MySQL, MongoDB, AMQP) with context propagation through RabbitMQ message
@@ -138,41 +160,57 @@ Use cases to implement:
   - Nginx: `ngx_otel_module` to start/continue `traceparent`.
   - Browser: `@opentelemetry/sdk-trace-web`, replacing the custom trace headers
     and UI in [catalog.js](./web/catalog.js).
+  **= Parcial: instrumentación preparada sin traza end-to-end de navegador, Nginx, Node.js, RabbitMQ y datos.**
 - [ ] OTel Collector as DaemonSet (agent) + Deployment (gateway): OTLP in;
   traces → Tempo, metrics → Mimir, logs → Loki. Add `k8sattributes` processor.
+  **= Parcial: OTel Collector agent/gateway configurado; no se probó el flujo OTLP→Tempo/Mimir/Loki completo.**
 - [ ] Dashboards: RED metrics per service, cache hit rate, Galera cluster
   health, RabbitMQ depth, node/pod saturation. Alerts via Grafana/Alertmanager.
+  **= Limitación de observabilidad: los paneles y alertas están configurados, no demostrados en funcionamiento.**
 - [ ] Define SLOs (e.g. p95 latency, availability) and burn-rate alerts.
+  **= Pendiente: falta medir SLO y alertas de burn-rate.**
 - [ ] Nagios: keep as an **external** black-box monitor (HTTP, TLS expiry,
   Kubernetes API reachability) outside the cluster, porting checks from
   [architecture.cfg](./nagios/architecture.cfg). Avoid duplicating in-cluster
   metrics alerting.
+  **= Parcial: Nagios anterior monitoriza Compose; no se probó monitoreo externo continuo de K3s.**
 
 ### Phase 7 – Security
 - [ ] Deploy Wazuh (manager, indexer, dashboard) via Helm/manifests in a
   dedicated namespace; Wazuh agents as a DaemonSet on every node.
+  **= Limitación de recursos: Wazuh completo (manager, indexer, dashboard y agentes) no se desplegó ni verificó.**
 - [ ] Enable FIM, vulnerability detection, rootcheck, Kubernetes/container and
   audit-log ingestion; forward K3s audit logs to Wazuh.
+  **= Dependencia no satisfecha: faltó Wazuh operativo para demostrar FIM, rootcheck y auditoría.**
 - [ ] Integrate Wazuh alerts with Grafana/Slack; tune rules and active
   response conservatively.
+  **= Dependencia no satisfecha: sin Wazuh completo no se probó integración de alertas con Grafana/Slack.**
 - [ ] Cluster hardening: Pod Security Admission `restricted`, non-root
   containers, read-only root FS, RBAC least privilege, CIS benchmark via
   kube-bench.
-- [ ] TLS via cert-manager at ingress; mTLS between services (optional mesh).
+  **= Parcial: contenedores no-root, FS de solo lectura y RBAC configurados; faltan PSA restricted y CIS/kube-bench completos.**
+- [x] TLS via cert-manager at ingress; mTLS between services (optional mesh).
 - [ ] Least-privilege MongoDB/Redis/MariaDB users; secrets in SOPS/External
   Secrets (resolves ToDo item 6).
+  **= Parcial: usuarios y Secrets disponibles, sin gestión integral SOPS/External Secrets probada.**
 - [ ] API authentication and rate limiting at the ingress.
+  **= Parcial: hay autenticación y límites de ingreso configurados, pero no hay matriz completa de pruebas de políticas.**
 - [ ] Supply chain: Trivy in CI, cosign signature verification (Kyverno
   policy), Dependabot.
+  **= Parcial: Trivy ejecutado, cosign y Kyverno preparados; faltan validación de firmas en clúster y Dependabot.**
 
 ### Phase 8 – Cutover and validation
 - [ ] Run Compose and K3s in parallel; shift traffic gradually via DNS weights.
+  **= Parcial: Compose y K3s coexistieron, pero no hubo corte gradual por DNS ponderado.**
 - [ ] Port the [resilience-lab](./resilience-lab/README.md) scenarios to
   Kubernetes (pod/node kill via Chaos Mesh or Litmus) and verify SLOs.
+  **= Limitación de quórum y PVC: 5/6 escenarios aprobados; falta caída total de nodo y medición de SLO.**
 - [ ] Test backup/restore for MariaDB, MongoDB, and RabbitMQ definitions.
+  **= Parcial por seguridad de datos: respaldos SHA-256 verificados sin restauración aislada.**
 - [ ] Write runbooks: deploy, rollback, node loss, queue backlog, security
   incident.
-- [ ] Decommission HAProxy/Keepalived containers from the production path.
+  **= Parcial: hay guías, pero faltan ensayos de pérdida total de nodo, backlog e incidente de seguridad.**
+- [x] Decommission HAProxy/Keepalived containers from the production path.
 
 ## Proposed repository layout
 
