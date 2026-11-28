@@ -1,0 +1,32 @@
+name: API - recuperacion de cache (aislada)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - application/index.js
+      - application/cache-warmup.js
+      - tests/cache-warmup.test.mjs
+      - .github/workflows/cache-warmup.yml
+  pull_request:
+    paths:
+      - application/index.js
+      - application/cache-warmup.js
+      - tests/cache-warmup.test.mjs
+      - .github/workflows/cache-warmup.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check application/index.js
+      - run: node --check application/cache-warmup.js
+      - run: node --test tests/cache-warmup.test.mjs
