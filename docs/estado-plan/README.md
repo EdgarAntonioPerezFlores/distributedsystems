@@ -103,7 +103,7 @@ Evidencia principal: [consultar registros](../evidencias/entrega-ha/README.md).
 | 7.4 Hardening PSA, FS, RBAC y CIS | Parcial | contenedores no-root, FS de solo lectura y RBAC configurados; faltan PSA restricted y CIS/kube-bench completos. |
 | 7.5 TLS en ingress mediante cert-manager | Realizado | La entrada HTTPS usa cert-manager; mTLS entre servicios sigue siendo opcional. |
 | 7.6 Privilegios mínimos y gestión de secretos | Parcial | usuarios y Secrets disponibles, sin gestión integral SOPS/External Secrets probada. |
-| 7.7 Autenticación y rate limiting de API | Parcial | El ingreso devolvió 401 a un POST anónimo hacia una ruta de comprobación. La configuración activa muestra throttle seguido de writer-auth. Falta verificar HTTP 429 con carga en un destino aislado. |
+| 7.7 Autenticación y rate limiting de API | Realizado | La ruta de escritura del catálogo devolvió HTTP 401 sin credenciales y permitió la reseña autorizada probada. El middleware activo tiene throttle y writer-auth. En un K3s desechable de GitHub Actions se aplicaron los mismos recursos con un umbral de prueba reducido y se verificaron HTTP 401, 200 y 429, sin cargar el catálogo principal. [Ensayo aislado](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165214077). |
 | 7.8 Seguridad de cadena de suministro | Parcial | Trivy ejecutado y firmas API/web de GHCR verificadas con Cosign. Quedan pendientes la admisión por firma en el clúster y Dependabot. |
 
 ## Fase 8 — Corte y validación
