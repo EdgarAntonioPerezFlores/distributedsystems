@@ -1,12 +1,10 @@
-# Estado y explicación de los requisitos del plan de migración
+# Estado de la implementación del plan de migración
 
-Este documento complementa el [plan original de fases](../../PLATFORM-MIGRATION-PLAN.md). Allí conservamos las mismas tareas y casillas del profesor: `[x]` si el requisito está implementado de acuerdo con las pruebas y `[ ]` si falta completarlo. **Una casilla vacía no siempre significa que no se trabajó en ella**: puede existir una implementación parcial comprobada. Aquí se explica qué se hizo, qué falta y por qué.
+En este archivo anotamos los avances de cada fase del [plan de migración](../../PLATFORM-MIGRATION-PLAN.md): qué implementamos, qué pruebas funcionaron y qué quedó pendiente. El plan conserva las casillas originales y aquí explicamos los resultados.
 
-**Resumen:** 14 requisitos realizados, 26 con trabajo parcial, 7 pendientes (incluido uno condicionado por la integración de Wazuh) y 2 opcionales. Por lo tanto, hay **40 requisitos con avances realizados, completos o parciales**, pero esto no equivale al 100 % del plan.
+El catálogo se probó en K3s con un servidor y dos agentes. Además, hicimos pruebas de Wazuh y de tres miembros etcd en laboratorios separados. Esas pruebas no forman parte del clúster principal. La caída completa de un agente del catálogo tampoco se llegó a ejecutar.
 
-El catálogo principal fue probado en K3s con **un servidor y dos agentes**, no con tres servidores de control. Wazuh y etcd de tres miembros se ensayaron en laboratorios aislados; no deben confundirse con el despliegue permanente del catálogo. Las pruebas de caída completa de un nodo de catálogo siguen pendientes.
-
-Para la comprobación detallada de las pruebas y resultados, consulta también [la matriz de cumplimiento](../CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md), las [evidencias K3s](../evidencias/ampliacion-k3s/README.md) y las [evidencias Wazuh/etcd](../evidencias/entrega-ha/README.md).
+Las salidas y registros se pueden consultar en la [matriz de cumplimiento](../CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md), las [pruebas de K3s](../evidencias/ampliacion-k3s/README.md) y las [pruebas de Wazuh y etcd](../evidencias/entrega-ha/README.md).
 
 ## Fase 0 — Prerrequisitos
 
