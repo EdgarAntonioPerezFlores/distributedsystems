@@ -13,7 +13,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | 2. Workloads Kubernetes | **Operativa, con controles pendientes** | Probamos la aplicación, la VIP, TLS y los operadores de datos. Queda pendiente verificar las políticas de red y el comportamiento del HPA y los PDB bajo carga. |
 | 3. Colas | **Operativa, con monitoreo parcial** | Probamos RabbitMQ y el worker. Quedan por comprobar las alertas de backlog y DLQ, y el escalado por cola si se incorpora. |
 | 4. GitHub Actions | **Parcial** | CI y la publicación de imágenes funcionaron en ejecuciones anteriores. Falta comprobar la promoción automática, el estado remoto y el despliegue por GitOps. |
-| 5. FluxCD | **Demostración local completada (fase no obligatoria)** | Probamos la reconciliación y el rollback locales. Quedan por verificar el bootstrap desde GitHub, la promoción y la automatización de imágenes. |
+| 5. FluxCD | **Demostración local completada (fase no obligatoria)** | Probamos la reconciliación y el rollback locales y luego el ciclo GitHub → Flux → demo v1 → v2 → rollback. Quedan pendientes la promoción y la automatización de imágenes. |
 | 6. Observabilidad LGTM | **Preparada, no comprobada en clúster** | Dejamos los manifiestos y la instrumentación. Falta probar Grafana, Loki, Tempo, Mimir y el flujo de telemetría en conjunto. |
 | 7. Wazuh y seguridad | **Parcial / preparado** | Verificamos TLS y configuramos controles de pods. Quedan pendientes el despliegue completo de Wazuh y la revisión de endurecimiento. |
 | 8. Corte y validación | **Parcial** | Pasaron cinco pruebas de resiliencia y la comprobación de respaldos. Faltan la caída de un nodo completo, la restauración aislada y el corte gradual de tráfico. |
@@ -132,3 +132,5 @@ La migración de Compose a K3s dejó un catálogo funcional. Probamos el acceso 
 Antes de limpiar la laptop, hay que preservar el tercer nodo o migrar sus datos y comprobar que los respaldos se pueden restaurar en un entorno aislado. Con recursos suficientes, el siguiente paso sería evaluar tres servidores con etcd en alta disponibilidad y ensayar la recuperación de un nodo sin perder el quórum. También quedan por probar la observabilidad y los controles de seguridad en funcionamiento, y por cerrar el flujo de CI/CD y GitOps.
 
 Referencias centrales: [plan](../PLATFORM-MIGRATION-PLAN.md), [arquitectura](ARQUITECTURA.md), [implementación](AVANCES-IMPLEMENTACION-K3S.md), [matriz de pruebas](MATRIZ-PRUEBAS-PRESENCIALES.md), [evidencias](evidencias/README.md), [guía de arranque](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md).
+
+La [ampliación de pruebas](evidencias/ampliacion-k3s/README.md) recoge la demostración posterior desde GitHub y las fases en curso.
