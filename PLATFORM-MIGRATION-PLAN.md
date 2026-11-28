@@ -128,7 +128,7 @@ Use cases to implement:
 - [x] **Drift correction & rollback**: manual `kubectl` changes are reverted;
   rollback is `git revert`.
 - [x] **Secrets**: SOPS (age) decryption by Flux, verified in an isolated K3s test with a disposable encrypted Secret. Real catalog Secrets have not been migrated.
-- [ ] **Notifications**: Flux `Provider`/`Alert` to Slack/GitHub commit status.
+- [x] **Notifications**: Flux `Provider`/`Alert` published a verified GitHub commit status during an isolated K3s test (ephemeral branch; not attached to operational catalog).
 
 ### Phase 6 – Observability (OpenTelemetry + LGTM)
 - [ ] Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)

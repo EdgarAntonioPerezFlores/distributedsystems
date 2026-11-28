@@ -76,7 +76,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/README.m
 | 5.4 Orden dependsOn entre componentes | Realizado | Los manifiestos `clusters/dev/stages.yaml` y `clusters/prod/stages.yaml` establecen operators → data → queues → apps → observability. Un [K3s temporal con Flux real](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165700631) aplicó el mismo grafo sobre cinco cargas mínimas; las cinco Kustomizations terminaron `Ready=True`, con sus ConfigMaps presentes. Esta prueba acredita `dependsOn`, no la instalación completa del stack real mediante Flux. |
 | 5.5 Detección de drift y rollback | Realizado | El demo aislado tiene rollback Git v2→v1 comprobado. Tras cambiar manualmente las réplicas de 1 a 2, Flux volvió a 1 sin reconciliación manual. |
 | 5.6 Gestión de secretos SOPS/External Secrets | Realizado | [Prueba real en K3s efímero](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167099177): Flux leyó de Git un Secret ficticio cifrado SOPS/age, lo descifró y aplicó; el valor final fue validado y se eliminó la rama temporal. **Alcance:** laboratorio aislado; los secretos del catálogo operativo no se han migrado. |
-| 5.7 Notificaciones Flux | Pendiente | avisos automáticos Flux a Slack o GitHub no comprobados. |
+| 5.7 Notificaciones Flux | Realizado | [GitHub Actions PASS](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167285386): Flux Provider/Alert envió un GitHub commit status `success` durante una reconciliación real en K3s efímero, y se eliminó la rama temporal. No acredita notificaciones del catálogo principal. |
 
 ## Fase 6 — Observabilidad
 
