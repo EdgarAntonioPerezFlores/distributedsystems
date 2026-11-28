@@ -52,11 +52,11 @@ case "$role" in
   detectar)
     echo "=== Detección de Red LAN e Integridad K3s (Solo Lectura) ==="
     python3 - "${KUBECONFIG:-$HOME/.kube/catalog-dev}" <<'PY'
-import ipaddress, json, os, re, subprocess
+import ipaddress, json, os, re, subprocess, sys
 
 def sh(cmd):
     try:
-        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True).strip()
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=8).strip()
     except Exception:
         return ""
 
@@ -79,8 +79,9 @@ gw = sh(["ip", "route", "show", "default"])
 if gw:
     print(f"  Ruta por defecto: {gw}")
 
-kc = os.sys.argv[1]
-env = dict(os.environ, KUBECONFIG=kc)
+kc = sys.argv[1]
+server_ip = None
+np = None
 if os.path.isfile(kc):
     srv_url = sh(["kubectl", "--kubeconfig", kc, "config", "view", "--minify", "-o", "jsonpath={.clusters[0].cluster.server}"])
     print(f"  KUBECONFIG ({kc}): server={srv_url or 'N/D'}")
@@ -91,21 +92,26 @@ if os.path.isfile(kc):
             nm = n["metadata"]["name"]
             nip = next((a["address"] for a in n["status"].get("addresses", []) if a["type"] == "InternalIP"), "?")
             st = next((c["status"] for c in n["status"].get("conditions", []) if c["type"] == "Ready"), "?")
+            if nm == "catalog-server-1":
+                server_ip = nip
             print(f"  Nodo K3s: {nm:24} InternalIP={nip:15} Ready={st}")
         vip = sh(["kubectl", "--kubeconfig", kc, "-n", "kube-system", "get", "svc", "traefik", "-o", "jsonpath={.status.loadBalancer.ingress[0].ip}"])
         np = sh(["kubectl", "--kubeconfig", kc, "-n", "kube-system", "get", "svc", "traefik", "-o", "jsonpath={.spec.ports[?(@.port==443)].nodePort}"])
-        print(f"  Traefik:  LAB_VIP={vip or 'N/D':15} NodePort_HTTPS={np or '32711'}")
+        print(f"  Traefik:  LAB_VIP={vip or 'N/D':15} NodePort_HTTPS={np or 'N/D'}")
 
-if candidates:
-    dev, ip_str, net_cidr = candidates[0]
-    print("\n--- Comandos sugeridos si cambió la red LAN ---")
-    print(f"  1) Servidor:   sudo bash scripts/k3s-actualizar-ip-lan.sh server {dev} catalog-server-1 --confirmar && sudo systemctl restart k3s")
-    print(f"  2) Kubeconfig: KUBECONFIG=~/.kube/catalog-dev bash scripts/k3s-actualizar-ip-lan.sh kubeconfig {ip_str} default --confirmar")
-    print(f"  3) Agente VM:  sudo bash scripts/k3s-actualizar-ip-lan.sh agent enp0s8 {ip_str} k3s-agent-edgar --confirmar && sudo systemctl restart k3s-agent")
-    print(f"  4) MetalLB:    KUBECONFIG=~/.kube/catalog-dev bash scripts/k3s-actualizar-ip-lan.sh vip <VIP_LIBRE_EN_{net_cidr}> {net_cidr} --confirmar")
-    print(f"  5) Alternativa sin MetalLB L2 (NodePort): https://catalog.lab.test:32711 (apuntando a {ip_str})")
+if not candidates:
+    print("FAIL No se detectó una interfaz LAN candidata.")
+    sys.exit(1)
+for dev, ip_str, net_cidr in candidates:
+    if ip_str == server_ip:
+        print(f"PASS IPv4 del servidor en {dev}: {ip_str} ({net_cidr})")
+        if np:
+            print(f"  NodePort HTTPS: catalog.lab.test:{np} en {ip_str}")
+        break
 else:
-    print("\n[AVISO] No se detectó interfaz LAN puenteada activa (revisar Adaptador Puente en VirtualBox o Wi-Fi).")
+    print("WARN InternalIP del servidor ausente en las interfaces locales. Ejecuta desde el "
+          "servidor y consulta docs/PLAN-RECUPERACION-PRESENTACION.md antes de modificar la red.")
+    sys.exit(1)
 PY
     ;;
   server)

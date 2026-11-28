@@ -1,24 +1,32 @@
 # Lunes · encendido y comprobación
 
-1. Enciende la VM `sistemas` y espera a que `systemctl is-active k3s` indique `active`. Enciende la VM `k3s-agent-edgar` y abre la distribución WSL2 existente en la laptop sustituta. Comprueba `systemctl is-active k3s-agent` en ambos agentes. Si una unidad existente sigue inactiva, inicia esa unidad con `sudo systemctl start`.
-2. Desde el servidor, con el contexto existente, comprueba:
+Usa los dos equipos y la instalación actual. Conéctalos a una red que permita comunicación entre ambos. Mantén el agente de la laptop sustituta, donde están siete volúmenes del catálogo.
 
-   ```bash
-   kubectl get nodes
-   kubectl -n catalog get deploy,pods,pvc
-   kubectl -n kube-system get svc traefik
-   kubectl -n flux-system get gitrepositories,kustomizations
-   ```
-
-   Espera 3 nodos `Ready`, web y API a 3/3, 20 PVC `Bound`, VIP en Traefik y la fuente y reconciliación local de Flux `Ready`. Comprueba también los pods de Galera, MaxScale, MongoDB, Redis, RabbitMQ y el worker.
-
-3. Desde Windows, abre el catálogo con la CA del laboratorio ya confiada. Usa la VIP observada y una copia de la CA pública del laboratorio:
+1. Enciende la VM `sistemas` y luego la VM `k3s-agent-edgar`. Comprueba `systemctl is-active k3s` en la primera y `systemctl is-active k3s-agent` en la segunda. En PowerShell de la laptop sustituta ejecuta:
 
    ```powershell
-   $vip = Read-Host 'VIP de Traefik'
-   curl.exe -fsS --cacert .\lab-ca.crt --resolve "catalog.lab.test:443:${vip}" https://catalog.lab.test/api/health/deep
+   wsl.exe -d K3s-Daniela-Lab -- systemctl is-active k3s-agent
    ```
 
-   Comprueba HTTP 200 y salud de SQL, MongoDB y caché. Si la VIP no responde en la red disponible, registra el bloqueo y revisa el [plan de recuperación de red](PLAN-RECUPERACION-PRESENTACION.md).
+   Si una de las unidades existentes está inactiva, usa `sudo systemctl start k3s` en el servidor o `sudo systemctl start k3s-agent` en el agente correspondiente. En Windows, abre WSL con `wsl.exe -d K3s-Daniela-Lab` antes de iniciar el agente.
 
-Mantén activo `catalog-agent-daniela` en la laptop sustituta. Sus siete PVC locales dependen de ese nodo. La demostración usa la instalación existente y se limita a comprobaciones de estado y una consulta de salud.
+2. En `sistemas`, desde el repositorio:
+
+   ```bash
+   bash scripts/k3s-arranque-verificacion.sh
+   ```
+
+   Espera `ARRANQUE: OK`. El script comprueba los tres nodos, los 20 PVC, los servicios, la portada y la consulta de productos con TLS. Si un agente todavía está arrancando, espera a que esté activo y vuelve a ejecutar el script. La línea `Windows` muestra las direcciones detectadas.
+
+3. Desde Windows, con la copia local de la CA pública `lab-ca.crt`, ejecuta:
+
+   ```powershell
+   $ip = Read-Host 'VIP indicada por el script'
+   $puerto = 443
+   curl.exe -fsS --noproxy '*' --connect-timeout 5 --max-time 10 --cacert .\lab-ca.crt --resolve "catalog.lab.test:${puerto}:${ip}" "https://catalog.lab.test:${puerto}/api/health/deep"
+   curl.exe -fsS --noproxy '*' --connect-timeout 5 --max-time 10 --cacert .\lab-ca.crt --resolve "catalog.lab.test:${puerto}:${ip}" "https://catalog.lab.test:${puerto}/api/products/cheapest"
+   ```
+
+   Comprueba que los tres campos de salud sean `true` y que la consulta devuelva productos. Abre `https://catalog.lab.test` en el navegador si el nombre resuelve a la VIP y Windows confía en la CA. Para verificar desde Windows la resolución y el acceso por SSH al servidor, usa `Resolve-DnsName catalog.lab.test` y `Test-NetConnection <IP_SERVIDOR> -Port 22`.
+
+   Si falla la VIP, repite ambas sondas con la **IP del servidor** y el **puerto NodePort** de la línea `Windows`. Se conserva el nombre TLS `catalog.lab.test`. Si fallan ambas rutas o cambió la IP registrada del servidor, usa el [diagnóstico de red](PLAN-RECUPERACION-PRESENTACION.md). NodePort requiere que Windows pueda alcanzar la IP del servidor, incluso si la VIP no está disponible.

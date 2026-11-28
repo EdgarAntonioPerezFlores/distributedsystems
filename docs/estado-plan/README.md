@@ -89,7 +89,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/observab
 | 6.3 Agente y gateway OTel y exportación | Parcial | Agente y gateway Ready. Tempo y Loki devolvieron datos y Mimir devolvió métricas RabbitMQ. Falta verificar la cobertura completa y la continuidad de la ingesta. |
 | 6.4 Dashboards y alertas operativas | Parcial | Dashboard de seis paneles disponible y alertas RabbitMQ verificadas. Quedan pendientes los paneles de caché, Galera y saturación. |
 | 6.5 SLO y alertas burn-rate | Realizado | Grafana evalúa disponibilidad de 99,9 % y un objetivo de 99 % de peticiones de API dentro de 250 ms. Las reglas alertan a 14,4 veces el presupuesto en ventanas de 5 min y 1 h. Promtool verificó tráfico sano, un incidente sostenido y ausencia de tráfico. |
-| 6.6 Nagios externo como monitor K3s | Parcial | Nagios anterior monitoriza Compose; no se probó monitoreo externo continuo de K3s. |
+| 6.6 Nagios externo como monitor K3s | Realizado | Nagios ejecuta fuera de Kubernetes tres sondas periódicas, con HTTP 200 del ingreso, vigencia de TLS y conectividad TCP a la API. El monitor está en Docker en la misma VM y usa las direcciones de la LAN probada. [Registro](../evidencias/arranque-lunes/nagios.txt). |
 
 ## Fase 7 — Seguridad
 
@@ -178,3 +178,9 @@ Se prepararon dos comprobaciones que no modifican el clúster:
 Las funciones que necesitan credenciales o recursos externos no se declaran terminadas: backend remoto de Terraform con bloqueo, autenticación OIDC, promoción GitOps con permisos de escritura, Wazuh completo en K3s y tres servidores distribuidos. Tampoco se ejecutó la prueba de caída completa del agente porque siguen sin comprobarse las copias de sus volúmenes y el acceso al hipervisor.
 
 Estos cambios son de código, configuración declarativa y documentación; no equivalen a pruebas de salud posteriores sobre el clúster principal.
+
+## Ensayo de entrega
+
+Comprobamos las dos rutas HTTPS en la red de casa. El script detectó la IP LAN y la VIP, consultó SQL, MongoDB y Redis, comprobó RabbitMQ y leyó productos. Una reseña de prueba quedó visible una sola vez tras dos envíos con la misma clave. El inventario mantuvo los 20 volúmenes distribuidos 7/7/6. [Comandos y resultados](../evidencias/arranque-lunes/README.md).
+
+La simulación de direcciones se hizo sin escribir configuración. Falta el ensayo con la red universitaria y los dos equipos. El arranque completo queda pendiente hasta disponer de copias recuperables de los PV y de acceso al hipervisor. MongoDB usa imágenes que pueden requerir el registro externo si se recrean sus contenedores. [Guía de encendido y contingencia](../GUIA-EJECUCION-UNIVERSIDAD-30NOV.md).

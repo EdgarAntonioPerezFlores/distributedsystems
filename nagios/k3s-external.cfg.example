@@ -1,26 +1,53 @@
-# Replace addresses before enabling in the existing Nagios host.
+# Monitor externo. Resuelve catalog.lab.test y k3s-api.lab.test desde el host de Nagios.
 define host {
   use generic-host
+  max_check_attempts 3
   host_name catalog-k3s-lan
   address catalog.lab.test
+  check_command check_k3s_port!443
+  notifications_enabled 0
+}
+define host {
+  use generic-host
+  max_check_attempts 3
+  host_name catalog-k3s-api
+  address k3s-api.lab.test
+  check_command check_k3s_port!6443
+  notifications_enabled 0
 }
 define service {
   use generic-service
   host_name catalog-k3s-lan
-  service_description Catalog readiness through ingress
+  service_description Catalog HTTPS
   check_command check_https_catalog
+  check_interval 1
+  notifications_enabled 0
+}
+define service {
+  use generic-service
+  host_name catalog-k3s-lan
+  service_description Certificate expiry
+  check_command check_catalog_cert
+  check_interval 1
+  notifications_enabled 0
+}
+define service {
+  use generic-service
+  host_name catalog-k3s-api
+  service_description Kubernetes API TCP
+  check_command check_k3s_port!6443
+  check_interval 1
+  notifications_enabled 0
 }
 define command {
   command_name check_https_catalog
-  command_line $USER1$/check_http -H $HOSTADDRESS$ -S --sni -u /api/readyz -e 200
-}
-define service {
-  use generic-service
-  host_name catalog-k3s-lan
-  service_description TLS expiry
-  check_command check_catalog_cert
+  command_line $USER1$/check_http -H $HOSTADDRESS$ -S --sni -u /api/health/deep -e "200 OK" -t 6
 }
 define command {
   command_name check_catalog_cert
-  command_line $USER1$/check_http -H $HOSTADDRESS$ -S --sni -C 15,5
+  command_line $USER1$/check_http -H $HOSTADDRESS$ -S --sni -C 15,5 -t 6
+}
+define command {
+  command_name check_k3s_port
+  command_line $USER1$/check_tcp -H $HOSTADDRESS$ -p $ARG1$ -t 6
 }

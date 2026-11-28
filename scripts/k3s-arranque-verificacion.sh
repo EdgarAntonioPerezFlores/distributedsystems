@@ -1,140 +1,156 @@
 #!/usr/bin/env bash
-# Verificación ordenada de arranque del laboratorio (solo lectura). Úsese el viernes 27, el lunes 30 y tras cualquier reinicio o cambio de red.
-#   bash scripts/k3s-arranque-verificacion.sh        (LAN_IFACE=enp0s9 por defecto; LAB_VIP opcional)
-# Salida: tabla PASS/WARN/FAIL y código != 0 si hay algún FAIL real.
-set -uo pipefail
-: "${KUBECONFIG:=$HOME/.kube/catalog-dev}"; export KUBECONFIG
+# Comprueba la instalación existente sin modificar el clúster.
+set -eu
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/catalog-dev}"
 export PATH="$HOME/.local/bin:$PATH"
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LAN_IFACE="${LAN_IFACE:-}"
-if [[ -z "$LAN_IFACE" ]]; then
-  if ip -4 -o addr show dev enp0s9 2>/dev/null | grep -q 'inet '; then
-    LAN_IFACE="enp0s9"
-  else
-    LAN_IFACE="$(ip -4 -o addr show up 2>/dev/null | awk '$2 !~ /^(lo|docker.*|br-.*|cni.*|flannel.*|veth.*|virbr.*)$/ && $4 !~ /^10\.0\.2\./ {print $2; exit}')"
-    LAN_IFACE="${LAN_IFACE:-enp0s9}"
-  fi
-fi
-res=(); fail=0
-reg() {
-  res+=("$(printf '%-6s %-38s %s' "$1" "$2" "$3")")
-  if [[ "$1" == "FAIL" ]]; then
-    fail=$((fail + 1))
-  fi
-  return 0
-}
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec python3 - "$root" "$@" <<'PY'
+import argparse
+import base64
+import ipaddress
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
 
-# 1. Red local: la IP actual debe coincidir con la que K3s tiene registrada
-cidr_actual="$(ip -4 -o addr show dev "$LAN_IFACE" 2>/dev/null | awk '{print $4; exit}')"
-ip_actual="${cidr_actual%%/*}"
-if [[ -z "$ip_actual" ]]; then
-  reg FAIL "IP en $LAN_IFACE" "sin dirección IPv4 (¿cable/Wi-Fi/puente de la VM?)"
-fi
-nodo_ip="$(kubectl get node catalog-server-1 -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}' 2>/dev/null)"
-if [[ -z "$nodo_ip" ]]; then
-  reg FAIL "API de K3s" "no responde (sudo systemctl status k3s; si cambió la IP: scripts/k3s-actualizar-ip-lan.sh)"
-elif [[ "$ip_actual" == "$nodo_ip" ]]; then
-  reg PASS "IP servidor = IP registrada" "$ip_actual"
-else
-  reg FAIL "IP servidor = IP registrada" "actual=$ip_actual registrada=$nodo_ip -> scripts/k3s-actualizar-ip-lan.sh server"
-fi
+parser = argparse.ArgumentParser(description="Verificación de entrega desde el servidor K3s")
+parser.add_argument("root", type=Path, help=argparse.SUPPRESS)
+parser.add_argument("--nodeport", action="store_true", help="prueba solo la ruta alternativa HTTPS")
+args = parser.parse_args()
+failed = False
 
-# 2. Nodos
-total="$(kubectl get nodes --no-headers 2>/dev/null | wc -l)"
-listos="$(kubectl get nodes --no-headers 2>/dev/null | awk '$2=="Ready"' | wc -l)"
-if (( total > 0 && listos == total )); then
-  reg PASS "Nodos Ready" "$listos/$total"
-else
-  reg FAIL "Nodos Ready" "$listos/$total"
-fi
 
-# 3. Pods críticos de infraestructura y operadores
-for ns in kube-system metallb-system cert-manager flux-system operators rabbitmq-system; do
-  malos="$(kubectl -n "$ns" get pods --no-headers 2>/dev/null | awk '$3!="Running" && $3!="Completed"' | wc -l)"
-  if (( malos == 0 )); then
-    reg PASS "Pods en $ns" "todos Running"
-  else
-    reg FAIL "Pods en $ns" "$malos no Running"
-  fi
-done
+def report(ok, label, detail="", *, warning=False):
+    global failed
+    failed |= not ok and not warning
+    print(f"{'PASS' if ok else 'WARN' if warning else 'FAIL'} {label} {detail}".rstrip())
 
-# 4. MetalLB / Traefik / VIP en la misma subred que los nodos
-vip="$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null)"
-pool="$(kubectl -n metallb-system get ipaddresspool lab -o jsonpath='{.spec.addresses[0]}' 2>/dev/null | cut -d/ -f1)"
-if [[ -n "$vip" && "$vip" == "$pool" ]]; then
-  reg PASS "VIP Traefik = pool MetalLB" "$vip"
-else
-  reg FAIL "VIP Traefik = pool MetalLB" "svc=${vip:-ninguna} pool=${pool:-?} -> scripts/k3s-actualizar-ip-lan.sh vip"
-fi
-if [[ -n "$vip" && -n "$cidr_actual" ]]; then
-  net_info="$(python3 -c 'import ipaddress,sys; net=ipaddress.ip_interface(sys.argv[2]).network; ok=ipaddress.ip_address(sys.argv[1]) in net; print(("1|" if ok else "0|")+str(net))' "$vip" "$cidr_actual" 2>/dev/null || echo "0|?")"
-  if [[ "${net_info%%|*}" == "1" ]]; then
-    reg PASS "VIP en la subred del nodo" "${net_info#*|}"
-  else
-    reg FAIL "VIP en la subred del nodo" "VIP $vip fuera de ${net_info#*|}"
-  fi
-fi
 
-# 5. HTTPS con validación TLS real (VIP y, si falla, contingencia por NodePort)
-if [[ ! -s /tmp/lab-ca.crt ]]; then
-  if [[ -s "$ROOT/results/lab-ca.crt" ]]; then
-    cp -f "$ROOT/results/lab-ca.crt" /tmp/lab-ca.crt && chmod 644 /tmp/lab-ca.crt
-  else
-    kubectl -n cert-manager get secret lab-ca-key-pair -o jsonpath='{.data.tls\.crt}' 2>/dev/null | base64 -d > /tmp/lab-ca.crt && chmod 644 /tmp/lab-ca.crt
-  fi
-fi
-code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 --cacert /tmp/lab-ca.crt --resolve "catalog.lab.test:443:${vip:-127.0.0.1}" https://catalog.lab.test/ 2>/dev/null)"
-if [[ "$code" == "200" ]]; then
-  reg PASS "HTTPS por VIP (TLS real)" "HTTP 200"
-else
-  np="$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.ports[?(@.port==443)].nodePort}' 2>/dev/null)"
-  code2="$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 --cacert /tmp/lab-ca.crt --resolve "catalog.lab.test:${np:-0}:${ip_actual:-127.0.0.1}" "https://catalog.lab.test:${np:-0}/" 2>/dev/null)"
-  if [[ "$code2" == "200" ]]; then
-    reg WARN "HTTPS por VIP" "falla ($code); NodePort ${np} OK -> L2/ARP bloqueado en esta red"
-  else
-    reg FAIL "HTTPS" "VIP=$code NodePort=$code2"
-  fi
-fi
+def run(command):
+    return subprocess.run(command, capture_output=True, text=True, timeout=20, check=True).stdout
 
-# 6. Controladores FluxCD
-if kubectl -n flux-system get deploy --no-headers 2>/dev/null | awk '$2!="1/1"' | grep -q .; then
-  reg FAIL "Controladores Flux" "alguno no está 1/1"
-else
-  reg PASS "Controladores Flux" "4/4"
-fi
 
-# 7. Bloque 11 (si ya está desplegado)
-if kubectl -n catalog get mariadb galera >/dev/null 2>&1; then
-  malos="$(kubectl -n catalog get pods --no-headers 2>/dev/null | awk '$3!="Running" && $3!="Completed"' | wc -l)"
-  if (( malos == 0 )); then
-    reg PASS "Pods de catalog (Bloque 11)" "todos Running"
-  else
-    reg FAIL "Pods de catalog (Bloque 11)" "$malos no Running"
-  fi
-  w="$(kubectl -n catalog exec galera-0 -c mariadb -- sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -N -e "SHOW STATUS LIKE \"wsrep_cluster_size\"" 2>/dev/null | cut -f2' 2>/dev/null)"
-  if [[ "$w" == "3" ]]; then
-    reg PASS "wsrep_cluster_size" "3"
-  else
-    reg FAIL "wsrep_cluster_size" "${w:-sin lectura} (esperado 3; tras apagado completo ver docs/PLAN-RECUPERACION-PRESENTACION.md)"
-  fi
-else
-  reg WARN "Bloque 11" "no desplegado todavía (requiere 3 nodos Ready)"
-fi
+def kube(*command):
+    return run(["kubectl", "--request-timeout=8s", *command])
 
-# 8. Docker Compose original intacto
-if command -v docker >/dev/null 2>&1 && docker ps >/dev/null 2>&1; then
-  up="$(docker ps --format '{{.Names}}' | wc -l)"
-  gal="$(docker ps --filter name=galera --filter status=running --format '{{.Names}}' | grep -vc check || true)"
-  reg PASS "Contenedores Compose Up" "$up (Galera originales en ejecución: $gal, esperado 0)"
-fi
 
-printf '\n%-6s %-38s %s\n' ESTADO COMPROBACIÓN DETALLE
-printf '%s\n' "${res[@]}"
-echo
-if (( fail == 0 )); then
-  echo "ARRANQUE: OK"
-  exit 0
-else
-  echo "ARRANQUE: ${fail} FALLO(S): ver docs/PLAN-RECUPERACION-PRESENTACION.md"
-  exit 1
-fi
+def resources(*command):
+    return json.loads(kube(*command, "-o", "json"))
+
+
+def https(address, port, ca):
+    hostname = "catalog.lab.test"
+    common = ["curl", "--disable", "--fail", "--silent", "--show-error", "--max-time", "5",
+              "--noproxy", hostname, "--cacert", str(ca),
+              "--resolve", f"{hostname}:{port}:{address}"]
+    base = f"https://{hostname}:{port}"
+    if "<html" not in run([*common, base + "/"]).lower():
+        raise ValueError("la portada no devolvió HTML")
+    health = json.loads(run([*common, base + "/api/health/deep"]))
+    if any(health.get(key) is not True for key in ("sql", "mongo", "cache")):
+        raise ValueError("SQL, MongoDB o Redis sin confirmar")
+    products = json.loads(run([*common, base + "/api/products/cheapest"]))
+    if not isinstance(products, list) or not products:
+        raise ValueError("la consulta de productos no devolvió una lista con datos")
+    return len(products)
+
+
+try:
+    nodes = {n["metadata"]["name"]: n["status"] for n in resources("get", "nodes")["items"]}
+    names = {"catalog-server-1", "k3s-agent-edgar", "catalog-agent-daniela"}
+    ready = {name for name, status in nodes.items() if any(
+        cond["type"] == "Ready" and cond["status"] == "True" for cond in status["conditions"]
+    )}
+    report(names <= ready, "Nodos", f"{len(ready & names)}/3 Ready")
+    server_ip = next((a["address"] for a in nodes.get("catalog-server-1", {}).get(
+        "addresses", []) if a["type"] == "InternalIP"), "")
+    addresses = json.loads(run(["ip", "-j", "-4", "addr", "show", "up"]))
+    iface = os.environ.get("LAN_IFACE")
+    local = next((ipaddress.ip_interface(f'{a["local"]}/{a["prefixlen"]}')
+                  for link in addresses if not iface or link["ifname"] == iface
+                  for a in link.get("addr_info", []) if a["local"] == server_ip), None)
+    report(local is not None, "IP del servidor", server_ip or "InternalIP sin confirmar")
+
+    for ns, expected in {
+        "catalog": {"web": 3, "api": 3, "worker": 1, "galera": 3, "sql-proxy": 2,
+                    "reviews": 3, "cache-node": 3, "broker-server": 3},
+        "flux-system": {"source-controller": 1, "kustomize-controller": 1,
+                        "helm-controller": 1, "notification-controller": 1},
+        "kube-system": {"traefik": 1},
+        "metallb-system": {"metallb-controller": 1, "metallb-speaker": None},
+    }.items():
+        workloads = {w["metadata"]["name"]: w for w in
+                     resources("-n", ns, "get", "deploy,sts,ds")["items"]}
+        for name, replicas in expected.items():
+            workload = workloads.get(name, {})
+            status = workload.get("status", {})
+            count = status.get("numberReady" if workload.get("kind") == "DaemonSet"
+                               else "readyReplicas", 0)
+            if replicas is None:
+                replicas = status.get("desiredNumberScheduled", 0)
+            report(replicas > 0 and count == replicas, f"{ns}/{name}", f"{count}/{replicas} Ready")
+
+    claims = resources("-n", "catalog", "get", "pvc")["items"]
+    bound = sum(c["status"].get("phase") == "Bound" and bool(c["spec"].get("volumeName"))
+                for c in claims)
+    report(bound == len(claims) == 20, "PVC del catálogo", f"{bound}/{len(claims)} Bound")
+
+    try:
+        galera = kube("-n", "catalog", "exec", "galera-0", "-c", "mariadb", "--", "sh", "-c",
+                      'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -N -e '
+                      '"SHOW STATUS WHERE Variable_name IN (\'wsrep_cluster_size\',\'wsrep_cluster_status\','
+                      '\'wsrep_local_state_comment\')"')
+        state = dict(line.split("\t", 1) for line in galera.splitlines())
+        report(state == {"wsrep_cluster_size": "3", "wsrep_cluster_status": "Primary",
+                         "wsrep_local_state_comment": "Synced"}, "Galera",
+               " ".join(state.values()))
+    except (subprocess.SubprocessError, ValueError):
+        report(False, "Galera", "consulta wsrep fallida")
+    try:
+        kube("-n", "catalog", "exec", "broker-server-0", "-c", "rabbitmq", "--",
+             "rabbitmq-diagnostics", "-q", "check_running")
+        report(True, "RabbitMQ", "check_running")
+    except subprocess.SubprocessError:
+        report(False, "RabbitMQ", "check_running falló")
+
+    traefik = resources("-n", "kube-system", "get", "svc", "traefik")
+    vip = os.environ.get("LAB_VIP") or next(
+        (entry.get("ip") for entry in traefik.get("status", {}).get("loadBalancer", {}).get("ingress", [])
+         if entry.get("ip")), "")
+    port = next((p.get("nodePort") for p in traefik["spec"]["ports"] if p["port"] == 443), None)
+    print(f"Windows  VIP={vip or 'sin asignar'}  NodePort={server_ip or '?'}:{port or '?'}")
+    with tempfile.TemporaryDirectory(prefix="catalog-ca-") as temporary:
+        setting = os.environ.get("CURL_CA_BUNDLE")
+        candidates = [Path(setting)] if setting else [Path("/tmp/lab-ca.crt"),
+                                                       args.root / "results/lab-ca.crt"]
+        ca = next((path for path in candidates if path.is_file() and path.stat().st_size), None)
+        if setting and ca is None:
+            raise ValueError("CURL_CA_BUNDLE no apunta a un certificado legible")
+        if ca is None:
+            ca = Path(temporary) / "lab-ca.crt"
+            ca.write_bytes(base64.b64decode(kube("-n", "cert-manager", "get", "secret",
+                                                "lab-ca-key-pair", "-o",
+                                                "jsonpath={.data.tls\\.crt}"), validate=True))
+        endpoints = []
+        if not args.nodeport:
+            endpoints.append(("VIP", vip, 443))
+        endpoints.append(("NodePort", server_ip if local else "", port))
+        for label, address, target_port in endpoints:
+            try:
+                if not address or not target_port:
+                    raise ValueError("ruta sin asignar")
+                count = https(str(ipaddress.IPv4Address(address)), target_port, ca)
+                report(True, f"HTTPS {label}", f"portada, SQL/MongoDB/Redis y {count} productos")
+                break
+            except (subprocess.SubprocessError, ValueError) as error:
+                detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) else str(error)
+                report(False, f"HTTPS {label}", detail, warning=label == "VIP")
+except subprocess.CalledProcessError as error:
+    report(False, "Consulta de arranque", error.stderr.strip())
+except (subprocess.SubprocessError, OSError, KeyError, ValueError) as error:
+    report(False, "Consulta de arranque", str(error))
+
+print("ARRANQUE: FAIL" if failed else "ARRANQUE: OK")
+raise SystemExit(int(failed))
+PY

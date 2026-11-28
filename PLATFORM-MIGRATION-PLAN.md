@@ -145,7 +145,7 @@ Use cases to implement:
 - [ ] Dashboards: RED metrics per service, cache hit rate, Galera cluster
   health, RabbitMQ depth, node/pod saturation. Alerts via Grafana/Alertmanager.
 - [x] Define SLOs (e.g. p95 latency, availability) and burn-rate alerts.
-- [ ] Nagios: keep as an **external** black-box monitor (HTTP, TLS expiry,
+- [x] Nagios: keep as an **external** black-box monitor (HTTP, TLS expiry,
   Kubernetes API reachability) outside the cluster, porting checks from
   [architecture.cfg](./nagios/architecture.cfg). Avoid duplicating in-cluster
   metrics alerting.
