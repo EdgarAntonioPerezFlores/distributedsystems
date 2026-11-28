@@ -17,6 +17,7 @@
 - **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).
 - **Comprobación previa al lunes** · [Salud, red, respaldos, caché y captura NodePort](preflight-lunes/README.md).
 - **Cierre final (2.5)** · [NetworkPolicies por capa en producción](cierre-final/netpol-2.5.txt).
+- **Cierre final (7.4)** · [Hardening PSA, RBAC y postura K3s](cierre-final/hardening-7.4.txt).
 
 ## Sesión K3s
 
