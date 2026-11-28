@@ -52,7 +52,8 @@ jobs:
             echo 'FAIL: se admitio imagen sin firma' >&2
             exit 1
           fi
-          grep -Eiq 'signature|verify|denied|policy|admission|image' "$RUNNER_TEMP/denial.out"
+          cat "$RUNNER_TEMP/denial.out"
+          grep -Eiq 'kyverno|catalog-signed-images' "$RUNNER_TEMP/denial.out"
           echo 'PASS: imagen firmada admitida; imagen sin firma rechazada por Kyverno'
       - name: Diagnostico reducido
         if: failure()
