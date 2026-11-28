@@ -1,5 +1,7 @@
 # Evidencias verificables
 
+[Galería de cierre](adjuntos-cierre/README.md) con las capturas de PowerShell y Nagios y el registro de la incidencia de pantalla.
+
 ## Sesión K3s
 
 Las marcas UTC y los nombres de archivo identifican cada ejecución. El nombre histórico `windows-daniela` identifica la función del recolector. El equipo real fue la laptop sustituta, en una prueba local.
@@ -16,7 +18,7 @@ Las marcas UTC y los nombres de archivo identifican cada ejecución. El nombre h
 | Windows local | [Resumen](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/16-cliente-windows-daniela.txt), [seis corridas y CSV](sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/) |
 | Cronología | [Historial de etapas](sesiones/sesion-20261127T205339Z-163583-172369/HISTORIAL-ETAPAS.log), [recursos y eventos](sesiones/sesion-20261127T205339Z-163583-172369/finalizar-20261127T234739Z-255268-669690/17-recursos-y-eventos.txt) |
 
-Se conserva una copia de cada medición Windows. Los textos publicados ocultan rutas personales y convierten los registros UTF-16 a UTF-8. Los originales, las capturas Windows con rutas visibles y los archivos auxiliares se guardan localmente fuera de Git con un inventario SHA-256. Las entradas PNG de los índices generados describen la captura original. La captura con cuadros rosas o morados queda pendiente de identificar.
+Se conserva una copia de cada medición Windows. Los textos publicados ocultan rutas personales y convierten los registros UTF-16 a UTF-8. Los originales de las capturas Windows, que contienen rutas visibles, y los archivos auxiliares se guardan localmente fuera de Git con un inventario SHA-256. Las entradas PNG de los índices generados describen la captura original.
 
 ## Docker Compose
 
