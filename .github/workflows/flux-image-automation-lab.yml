@@ -1,0 +1,135 @@
+name: Flux image automation - prueba aislada
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/flux-image-automation-lab.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  packages: read
+concurrency:
+  group: flux-image-lab
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear rama temporal desde HEAD
+        env:
+          LAB_BRANCH: flux-image-lab-${{ github.run_id }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$LAB_BRANCH"
+          git commit --allow-empty -m 'test(flux): origen para image automation'
+          echo "LAB_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git push origin "HEAD:refs/heads/$LAB_BRANCH"
+      - name: Instalar K3s y controladores Flux temporales
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+          curl -fsSL https://github.com/fluxcd/flux2/releases/download/v2.5.1/flux_2.5.1_linux_amd64.tar.gz -o /tmp/flux.tar.gz
+          mkdir -p /tmp/flux-cli
+          tar -xzf /tmp/flux.tar.gz -C /tmp/flux-cli flux
+          sudo install -m 0755 /tmp/flux-cli/flux /usr/local/bin/flux
+          k3d cluster create flux-image --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik@server:*' --wait
+          flux install --components=source-controller,kustomize-controller --components-extra=image-reflector-controller,image-automation-controller
+          for controller in source-controller image-reflector-controller image-automation-controller; do
+            kubectl -n flux-system rollout status "deploy/$controller" --timeout=240s
+          done
+      - name: Configurar repositorios de prueba y credenciales efimeras
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAB_BRANCH: flux-image-lab-${{ github.run_id }}
+        run: |
+          kubectl -n flux-system create secret generic git-lab --from-literal=username="$GITHUB_ACTOR" --from-literal=password="$GH_TOKEN"
+          kubectl -n flux-system create secret docker-registry ghcr-lab --docker-server=ghcr.io --docker-username="$GITHUB_ACTOR" --docker-password="$GH_TOKEN"
+          cat <<YAML | kubectl apply -f -
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: GitRepository
+          metadata:
+            name: flux-image-lab
+            namespace: flux-system
+          spec:
+            interval: 1m
+            url: https://github.com/EdgarAntonioPerezFlores/distributedsystems.git
+            secretRef: {name: git-lab}
+            ref: {branch: $LAB_BRANCH}
+          ---
+          apiVersion: image.toolkit.fluxcd.io/v1beta2
+          kind: ImageRepository
+          metadata:
+            name: catalog-api
+            namespace: flux-system
+          spec:
+            interval: 1m
+            image: ghcr.io/edgarantonioperezflores/distributedsystems-api
+            secretRef: {name: ghcr-lab}
+          ---
+          apiVersion: image.toolkit.fluxcd.io/v1beta2
+          kind: ImagePolicy
+          metadata:
+            name: catalog-api
+            namespace: flux-system
+          spec:
+            imageRepositoryRef: {name: catalog-api}
+            policy: {semver: {range: '>=1.0.0'}}
+          ---
+          apiVersion: image.toolkit.fluxcd.io/v1beta2
+          kind: ImageUpdateAutomation
+          metadata:
+            name: flux-image-lab
+            namespace: flux-system
+          spec:
+            interval: 1m
+            sourceRef: {kind: GitRepository, name: flux-image-lab}
+            git:
+              checkout: {ref: {branch: $LAB_BRANCH}}
+              commit:
+                author: {name: flux-lab, email: flux@localhost}
+                messageTemplate: 'test(flux): actualizar tag de imagen'
+              push: {branch: $LAB_BRANCH}
+            update: {path: ./deploy/overlays/prod, strategy: Setters}
+          YAML
+      - name: Comprobar ImagePolicy y commit real creado por Flux
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAB_BRANCH: flux-image-lab-${{ github.run_id }}
+        run: |
+          kubectl -n flux-system wait --for=condition=Ready gitrepository/flux-image-lab --timeout=240s
+          kubectl -n flux-system wait --for=condition=Ready imagerepository/catalog-api --timeout=300s
+          kubectl -n flux-system wait --for=condition=Ready imagepolicy/catalog-api --timeout=300s
+          selected=$(kubectl -n flux-system get imagepolicy catalog-api -o jsonpath='{.status.latestRef.tag}')
+          test -n "$selected"
+          echo "ImagePolicy selecciono etiqueta: $selected"
+          for _ in $(seq 1 36); do
+            current=$(gh api "repos/$GITHUB_REPOSITORY/branches/$LAB_BRANCH" --jq '.commit.sha' 2>/dev/null || true)
+            if [ -n "$current" ] && [ "$current" != "$LAB_COMMIT" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/contents/deploy/overlays/prod/kustomization.yaml?ref=$LAB_BRANCH" --jq '.content' | base64 -d > "$RUNNER_TEMP/prod-lab.yaml"
+              if grep -Fq "newTag: $selected" "$RUNNER_TEMP/prod-lab.yaml"; then
+                echo "PASS: ImageRepository -> ImagePolicy -> ImageUpdateAutomation -> commit Git temporal"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo 'ERROR: no hay commit con la etiqueta seleccionada' >&2
+          exit 1
+      - name: Diagnostico breve
+        if: failure()
+        run: |
+          if kubectl config current-context >/dev/null 2>&1; then
+            kubectl -n flux-system get gitrepositories,imagerepositories,imagepolicies,imageupdateautomations || true
+            kubectl -n flux-system logs deploy/image-automation-controller --tail=35 || true
+          fi
+      - name: Borrar rama temporal
+        if: always()
+        env:
+          LAB_BRANCH: flux-image-lab-${{ github.run_id }}
+        run: |
+          if git ls-remote --exit-code --heads origin "$LAB_BRANCH" >/dev/null 2>&1; then
+            git push origin --delete "$LAB_BRANCH"
+          fi
