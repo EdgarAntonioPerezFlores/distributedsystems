@@ -51,7 +51,10 @@ jobs:
           }
           variable "branch" { type = string }
           variable "github_user" { type = string }
-          variable "github_token" { type = string; sensitive = true }
+          variable "github_token" {
+            type = string
+            sensitive = true
+          }
 
           provider "flux" {
             kubernetes = {
@@ -73,6 +76,7 @@ jobs:
             components = ["source-controller", "kustomize-controller"]
           }
           HCL
+          terraform -chdir="$RUNNER_TEMP/flux-tf" fmt
           terraform -chdir="$RUNNER_TEMP/flux-tf" fmt -check
           terraform -chdir="$RUNNER_TEMP/flux-tf" init -input=false -backend=false
           terraform -chdir="$RUNNER_TEMP/flux-tf" validate
