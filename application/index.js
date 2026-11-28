@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { MongoClient } from "mongodb";
 import {required, createDbPool, mongoUri, mongoOptions} from './db.js';
 import {createCache} from './cache.js';
+import {waitForCacheWarmup} from './cache-warmup.js';
 import {randomUUID} from 'node:crypto';
 const broker=process.env.AMQP_URL ? await import('./events.js') : null;
 const bus=broker ? await broker.connectBroker() : null;
@@ -100,13 +101,12 @@ const start = async () => {
         }
         trace[trace.length - 1] = bypass ? "cache bypass" : (redis.ready() ? "redis (cache miss)" : "redis unavailable; SQL fallback");
         if(bus && !bypass && redis.ready()) {
-          await publish('catalog.refresh',{key:productsCacheKey});
-          for(let n=0;n<8;n++){
-            await new Promise(r=>setTimeout(r,50));
-            const warm=await redis.get(productsCacheKey);
-            if(warm) return sendJson(response,200,JSON.parse(warm),trace);
-          }
-          return sendJson(response,503,{error:'Catalog warming; retry shortly'},trace);
+          const warm = await waitForCacheWarmup({
+            refresh: () => publish('catalog.refresh',{key:productsCacheKey}),
+            read: () => redis.get(productsCacheKey),
+          });
+          if(warm) return sendJson(response,200,JSON.parse(warm),trace);
+          trace.push('cache refresh unavailable; SQL fallback');
         }
         trace.push("galera-via-proxy");
         const [products] = await pool.execute(
