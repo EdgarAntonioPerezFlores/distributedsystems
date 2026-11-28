@@ -123,7 +123,7 @@ Use cases to implement:
   `release` branch, with PR approval as the promotion gate.
 - [ ] **Image automation**: `ImageRepository`, `ImagePolicy`,
   `ImageUpdateAutomation` to update tags in Git.
-- [ ] **Dependency ordering**: `dependsOn` chain — operators → data tier →
+- [x] **Dependency ordering**: `dependsOn` chain — operators → data tier →
   queues → apps → observability configs.
 - [x] **Drift correction & rollback**: manual `kubectl` changes are reverted;
   rollback is `git revert`.
