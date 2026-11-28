@@ -5,12 +5,12 @@ contrastada con las casillas de [PLATFORM-MIGRATION-PLAN.md](../PLATFORM-MIGRATI
 Las etiquetas **Realizado** solo se aplican con ejecución y evidencia verificable.
 No se dan por realizadas pruebas de la universidad con evidencias de la red de casa.
 
-## Reglas obligatorias para cualquier agente
+## Procedimiento de operación
 
-**AHORRO DE TOKENS:** respuestas breves; leer solo archivos necesarios, no repetir
-explicaciones ni pruebas con PASS vigente; implementar, medir y documentar por lotes
-pequeños. Registrar comandos, resultados y limitaciones sin pegar logs enormes.
-Detener una tarea bloqueada y pasar a otra. Preferir scripts ya existentes.
+Reutilizar los scripts existentes, revisar solamente los archivos relevantes y no
+repetir ensayos que ya tengan evidencia vigente. Ejecutar y documentar lotes
+pequeños, con salidas resumidas y los registros íntegros en el área privada de
+evidencias. Si un requisito se bloquea, registrar la causa y continuar.
 
 Trabajar en el checkout K3s actual; **no mezclar** el repositorio histórico
 `/home/ed/distributedsystems`. Antes de escribir: revisar `git status`, HEAD y
@@ -20,7 +20,7 @@ trabajos ya publicados en GitHub.
 **PROTECCIÓN:** 20 PVC en tres nodos (7/7/6), con almacenamiento `local-path`.
 No borrar PV/PVC, no restablecer WSL, no hacer `docker compose down -v`, no escalar
 bases a cero, no desactivar quórum, no detener ni reiniciar nodos, no aplicar
-Terraform y no modificar credenciales productivas. No ejecutar pruebas de caída
+Terraform al clúster operativo y no modificar credenciales productivas. No ejecutar pruebas de caída
 de nodo ni apagado completo sin copias **restauradas y comprobadas**, control de
 las consolas de VirtualBox y ventana de recuperación. El lunes debe quedar solo
 encender y comprobar, sin implementar soluciones nuevas.
@@ -59,20 +59,6 @@ La auditoría offline no certifica el arranque sin Internet. Las verificaciones 
 sistema de archivos y el acceso a las VM siguen pendientes hasta ejecutar sus
 pruebas reales. Conservar las evidencias privadas fuera de Git si contienen
 claves, datos personales o rutas locales.
-
-## Instrucción compacta para Codex (pegar una vez)
-
-```text
-Continúa el checkout K3s. Lee docs/OPERACION-CIERRE-49.md y
-docs/estado-plan/README.md. MODO AHORRO DE TOKENS:
-lee solo archivos necesarios, no repitas PASS ni des logs largos.
-Avanza por lotes seguros; para cada requisito implementa, prueba,
-documenta evidencia y actualiza 49 casillas solo con PASS real.
-No toques PVC ni reinicies nodos ni hagas apply destructivo.
-Si falta infraestructura, registra el bloqueo y sigue.
-Cierra con salud 3/3 Ready, 20 PVC Bound, git diff/status
-y breve resumen de hechos y pendientes.
-```
 
 ## Criterio de cierre
 
