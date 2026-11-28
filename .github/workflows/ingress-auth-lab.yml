@@ -33,7 +33,13 @@ jobs:
       - name: Crear K3s temporal fuera de las VM
         run: |
           k3d cluster create auth-test --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --port '127.0.0.1:18080:80@loadbalancer' --wait
+          # Traefik se instala asíncronamente mediante Helm al iniciar K3s.
+          for attempt in $(seq 1 80); do
+            kubectl -n kube-system get deployment traefik >/dev/null 2>&1 && break
+            sleep 3
+          done
           kubectl -n kube-system rollout status deployment/traefik --timeout=240s
+          kubectl wait --for=condition=Established crd/ingressroutes.traefik.io --timeout=120s
       - name: Probar ruta real con valores de prueba reducidos
         env:
           ISOLATED_RUNNER: 'yes'
