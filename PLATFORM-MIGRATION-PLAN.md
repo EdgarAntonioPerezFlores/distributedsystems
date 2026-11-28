@@ -105,7 +105,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
 ### Phase 4 – CI/CD with GitHub Actions
 - [x] `ci.yml` on PRs: lint, unit tests, build images, Trivy image scan,
   `terraform validate`, `kubeconform` on manifests.
-- [ ] `release.yml` on `main`: build and push images to GHCR, sign with cosign,
+- [x] `release.yml` on `main`: build and push images to GHCR, sign with cosign,
   generate SBOM, then commit the new image tag to the GitOps path (or let Flux
   image automation do it).
 - [ ] Use OIDC to cloud/registry; no long-lived credentials in repo secrets
