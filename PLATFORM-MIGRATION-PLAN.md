@@ -127,7 +127,7 @@ Use cases to implement:
   queues → apps → observability configs.
 - [x] **Drift correction & rollback**: manual `kubectl` changes are reverted;
   rollback is `git revert`.
-- [ ] **Secrets**: SOPS (age) or External Secrets with Flux decryption.
+- [x] **Secrets**: SOPS (age) decryption by Flux, verified in an isolated K3s test with a disposable encrypted Secret. Real catalog Secrets have not been migrated.
 - [ ] **Notifications**: Flux `Provider`/`Alert` to Slack/GitHub commit status.
 
 ### Phase 6 – Observability (OpenTelemetry + LGTM)

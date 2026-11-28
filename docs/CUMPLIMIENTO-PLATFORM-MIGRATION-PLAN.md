@@ -75,7 +75,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | Cuatro controladores FluxCD operativos | **Comprobado:** cuatro controladores Ready en la sesión. |
 | Reconciliación Git v1→v2→rollback | **Comprobado localmente:** Gitea Smart HTTP, `GitRepository` y `Kustomization` Ready; [demostración](GITOPS-FLUXCD.md). |
 | Bootstrap completo GitHub/Terraform, promoción dev→prod | **No comprobado:** el catálogo principal se despliega directamente; la demo Flux está aislada y no representa promoción real entre entornos. |
-| ImageRepository/ImagePolicy/ImageUpdateAutomation, SOPS, notificaciones | **Pendiente:** falta comprobar el funcionamiento de estas opciones de extremo a extremo. |
+| ImageRepository/ImagePolicy/ImageUpdateAutomation, SOPS, notificaciones | **Parcial:** la [prueba aislada SOPS/age con Flux](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46167099177) terminó en PASS y eliminó su rama temporal. Automatización de imágenes y notificaciones siguen pendientes; los secretos reales no están migrados. |
 
 ### Fase 6 — OpenTelemetry y LGTM
 
@@ -93,7 +93,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | Wazuh manager, indexer, dashboard y agentes en cada nodo | **Parcial:** hay un manifiesto del [agente](../deploy/platform/wazuh/agent.yaml). Manager, indexer, dashboard y un agente probados en Docker aislado. Falta el DaemonSet en K3s. |
 | FIM, vulnerabilidades, rootcheck, auditoría, alertas | **Parcial:** se detectó e indexó un evento sintético en la demostración. Faltan FIM, rootcheck, vulnerabilidades y auditoría de K3s. |
 | Pod Security, no-root, FS read-only, RBAC, CIS | **Parcial:** configuramos controles de pods. Falta completar la evaluación CIS con kube-bench y comprobar que las políticas se apliquen en todos los namespaces. [Manifiestos](../deploy/base/apps.yaml). |
-| TLS cert-manager, usuarios mínimos, gestión de secretos | **Parcial:** TLS del ingreso verificado y Secrets de Kubernetes presentes; SOPS/External Secrets y mTLS no verificados (mTLS es opcional). |
+| TLS cert-manager, usuarios mínimos, gestión de secretos | **Parcial:** TLS del ingreso verificado y Secrets de Kubernetes presentes. SOPS/age fue demostrado solo en laboratorio aislado; los secretos reales requieren integración y revisión de privilegios (mTLS es opcional). |
 | Autenticación y rate limiting de API, Trivy, cosign/Kyverno, Dependabot | **Parcial:** existen componentes y workflows, pero no está probada toda la cadena de controles y políticas activas en el clúster. |
 
 ### Fase 8 — Corte y aceptación
