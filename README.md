@@ -13,6 +13,7 @@ La sesión de cierre registró **3/3 nodos Ready**, **6/6 rutas de malla**, **we
 Las pruebas de Windows fueron locales, desde la laptop sustituta. En rendimiento se observaron 29/30 respuestas correctas con un HTTP 503 y dos repeticiones de 30/30.
 
 - [Guía breve de encendido y verificación para el lunes](docs/GUIA-EJECUCION-UNIVERSIDAD-30NOV.md)
+- [Cumplimiento detallado del plan y motivos de los pendientes](docs/CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md)
 - [Arquitectura](docs/ARQUITECTURA.md) e [implementación](docs/AVANCES-IMPLEMENTACION-K3S.md)
 - [Demostración GitOps](docs/GITOPS-FLUXCD.md)
 - [Resultados](docs/RESULTADOS.md), [matriz K3s](docs/MATRIZ-PRUEBAS-PRESENCIALES.md) e [índice de evidencias](docs/evidencias/README.md)
