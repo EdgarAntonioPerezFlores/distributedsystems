@@ -9,17 +9,36 @@ on:
       pr_number:
         description: 'Número de PR para publicar sólo el resumen de plan (opcional)'
         required: false
-permissions: {contents: read, pull-requests: write, id-token: write}
+permissions: {contents: read}
 concurrency: {group: catalog-terraform, cancel-in-progress: false}
 jobs:
+  guard:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {contents: read, actions: read}
+    steps:
+      - uses: actions/checkout@v4
+        if: inputs.action == 'apply'
+        with: {persist-credentials: false}
+      - if: inputs.action == 'apply'
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 scripts/check-terraform-apply.py
+      - if: inputs.action == 'plan'
+        run: echo "Solicitud de planificación desde main"
   operate:
     # Never execute PR code on the admin machine. Protected GitHub Environment
     # must require a reviewer for apply. This workflow is for an existing cluster.
-    if: github.ref == 'refs/heads/main'
+    needs: guard
+    permissions: {contents: read, actions: read, pull-requests: write, id-token: write}
     runs-on: [self-hosted, catalog-admin]
     environment: '${{ inputs.action == ''apply'' && ''catalog-apply'' || ''catalog-plan'' }}'
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - if: inputs.action == 'apply'
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 scripts/check-terraform-apply.py
       - uses: hashicorp/setup-terraform@v3
       - uses: aws-actions/configure-aws-credentials@v4
         with: {role-to-assume: '${{ vars.STATE_ROLE_ARN }}', aws-region: '${{ vars.AWS_REGION }}'}

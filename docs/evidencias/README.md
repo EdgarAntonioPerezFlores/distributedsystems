@@ -4,6 +4,8 @@
 
 ## Capturas del cierre por fase
 
+- **Reconciliación y controles de entrega** · [Galera, Terraform, promoción y preflight](reconciliacion-galera/README.md).
+
 - **Recuperación de Galera y observabilidad** · [Galera 3/3 en Grafana](recuperacion-galera/grafana-galera.png), [traza completa en Tempo](recuperacion-galera/tempo-nueva.png), [UI con IDs OpenTelemetry](recuperacion-galera/ui-trace-id.png) y [registros](recuperacion-galera/README.md).
 
 - **Funcionamiento y almacenamiento** · [Catálogo en Firefox](mision-final/catalogo.png) y [salud de nodos, PVC, HTTPS y bases](mision-final/salud.txt).

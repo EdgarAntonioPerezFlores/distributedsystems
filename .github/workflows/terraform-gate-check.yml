@@ -1,0 +1,20 @@
+name: Controles de apply Terraform
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/terraform.yml
+      - .github/workflows/terraform-gate-check.yml
+      - scripts/check-terraform-apply.py
+      - tests/test_terraform_apply_gate.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar el rechazo de ejecuciones sin protección
+        run: python3 -B -m unittest discover -s tests -p test_terraform_apply_gate.py -v

@@ -1,0 +1,43 @@
+name: Auditoría CIS de K3s aislado
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/k3s-cis-lab.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Preparar K3s de la misma versión que el catálogo
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+          k3d cluster create cis-k3s --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik,servicelb@server:*' --wait
+      - name: Auditar sin remediación ni acceso al catálogo
+        run: |
+          node=k3d-cis-k3s-server-0
+          tool=$(docker create --network none aquasec/kube-bench:v0.16.0)
+          trap 'docker rm "$tool" >/dev/null' EXIT
+          mkdir -p "$RUNNER_TEMP/cis"
+          docker cp "$tool:/usr/local/bin/kube-bench" "$RUNNER_TEMP/cis/"
+          docker cp "$tool:/opt/kube-bench/cfg" "$RUNNER_TEMP/cis/"
+          docker cp "$RUNNER_TEMP/cis" "$node:/tmp/cis"
+          docker exec "$node" /tmp/cis/kube-bench run --benchmark k3s-cis-1.9 \
+            --config-dir /tmp/cis/cfg --config /tmp/cis/cfg/config.yaml \
+            --targets master,node,controlplane --json > "$RUNNER_TEMP/cis-report.json"
+          python3 - "$RUNNER_TEMP/cis-report.json" <<'PY'
+          import collections, json, sys
+          with open(sys.argv[1]) as report:
+              blocks=json.load(report)["Controls"]
+          totals=collections.Counter()
+          for block in blocks:
+              items=[r for group in block.get("tests",[]) for r in group.get("results",[])]
+              counts=collections.Counter(r["status"] for r in items)
+              totals.update(counts)
+              print(block["id"],dict(counts))
+          assert sum(totals.values()) > 0
+          print("Auditoría ejecutada, no certifica cumplimiento del catálogo:",dict(totals))
+          PY
