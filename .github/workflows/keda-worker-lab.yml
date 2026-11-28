@@ -1,0 +1,28 @@
+name: KEDA y RabbitMQ (laboratorio)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/keda-worker-lab.yml
+      - deploy/experiments/keda-worker/**
+      - tests/keda-worker-lab.py
+permissions:
+  contents: read
+jobs:
+  queue-depth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Iniciar k3d aislado
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+          k3d cluster create catalog-keda49 --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik,servicelb,metrics-server@server:*' --wait
+      - name: Instalar KEDA
+        run: |
+          helm upgrade --install keda keda --repo https://kedacore.github.io/charts --version 2.18.3 -n keda --create-namespace --wait --timeout 3m
+          kubectl -n keda get deployments
+      - name: Verificar escala con RabbitMQ real
+        run: python3 -u tests/keda-worker-lab.py

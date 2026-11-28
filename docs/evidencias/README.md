@@ -8,6 +8,7 @@
 - **Red y seguridad (2.5, 7.4)** · [Matriz aislada de DNS, permisos y bloqueos](mision-final/politicas.txt), sin captura de terminal.
 - **Observabilidad (6.2, 6.4)** · [Traza de reseña en Tempo](mision-final/tempo.png), [Nginx directo en Tempo](mision-final/tempo-nginx-directo.png), [dashboard RabbitMQ y RED](mision-final/grafana.png) y [consultas Mimir](mision-final/mimir.txt).
 - **Rendimiento y Nagios** · [Capturas históricas y logs](adjuntos-cierre/README.md).
+- **CI/CD y escalado** · [Laboratorios Jenkins y KEDA](laboratorios-entrega/README.md).
 - **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).
 
 ## Sesión K3s

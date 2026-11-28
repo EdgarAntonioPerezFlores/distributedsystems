@@ -112,7 +112,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
   where avoidable.
 - [ ] `terraform plan` comment on PRs; `apply` only from protected `main` with
   manual approval.
-- [ ] Optional Jenkins alternative is out of scope unless a self-hosted
+- [x] Optional Jenkins alternative is out of scope unless a self-hosted
   requirement appears.
 
 ### Phase 5 – GitOps with FluxCD

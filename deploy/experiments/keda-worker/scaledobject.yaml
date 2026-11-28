@@ -1,0 +1,37 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker-queues
+spec:
+  scaleTargetRef:
+    name: worker
+  pollingInterval: 5
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 30
+  triggers:
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        hostFromEnv: AMQP_URL
+        mode: QueueLength
+        queueName: reviews.created
+        value: "3"
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        hostFromEnv: AMQP_URL
+        mode: QueueLength
+        queueName: catalog.changed
+        value: "3"
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        hostFromEnv: AMQP_URL
+        mode: QueueLength
+        queueName: catalog.refresh
+        value: "3"

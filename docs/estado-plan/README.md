@@ -50,7 +50,7 @@ Evidencia principal: [consultar registros](../MATRIZ-PRUEBAS-PRESENCIALES.md).
 | 3.2 Worker y código publicador | Realizado | La API publica eventos y un worker procesa mensajes en el laboratorio. |
 | 3.3 Esquemas, exchanges, colas y DLQ en Git | Realizado | Los esquemas y recursos de mensajería están versionados. |
 | 3.4 Alertas de cola, consumo y DLQ | Realizado | El broker aislado produjo acumulación, ausencia de consumidor y ACK retenido. Promtool evaluó las expresiones publicadas con los conteos observados. Las notificaciones se verificaron antes con el receptor aislado y la DLQ real. |
-| 3.5 Escalado por cola con KEDA | Opcional | KEDA queda fuera del alcance ensayado. |
+| 3.5 Escalado por cola con KEDA | Parcial | ScaledObject de adopción optativa para las tres colas del worker. k3d local agotó la espera del servidor y revirtió el laboratorio. Se preparó una prueba con RabbitMQ real en runner aislado. |
 
 ## Fase 4 — GitHub Actions
 
@@ -62,7 +62,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/ci-regis
 | 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Realizado | `release.yml` construyó y publicó API/web en GHCR con firma Cosign, SBOM y etiquetas SHA y semver. La [ejecución aprobada](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165306426) también generó un commit automático que actualiza ambas etiquetas en `deploy/overlays/prod/kustomization.yaml` de la rama `catalog-promotion-12`. El [PR #3](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/3) está en borrador y NO se aplicó a producción; GitHub Actions carece de permisos para abrir PR automáticamente. |
 | 4.3 Autenticación OIDC | Parcial | OIDC previsto en Terraform, sin autenticación real hacia proveedor verificada. |
 | 4.4 Terraform plan/aplicación controlada | Parcial | workflow plan/apply preparado; faltan ejecución real en PR y comprobación de controles de protección. |
-| 4.5 Alternativa Jenkins | Opcional | el proyecto usa GitHub Actions y no requiere Jenkins. |
+| 4.5 Alternativa Jenkins | Realizado | Jenkins ejecutó en un nodo local aislado un job sobre el checkout, con tres validaciones de sintaxis y la comprobación de las 49 casillas. GitHub Actions conserva sus flujos. [Registro](../evidencias/laboratorios-entrega/jenkins.txt). |
 
 ## Fase 5 — FluxCD / GitOps
 
