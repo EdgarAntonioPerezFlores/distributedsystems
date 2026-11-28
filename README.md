@@ -13,6 +13,7 @@ Al cierre comprobamos **3/3 nodos Ready**, **6/6 rutas entre nodos**, **3/3 rép
 Probamos los tres nodos en la red de casa. La laptop nueva de Edgar sustituyó a la de Daniela y sirvió como cliente Windows. En la primera prueba de rendimiento recibimos 29 de 30 respuestas correctas y un HTTP 503. Las dos repeticiones dieron 30/30.
 
 - [Guía breve de encendido y verificación para el lunes](docs/GUIA-EJECUCION-UNIVERSIDAD-30NOV.md)
+- [Casillas del profesor: qué se hizo y por qué faltan los demás requisitos](docs/estado-plan/README.md)
 - [Cumplimiento detallado del plan y motivos de los pendientes](docs/CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md)
 - [Arquitectura](docs/ARQUITECTURA.md) e [implementación](docs/AVANCES-IMPLEMENTACION-K3S.md)
 - [Demostración GitOps](docs/GITOPS-FLUXCD.md)
