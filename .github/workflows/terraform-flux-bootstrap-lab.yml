@@ -1,0 +1,120 @@
+name: Terraform Flux bootstrap - prueba aislada
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/terraform-flux-bootstrap-lab.yml
+      - infra/terraform/modules/flux-bootstrap/**
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: terraform-flux-lab
+  cancel-in-progress: false
+jobs:
+  bootstrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.10.5'}
+      - name: Crear rama temporal sin modificar main
+        env:
+          LAB_BRANCH: terraform-flux-lab-${{ github.run_id }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$LAB_BRANCH"
+          git commit --allow-empty -m 'test(tf): origen bootstrap Flux en rama efimera'
+          echo "INITIAL_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git push origin "HEAD:refs/heads/$LAB_BRANCH"
+      - name: Crear clúster K3s temporal sin workloads productivos
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/install-k3d.sh
+          TAG=v5.8.3 bash /tmp/install-k3d.sh
+          k3d cluster create terraform-flux --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik@server:*' --wait
+          kubectl get nodes -o wide
+      - name: Configurar Terraform Flux provider aislado
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/flux-tf"
+          cat > "$RUNNER_TEMP/flux-tf/main.tf" <<'HCL'
+          terraform {
+            required_version = ">= 1.10"
+            required_providers {
+              flux = {
+                source = "fluxcd/flux"
+                version = "~> 1.5.0"
+              }
+            }
+          }
+          variable "branch" { type = string }
+          variable "github_user" { type = string }
+          variable "github_token" { type = string; sensitive = true }
+
+          provider "flux" {
+            kubernetes = {
+              config_path = pathexpand("~/.kube/config")
+            }
+            git = {
+              url = "https://github.com/EdgarAntonioPerezFlores/distributedsystems.git"
+              branch = var.branch
+              http = {
+                username = var.github_user
+                password = var.github_token
+              }
+            }
+          }
+
+          resource "flux_bootstrap_git" "isolated" {
+            path = "clusters/terraform-flux-lab"
+            version = "v2.5.1"
+            components = ["source-controller", "kustomize-controller"]
+          }
+          HCL
+          terraform -chdir="$RUNNER_TEMP/flux-tf" fmt -check
+          terraform -chdir="$RUNNER_TEMP/flux-tf" init -input=false -backend=false
+          terraform -chdir="$RUNNER_TEMP/flux-tf" validate
+      - name: Bootstrap REAL con Terraform solo en K3s efimero
+        env:
+          TF_VAR_branch: terraform-flux-lab-${{ github.run_id }}
+          TF_VAR_github_user: ${{ github.actor }}
+          TF_VAR_github_token: ${{ github.token }}
+          TF_IN_AUTOMATION: true
+        run: |
+          terraform -chdir="$RUNNER_TEMP/flux-tf" apply -input=false -auto-approve -no-color > "$RUNNER_TEMP/flux-apply.log" 2>&1 || {
+            tail -n 60 "$RUNNER_TEMP/flux-apply.log" | sed -E 's/gh[pousr]_[A-Za-z0-9_]+/***REDACTED***/g'
+            exit 1
+          }
+          echo 'Terraform aplico bootstrap en K3s temporal'
+          kubectl -n flux-system rollout status deploy/source-controller --timeout=240s
+          kubectl -n flux-system rollout status deploy/kustomize-controller --timeout=240s
+          kubectl -n flux-system wait --for=condition=Ready gitrepository/flux-system --timeout=240s
+          kubectl -n flux-system wait --for=condition=Ready kustomization.kustomize.toolkit.fluxcd.io/flux-system --timeout=300s
+      - name: Verificar commit Git de Terraform Flux y fuente reconciliada
+        env:
+          LAB_BRANCH: terraform-flux-lab-${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          new_sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/$LAB_BRANCH" --jq '.commit.sha')
+          test "$new_sha" != "$INITIAL_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$LAB_BRANCH?recursive=1" --jq '.tree[].path' | grep -F 'clusters/terraform-flux-lab/flux-system/gotk-sync.yaml'
+          kubectl -n flux-system get gitrepository,ks -o wide
+          echo 'PASS: Terraform -> Flux controllers -> GitRepository/Kustomization Ready -> Git commit'
+      - name: Diagnostico sin secretos
+        if: failure()
+        run: |
+          if kubectl config current-context >/dev/null 2>&1; then
+            kubectl -n flux-system get pods,gitrepositories,kustomizations || true
+          fi
+      - name: Eliminar rama y archivos temporales
+        if: always()
+        env:
+          LAB_BRANCH: terraform-flux-lab-${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$LAB_BRANCH" >/dev/null 2>&1; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$LAB_BRANCH"
+          fi
+          rm -rf "$RUNNER_TEMP/flux-tf" "$RUNNER_TEMP/flux-apply.log"
