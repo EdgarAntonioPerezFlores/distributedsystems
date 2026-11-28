@@ -1,6 +1,6 @@
 # GitOps con FluxCD en K3s
 
-FluxCD `v2.5.1` quedó operativo con cuatro controladores Ready. En el cierre, `GitRepository/catalog-gitops-local` y `Kustomization/catalog-gitops-demo-local` mostraron `Ready=True` en `main@sha1:98884c6b`. El demo funciona en `catalog-gitops-demo`; el catálogo sigue en despliegue directo. La reconciliación desde GitHub queda sin validar. [Registro de cierre](evidencias/README.md#sesión-k3s).
+Comprobamos que los cuatro controladores de FluxCD `v2.5.1` estaban Ready. Al cierre, `GitRepository/catalog-gitops-local` y `Kustomization/catalog-gitops-demo-local` mostraban `Ready=True` en `main@sha1:98884c6b`. Probamos la reconciliación con un repositorio local en el namespace `catalog-gitops-demo`. El catálogo sigue en despliegue directo y queda pendiente probar la reconciliación desde GitHub. [Registro de cierre](evidencias/README.md#sesión-k3s).
 
 ## 1. Medición Real de Recursos y Viabilidad Técnica (25 de noviembre de 2026)
 
@@ -24,7 +24,7 @@ Antes de preparar e instalar FluxCD, se midió el consumo real de recursos en el
 
 ### 2.1 Auditoría de la Configuración Histórica y Prevención de Conflictos
 
-Durante la revisión de los archivos históricos (`infra/terraform/antecedentes/flux-bootstrap/`, `clusters/{demo,dev,prod}/`, `deploy/platform/operators/install.yaml`, `deploy/platform/data/resources.yaml`, `deploy/platform/promotion/flux-images.yaml` y `deploy/platform/policies/flux-alert.yaml`), se identificaron tres riesgos que hemos neutralizado en la nueva arquitectura:
+Durante la revisión de los archivos históricos (`infra/terraform/antecedentes/flux-bootstrap/`, `clusters/{demo,dev,prod}/`, `deploy/platform/operators/install.yaml`, `deploy/platform/data/resources.yaml`, `deploy/platform/promotion/flux-images.yaml` y `deploy/platform/policies/flux-alert.yaml`), identificamos tres riesgos y ajustamos la configuración para evitarlos.
 
 1. **Protección de componentes ya instalados por Helm (`MetalLB`, `cert-manager`, `Traefik` y Operadores):**
    - El archivo histórico `deploy/platform/operators/install.yaml` definía objetos `HelmRelease` para `metallb`, `cert-manager`, `mariadb-operator` y `community-operator`. Si Flux reconciliara ese archivo directamente sin ajustes, `helm-controller` competiría con las releases de Helm ya instaladas en los Bloques 2 y 4.

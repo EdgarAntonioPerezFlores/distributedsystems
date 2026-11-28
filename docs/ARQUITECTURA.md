@@ -2,7 +2,7 @@
 
 ## K3s · topología operativa
 
-Tres nodos forman la malla Flannel y CoreDNS. `catalog-server-1` aloja el plano de control. Los dos agentes son `k3s-agent-edgar` y `catalog-agent-daniela`; este último está en WSL2 de la laptop nueva de Edgar, usada como sustituta de la de Daniela en las pruebas de la LAN doméstica.
+Flannel conecta los tres nodos y CoreDNS resuelve los nombres de los servicios. `catalog-server-1` aloja el plano de control. Los agentes son `k3s-agent-edgar` y `catalog-agent-daniela`. Este último corre en WSL2 en la laptop nueva de Edgar, que sustituyó a la de Daniela durante las pruebas en casa.
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
     RabbitMQ --> Worker
 ```
 
-Las réplicas se observaron repartidas en los tres nodos. Los PVC de clase `local-path` dependen del nodo que aloja sus datos; `catalog-agent-daniela` tiene siete. El servidor único es un punto de fallo del plano de control. El perfil [Terraform de tres servidores](../infra/terraform/) se conserva para otra topología. Consulta [resultados y límites](RESULTADOS.md) y [GitOps](GITOPS-FLUXCD.md).
+Vimos réplicas en los tres nodos. Los PVC de clase `local-path` dependen del disco del nodo que los aloja. Siete pertenecen a `catalog-agent-daniela`. Si cae el único servidor, se pierde el plano de control. Conservamos el perfil de [Terraform de tres servidores](../infra/terraform/) como alternativa. Los detalles de las pruebas están en [resultados y límites](RESULTADOS.md) y [GitOps](GITOPS-FLUXCD.md).
 
 ## Arquitectura histórica de Docker Compose
 

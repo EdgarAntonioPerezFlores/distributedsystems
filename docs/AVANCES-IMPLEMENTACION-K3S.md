@@ -1,6 +1,6 @@
 # Implementación de K3s
 
-La topología operativa es un servidor y dos agentes. El tercer nodo activo conserva el nombre técnico `catalog-agent-daniela` y corre en WSL2 de la laptop nueva de Edgar. Ese equipo sustituyó a la laptop de Daniela en las pruebas de la LAN doméstica.
+El clúster tiene un servidor y dos agentes. El tercero, `catalog-agent-daniela`, corre en WSL2 en la laptop nueva de Edgar. Usamos ese equipo en lugar de la laptop de Daniela durante las pruebas en casa.
 
 | Capa | Artefactos | Resultado observado |
 |---|---|---|
@@ -10,7 +10,7 @@ La topología operativa es un servidor y dos agentes. El tercer nodo activo cons
 | GitOps | [FluxCD](GITOPS-FLUXCD.md) | 4 controladores Ready y reconciliación local aplicada |
 | Resiliencia | [Matriz](MATRIZ-PRUEBAS-PRESENCIALES.md) | Cinco escenarios aprobados. Caída total de un nodo pendiente |
 
-Los respaldos se verificaron y se conservan fuera de Git. La [guía del lunes](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) usa los servicios instalados. Las secciones siguientes describen la preparación y los hitos previos a la integración de los tres nodos.
+Verificamos los respaldos y los guardamos fuera de Git. La [guía del lunes](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) explica cómo encender y comprobar los servicios ya instalados. El resto del documento recoge el trabajo previo a la integración de los tres nodos.
 
 ## Antecedentes de implementación
 

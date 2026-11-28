@@ -12,7 +12,7 @@
 | Persistencia | 20 PVC Bound, verificación de respaldos PASS |
 | Resiliencia | 5/6 PASS. Caída completa de un nodo **PENDIENTE** |
 
-Las pruebas de tres nodos se realizaron en casa. La laptop nueva de Edgar sustituyó a la de Daniela y también se usó como cliente Windows.
+Probamos los tres nodos en casa. La laptop nueva de Edgar sustituyó a la de Daniela y también hizo de cliente Windows.
 
 | Corrida de rendimiento | Respuestas correctas | p95 | CSV |
 |---|---:|---:|---|
@@ -20,7 +20,7 @@ Las pruebas de tres nodos se realizaron en casa. La laptop nueva de Edgar sustit
 | Primera repetición | 30/30 | 256.678 ms | [Mediciones](evidencias/sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/rendimiento-d2f273ad0d6c4e5d865327deaee9a19b/mediciones.csv) |
 | Segunda repetición | 30/30 | 174.78 ms | [Mediciones](evidencias/sesiones/sesion-20261127T205339Z-163583-172369/windows-daniela-20261127T234739Z-255268-669690/rendimiento-ea77a5ae9cce47248f41ecdfa04b62b0/mediciones.csv) |
 
-Las incidencias y las salidas intermedias se conservan en los registros de ejecución. [Índice de evidencias](evidencias/README.md) · [Matriz de resiliencia](MATRIZ-PRUEBAS-PRESENCIALES.md).
+Los registros de ejecución conservan las incidencias y las salidas intermedias. [Índice de evidencias](evidencias/README.md) · [Matriz de resiliencia](MATRIZ-PRUEBAS-PRESENCIALES.md).
 
 ## Historial de Docker Compose y preparación K3s
 
@@ -28,7 +28,7 @@ Las incidencias y las salidas intermedias se conservan en los registros de ejecu
 
 El anfitrión 192.168.1.70 alcanzó el puerto 80 de Ubuntu 192.168.1.88 y abrió el catálogo Compose. La salud profunda confirmó SQL, MongoDB y caché; la consulta con `nocache=1` devolvió diez productos entre 3.49 y 21.99. Los dos JSON originales, la captura del navegador y los comandos están en el [registro de Windows](evidencias/2026-11-21/windows-compose/README.md). La carga sostenida y la prueba desde otra red siguen pendientes.
 
-**Estado histórico (25-10-2026 UTC):** sistema de tres capas desplegado y probado en Ubuntu/VirtualBox; replicación Galera y prueba funcional MongoDB comprobadas; quórum Sentinel y rutas HTTP verificadas; caída reversible de `web1` y recuperación observadas. **Tres capturas PNG de Nagios ya están publicadas**, con transición visual de hosts **24 UP → 23 UP / 1 DOWN → 24 UP** y los **30 servicios OK** en esas vistas. Las mediciones externas prolongadas, fallos de balanceadores y nodos de datos, Chaos Engineering y MTTD/MTTR aún están pendientes. No se inventan resultados. [Resumen para entregar](ENTREGA.md) · [Capturas Nagios](evidencias/README.md).
+**Estado histórico (25-10-2026 UTC):** sistema de tres capas desplegado y probado en Ubuntu/VirtualBox; replicación Galera y prueba funcional MongoDB comprobadas; quórum Sentinel y rutas HTTP verificadas; caída reversible de `web1` y recuperación observadas. **Tres capturas PNG de Nagios ya están publicadas**, con transición visual de hosts **24 UP → 23 UP / 1 DOWN → 24 UP** y los **30 servicios OK** en esas vistas. Las mediciones externas prolongadas, fallos de balanceadores y nodos de datos, Chaos Engineering y MTTD/MTTR aún están pendientes. [Resumen para entregar](ENTREGA.md) · [Capturas Nagios](evidencias/README.md).
 
 ### Recuperación de la ruta HTTP después de reinicio: comprobada (25-10-2026 UTC)
 
@@ -837,7 +837,7 @@ Copiar esta ficha por escenario y añadir ruta de evidencia:
 | 1 | Salud, headers, consistencia SQL, reseña MongoDB, caché | **Comprobado en la VM:** salud y balanceo, escritura/lectura Galera, reseña Mongo vía API y caché; cliente remoto con carga instrumentada pendiente |
 | 2 | Carga remota/estrés/spike/soak con recursos | **Smoke local medido** (9,107 peticiones), **carga corta c20/60s** (24,692) y **carga sostenida c20/600s** (302,663 peticiones); estrés, spike, soak, medición de recursos y ensayos externos pendientes |
 | 3 | Failover de web/API/LB/Galera/proxy/Redis/Mongo y continuidad | **web1 parado y recuperado;** en primera campaña 144/145 muestras exitosas; failover de las demás capas pendiente |
-| 4 | Chaos Monkey, red, recursos y límites | **No ejecutado** en esta campaña; no atribuir resultados |
+| 4 | Chaos Monkey, red, recursos y límites | **Sin ejecutar** en esta campaña |
 | 5 | Nagios, MTTD/MTTR, alertas y presupuesto de error | **Tres PNG host DOWN → UP y logs del mismo ensayo con servicio CRITICAL HARD y recuperación OK HARD**; tiempos de una ejecución calculados, pero no media estadística MTTD/MTTR ni error budget con carga |
 
 ## Ejecución y recolección
@@ -846,7 +846,11 @@ Seguir `docs/PRUEBAS.md` **por etapas**, no todos los fallos a la vez. Confirmar
 
 ## Conclusión provisional
 
-Los requisitos de arquitectura y archivos de entrega — [JPG](arquitectura.jpg), documentación y configuración/IaC — están incluidos en `main`. La VM ha demostrado funcionamiento de clústeres Galera y MongoDB, quórum Redis Sentinel, balanceo entre tres web/API y una carga local de 9,107 peticiones sin fallos reportados por ApacheBench. Se comprobó replicación SQL y escritura/lectura Mongo mediante API. Se observó recuperación después de detener un servidor web (primera sonda local: 144/145 muestras) y **Nagios registró visualmente un host DOWN que luego volvió a UP**, respaldado por [tres PNG reales](evidencias/README.md); los 30 servicios aparecen OK en esas imágenes, no CRITICAL. **Todavía no se ha demostrado failover real de un balanceador, HA de host, disponibilidad externa sostenida ni Chaos Engineering.** La cronología Nagios de un ensayo sí está cuantificada, pero no hay media estadística MTTD/MTTR de varias ejecuciones. La VM y el contenedor de entrada constituyen puntos únicos de fallo; no se afirma despliegue en AWS ni disponibilidad de producción. [Resumen final de entrega](ENTREGA.md).
+La rama `main` incluye el [diagrama JPG](arquitectura.jpg), la documentación, la configuración y la IaC. En la VM comprobamos Galera y MongoDB, el quórum de Redis Sentinel, el balanceo entre tres réplicas web y tres API, la replicación SQL y la escritura y lectura en MongoDB desde la API. En una carga local de 9,107 peticiones, ApacheBench no reportó fallos.
+
+Al detener un servidor web, la primera sonda local registró 144/145 muestras correctas. Nagios mostró el host DOWN y después UP. Los 30 servicios aparecen OK en las [tres capturas](evidencias/README.md). Medimos los tiempos de un solo ensayo, por lo que todavía faltan promedios de MTTD y MTTR.
+
+En ese punto de la campaña quedaban por probar el failover de un balanceador, la alta disponibilidad del host, la disponibilidad externa sostenida y Chaos Engineering. La VM y el contenedor de entrada eran puntos únicos de fallo de este laboratorio local, con alcance de pruebas y sin despliegue en AWS. [Resumen final de entrega](ENTREGA.md).
 
 ## Comprobación de Compose al retomar el laboratorio
 
