@@ -163,7 +163,7 @@ Use cases to implement:
 - [x] TLS via cert-manager at ingress; mTLS between services (optional mesh).
 - [ ] Least-privilege MongoDB/Redis/MariaDB users; secrets in SOPS/External
   Secrets (resolves ToDo item 6).
-- [ ] API authentication and rate limiting at the ingress.
+- [x] API authentication and rate limiting at the ingress.
 - [ ] Supply chain: Trivy in CI, cosign signature verification (Kyverno
   policy), Dependabot.
 
