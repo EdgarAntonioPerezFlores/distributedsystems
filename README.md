@@ -11,15 +11,17 @@
 
 Proyecto académico basado en [tuxtter/distributedsystems](https://github.com/tuxtter/distributedsystems), con mejoras de MongoDB, Redis y acceso a Galera. El servidor corre en Ubuntu dentro de VirtualBox; el compañero genera tráfico desde otra computadora.
 
-**Estado de entrega (24 de octubre de 2026):** los tres entregables base (**diagrama JPG, documentación Markdown y configuraciones/IaC**) están incorporados en `main`. Se verificaron 3 Galera, 3 MongoDB, quórum Redis Sentinel, balanceo web/API, replicación SQL, pruebas funcionales, carga local y recuperación de `web1`. **Nagios ya tiene tres capturas reales** (24 hosts UP → 23 UP/1 DOWN → 24 UP, 30 servicios OK). Quedan pendientes las pruebas de carga externa, failover completo y Chaos Engineering del plan ampliado; no son resultados que deban darse por hechos. Todo corre en una VM, no en producción. **[Consulta primero el resumen de entrega](docs/ENTREGA.md).**
+**Antecedente del segundo parcial (Docker Compose):** los tres entregables base (**diagrama JPG, documentación Markdown y configuraciones/IaC**) están incorporados en `main`. Se verificaron 3 Galera, 3 MongoDB, quórum Redis Sentinel, balanceo web/API, replicación SQL, pruebas funcionales, carga local y recuperación de `web1`. **Nagios ya tiene tres capturas reales** (24 hosts UP → 23 UP/1 DOWN → 24 UP, 30 servicios OK). Quedan pendientes las pruebas de carga externa, failover completo y Chaos Engineering del plan ampliado; no son resultados que deban darse por hechos. Todo corre en una VM, no en producción. **[Consulta primero el resumen de entrega](docs/ENTREGA.md).**
 
 ## Implementación de la migración a K3s
 
-Para el siguiente parcial implementamos la actualización de plataforma indicada en el [plan de migración del profesor](PLATFORM-MIGRATION-PLAN.md). El catálogo pasó de Docker Compose a K3s; los cambios, las pruebas y los puntos que quedaron pendientes están documentados en:
+Para la entrega K3s implementamos la actualización de plataforma indicada en el [plan de migración del profesor](PLATFORM-MIGRATION-PLAN.md). El catálogo pasó de Docker Compose a K3s; los cambios, las pruebas y los puntos que quedaron pendientes están documentados en:
 
 - [Implementación de K3s](docs/AVANCES-IMPLEMENTACION-K3S.md).
 - [Estado de los requisitos del plan](docs/estado-plan/README.md).
 - [Documentación y evidencias de las pruebas](docs/evidencias/README.md).
+- [Plan de cierre de los 49 requisitos](docs/OPERACION-CIERRE-49.md).
+- [Auditoría de preparación sin Internet (solo lectura)](docs/AUDITORIA-OFFLINE.md).
 
 El diagrama y las instrucciones de Compose que aparecen a continuación corresponden al segundo parcial.
 
