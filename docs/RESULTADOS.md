@@ -12,7 +12,7 @@
 | Persistencia | 20 PVC Bound, verificación de respaldos PASS |
 | Resiliencia | 5/6 PASS. Caída completa de un nodo **PENDIENTE** |
 
-Pruebas Windows locales realizadas desde la laptop sustituta. Los ensayos de la computadora de Daniela y de la red universitaria quedan fuera de esta evidencia.
+Las pruebas de tres nodos se realizaron en casa. La laptop nueva de Edgar sustituyó a la de Daniela y también se usó como cliente Windows.
 
 | Corrida de rendimiento | Respuestas correctas | p95 | CSV |
 |---|---:|---:|---|
@@ -860,7 +860,7 @@ La [ejecución #12](https://github.com/EdgarAntonioPerezFlores/distributedsystem
 
 La [ejecución #13](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/44985685601) sobre main terminó con éxito. Pasaron las pruebas de eventos, Terraform (formato, inicialización sin backend y validación), TFLint, Checkov y la validación de manifiestos demo, dev y prod. Se construyeron las imágenes web y API y ambas pasaron los escaneos configurados de Trivy.
 
-El alcance del 23 de noviembre deja Flux para una fase posterior. Para aceptar el despliegue directo en los equipos de Edgar y Daniela falta comprobar tres nodos Ready, acceso HTTPS desde PowerShell y recuperación tras un reinicio con comprobación de datos.
+En ese corte, el plan aún dejaba Flux para una fase posterior y quedaban por comprobar los tres nodos Ready, el acceso HTTPS desde PowerShell y la recuperación de datos tras un reinicio. El cierre K3s de este informe recoge la verificación posterior de los nodos y del acceso HTTPS local.
 
 ## Capacidad de Ubuntu antes de evaluar k3d · 22 de noviembre
 

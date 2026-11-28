@@ -1,17 +1,17 @@
 # Capacidad y decisión de despliegue de K3s
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+Antecedentes del dimensionamiento. Los inventarios corresponden al plan original. Consulta la [topología probada](ARQUITECTURA.md).
 
 
 **Universidad del Caribe · Sistemas Distribuidos · 21 de noviembre de 2026**
 
-Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Entrega prevista el 30 de noviembre. Base de la migración revisada: `fec51623`. El alcance de esta etapa es planificación y diagnóstico de lectura.
+Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano. Base de la migración revisada: `fec51623`. El alcance de esta etapa es planificación y diagnóstico de lectura.
 
 ## Decisión
 
 **Mantener Compose en `sistemas` y asignar cero VMs K3s adicionales al Windows actual con la carga observada.** La segunda muestra del anfitrión registró 6.18 GiB de RAM disponible. Agregar una VM de 4 GiB dejaría aproximadamente 2.18 GiB para variaciones del host y sobrecarga de VirtualBox. Tres servidores al mínimo publicado de 2 GB cada uno consumirían unos 5.59 GiB incluso antes del SO invitado adicional, el hipervisor y las aplicaciones. El espacio libre en D permite alojar discos; la RAM y la competencia por CPU limitan el despliegue. La RAM disponible *dentro* de Ubuntu ya pertenece al invitado y no se debe sumar al saldo de Windows.
 
-**Distribución acordada.** Edgar y Daniela utilizarán únicamente sus dos computadoras. La demostración considera dos servidores virtuales en D de Edgar y uno en C de Daniela, condicionados al margen medido en ambos Windows. Compose conserva su VM y sus datos.
+**Distribución propuesta en el plan inicial.** El plan consideraba dos servidores virtuales en D de Edgar y uno en C de Daniela, condicionados al margen medido en ambos Windows. Compose conserva su VM y sus datos.
 
 ## Equipos considerados en la planificación
 
@@ -24,7 +24,7 @@ Daniela usa Windows. Sus archivos originales [equipo.csv](evidencias/2026-11-21/
 | Anfitrión de la VM de Edgar | 31.86 / 6.18 GiB | 8 | D 298.76 GiB, C 17.88 GiB | Mantener la VM Compose con 16 GiB y 4 vCPU |
 | Daniela | 15.19 / 1.89 GiB | 16 | C 41.52 GiB de 952.60 GiB | Cliente Windows para pruebas y posible anfitrión si alcanza los umbrales |
 
-**Decisión actual.** Cero VMs locales nuevas con las mediciones disponibles. El perfil oficial por servidor parte de dos núcleos y 2 GB para K3s y sus componentes empaquetados. Para la demostración proponemos tres servidores Linux con etcd, cada uno con 2 vCPU, 4 GiB de RAM y 30 GiB de SSD. Son 6 vCPU asignadas, 12 GiB y 90 GiB de disco en total, antes de los anfitriones. Es un presupuesto de prueba para ingreso, GitOps y una web pequeña. El plan académico pide tres *servidores*. Un servidor y dos agentes permitirían ensayar scheduling, pero tendrían un único plano de control. [Requisitos K3s](https://docs.k3s.io/installation/requirements) · [Quórum de etcd](https://docs.k3s.io/datastore/ha-embedded).
+**Decisión en ese corte.** Cero VMs locales nuevas con las mediciones disponibles. El perfil oficial por servidor parte de dos núcleos y 2 GB para K3s y sus componentes empaquetados. Para la demostración proponemos tres servidores Linux con etcd, cada uno con 2 vCPU, 4 GiB de RAM y 30 GiB de SSD. Son 6 vCPU asignadas, 12 GiB y 90 GiB de disco en total, antes de los anfitriones. Es un presupuesto de prueba para ingreso, GitOps y una web pequeña. El plan académico pide tres *servidores*. Un servidor y dos agentes permitirían ensayar scheduling, pero tendrían un único plano de control. [Requisitos K3s](https://docs.k3s.io/installation/requirements) · [Quórum de etcd](https://docs.k3s.io/datastore/ha-embedded).
 
 ### Opción local condicionada a nuevas mediciones
 

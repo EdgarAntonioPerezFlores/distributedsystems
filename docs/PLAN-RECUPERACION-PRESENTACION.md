@@ -10,7 +10,7 @@ Las comprobaciones habituales están en la [guía del lunes](GUIA-EJECUCION-UNIV
 
 ## 1. Verificación Inmediata al Encender (`Solo Lectura`)
 
-Después de encender primero `sistemas` (`catalog-server-1`), luego `k3s-agent-edgar` y (si está presente) WSL2 en la laptop de Daniela (`catalog-agent-daniela`), ejecutar en `sistemas`:
+Después de encender primero `sistemas` (`catalog-server-1`), luego `k3s-agent-edgar` y WSL2 en la laptop sustituta (`catalog-agent-daniela`), ejecutar en `sistemas`:
 
 ```bash
 export KUBECONFIG="$HOME/.kube/catalog-dev"
@@ -28,7 +28,7 @@ Si `k3s-arranque-verificacion.sh` indica `FAIL IP servidor = IP registrada` o `V
 1. **Obtener las nuevas IPv4 entregadas por DHCP:**
    - En `sistemas` (`catalog-server-1`): `ip -4 -brief addr show dev enp0s9`
    - En `k3s-agent-edgar`: `ip -4 -brief addr show dev enp0s8`
-   - En WSL2 de Daniela (`catalog-agent-daniela`): `ip -4 -brief addr show dev eth0` (con `networkingMode=mirrored`).
+   - En el entorno WSL2 de la laptop sustituta (`catalog-agent-daniela`): `ip -4 -brief addr show dev eth0` (con `networkingMode=mirrored`).
 2. **Actualizar el servidor y su `kubeconfig`:**
    ```bash
    sudo bash scripts/k3s-actualizar-ip-lan.sh server enp0s9 catalog-server-1 --confirmar
@@ -63,7 +63,7 @@ Si `k3s-arranque-verificacion.sh` reporta `WARN HTTPS por VIP falla; NodePort 32
   ```bash
   curl -sS -D - --cacert /tmp/lab-ca.crt --resolve "catalog.lab.test:32711:<IP_SERVIDOR>" https://catalog.lab.test:32711/api/health/deep
   ```
-- **Desde Windows 11 de Daniela (`Probar-Catalogo.ps1`):**
+- **Desde Windows 11 en la laptop sustituta (`Probar-Catalogo.ps1`):**
   ```powershell
   .\scripts\windows\Probar-Catalogo.ps1 -Prueba api -Direccion "<IP_SERVIDOR>" -Puerto 32711 -Certificado .\lab-ca.crt
   ```
@@ -95,11 +95,11 @@ Los volúmenes `local-path` persisten en el disco del nodo donde fueron creados 
 
 ---
 
-## 5. Operación Sin Internet en el Aula
+## 5. Operación sin conexión a Internet
 
 1. **Aplicación (`catalog-api` y `catalog-web`):**
    - Usar el overlay local `deploy/overlays/lab-local` (por defecto en `scripts/k3s-bloque11.sh`), cuyas imágenes `catalog-api:local-verify` y `catalog-web:local-verify` se importan directamente con `scripts/k3s-importar-imagenes-locales.sh` sin consultar registros externos.
 2. **Chart de Redis HA + Sentinel:**
    - Almacenado localmente en `~/.cache/catalog-charts/redis-20.13.4.tgz`; `scripts/k3s-bloque11.sh` lo utiliza automáticamente si el archivo existe.
 3. **Imágenes de bases de datos y operadores en los 3 nodos:**
-   - El viernes 27, una vez desplegado el Bloque 11 con Internet en casa, ejecutar `bash scripts/k3s-precargar-imagenes.sh estado` (y `ejecutar` si faltara alguna imagen en algún nodo con $\ge 4\text{ GiB}$ libres) para que el lunes 30 todas las imágenes arranquen desde el `containerd` local de cada nodo sin descargar nada de Internet.
+   - Consultar el inventario con `bash scripts/k3s-precargar-imagenes.sh estado`. Si la recuperación requiere imágenes ausentes, precargarlas con Internet desde una fuente verificada usando el subcomando `ejecutar`. Comprueba que Windows conserve al menos 4 GiB de RAM física libre y que haya espacio en el nodo.

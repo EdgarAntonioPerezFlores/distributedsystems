@@ -6,11 +6,11 @@ Catálogo distribuido con tres nodos K3s, acceso HTTPS y almacenamiento persiste
 |---|---|---|
 | `catalog-server-1` | VM Ubuntu `sistemas` | Único servidor K3s |
 | `k3s-agent-edgar` | VM Ubuntu | Agente |
-| `catalog-agent-daniela` | WSL2 en la laptop sustituta | Agente temporal activo con 7 PVC locales |
+| `catalog-agent-daniela` | WSL2 en la laptop nueva de Edgar, usada como sustituta | Agente temporal activo con 7 PVC locales |
 
 La sesión de cierre registró **3/3 nodos Ready**, **6/6 rutas de malla**, **web y API con 3/3 réplicas cada una** y **20 PVC Bound**. El ingreso, TLS, FluxCD, Galera, MongoDB, Redis, RabbitMQ y respaldos pasaron. La resiliencia de servicios pasó **5 de 6** escenarios y la caída de un nodo completo sigue **PENDIENTE**. El plano de control tiene un solo servidor.
 
-Las pruebas de Windows fueron locales, desde la laptop sustituta. En rendimiento se observaron 29/30 respuestas correctas con un HTTP 503 y dos repeticiones de 30/30.
+Las pruebas de tres nodos se realizaron en casa, en la LAN doméstica. La laptop nueva de Edgar sustituyó a la de Daniela y sirvió como cliente Windows. En rendimiento se observaron 29/30 respuestas correctas con un HTTP 503 y dos repeticiones de 30/30.
 
 - [Guía breve de encendido y verificación para el lunes](docs/GUIA-EJECUCION-UNIVERSIDAD-30NOV.md)
 - [Cumplimiento detallado del plan y motivos de los pendientes](docs/CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md)

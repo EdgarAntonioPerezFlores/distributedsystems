@@ -13,8 +13,8 @@ Este documento clasifica el estado riguroso y verificado de cada elemento del pr
 ### Convención de Estados:
 * **PROBADO (PASS):** Funcionamiento real ejecutado y verificado en el entorno actual con código de salida 0 y evidencia comprobable.
 * **VALIDADO:** Comprobaciones estáticas (`bash -n`, `validate-static.py`, `kubectl kustomize`, `--dry-run=server`, `terraform validate/plan`) o simulaciones no destructivas superadas, sin haberse ejecutado aún la operación real en el entorno final.
-* **IMPLEMENTADO:** Código, manifiesto o script preparado (por ejemplo, scripts PowerShell `.ps1` para Windows 11 aún no ejecutados en la laptop de Daniela, o procedimientos de recuperación de 3 nodos).
-* **PENDIENTE:** Requiere pruebas reales adicionales (incorporación física del 3er nodo el viernes 27, despliegue de 3 réplicas, pruebas reales de resiliencia/persistencia/reinicio en 3 nodos, pruebas en Windows 11 o `git push` para GitHub Actions/GHCR).
+* **IMPLEMENTADO:** Código, manifiesto o script disponible en el corte de preparación.
+* **PENDIENTE:** Validación que quedaba por ejecutar en el corte de preparación.
 * **BLOQUEADO / APLAZADO:** Tarea aplazada por restricciones físicas documentadas (por ejemplo, Wazuh central por RAM).
 
 ---

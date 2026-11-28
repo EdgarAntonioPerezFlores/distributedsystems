@@ -1,6 +1,6 @@
 # Pasar el secreto inicial a GitOps cifrado
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+El clúster operativo usa [despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). FluxCD se usa en una demostración aislada.
 
 Preparar una clave age por entorno, guardar la privada en el gestor del equipo y una copia offline. Desde el administrador (umask 077):
 ```bash

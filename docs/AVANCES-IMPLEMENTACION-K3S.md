@@ -1,6 +1,6 @@
 # Implementación de K3s
 
-La topología operativa es un servidor y dos agentes. El tercer nodo activo conserva el nombre técnico `catalog-agent-daniela` y corre en WSL2 de la laptop sustituta.
+La topología operativa es un servidor y dos agentes. El tercer nodo activo conserva el nombre técnico `catalog-agent-daniela` y corre en WSL2 de la laptop nueva de Edgar. Ese equipo sustituyó a la laptop de Daniela en las pruebas de la LAN doméstica.
 
 | Capa | Artefactos | Resultado observado |
 |---|---|---|
@@ -172,7 +172,7 @@ Los respaldos se verificaron y se conservan fuera de Git. La [guía del lunes](G
 * **Pruebas Realizadas:** Validación de sintaxis con `node --check` y ejecución de `tests/events.test.mjs` contra la dependencia real `amqplib` instalada dentro de `catalog-api:local-verify` (`2 tests, 2 pass, 0 fail`).
 * **Resultados Comprobados:** Pruebas unitarias del publicador con confirmación (`confirmed`) aprobadas con `amqplib` real; operador `rabbitmq-cluster-operator v2.12.1` instalado en el clúster y `RabbitmqCluster/broker` validado con `--dry-run=server`.
 * **Estado Actual:** **PRUEBAS UNITARIAS Y OPERADOR VALIDADOS / INTEGRACIÓN DISTRIBUIDA PENDIENTE.**
-* **Siguientes Actividades:** Desplegar `RabbitmqCluster/broker` (3 réplicas) y `worker` tras incorporar el 3er nodo de Daniela y validar el flujo AMQP de extremo a extremo con `scripts/k3s-review-test.sh`.
+* **Siguientes Actividades:** Desplegar `RabbitmqCluster/broker` (3 réplicas) y `worker` tras incorporar el tercer nodo y validar el flujo AMQP de extremo a extremo con `scripts/k3s-review-test.sh`.
 
 ---
 
@@ -230,8 +230,8 @@ Los respaldos se verificaron y se conservan fuera de Git. La [guía del lunes](G
 * **Objetivo:** Determinar la viabilidad técnica real de alojar tres nodos K3s entre dos computadoras físicas.
 * **Mediciones Registradas:**
   * **Host Edgar:** VM Ubuntu `sistemas` con 4 vCPUs, 15.11 GiB RAM total, ~9.3 GiB disponibles, 121 GiB libres en `/dev/sda2`. Docker Compose activo consume ~1.7 GiB de RAM.
-  * **Host Daniela:** Windows 11 con Ubuntu 24.04.5 WSL2 (kernel 6.6.87.2), 7.4 GiB RAM visibles en WSL2, 43 GB libres físicamente en Windows.
-* **Evaluación de Topología:**
+  * **Host de Daniela, medido para el plan inicial:** Windows 11 con Ubuntu 24.04.5 WSL2 (kernel 6.6.87.2), 7.4 GiB RAM visibles en WSL2, 43 GB libres físicamente en Windows.
+* **Topología evaluada para el plan inicial:**
   * Nodo 1 (Servidor K3s / etcd): En VM de Edgar (~1.5 GiB RAM).
   * Nodo 2 (Agente K3s): En VM de Edgar mediante aislamiento de proceso/contenedor (~0.5–1 GiB RAM).
   * Nodo 3 (Agente K3s): En WSL2 de Daniela (~0.8–1.5 GiB RAM).
@@ -252,10 +252,10 @@ Los respaldos se verificaron y se conservan fuera de Git. La [guía del lunes](G
 
 ---
 
-### Componente 15: Preparación de Pruebas LAN con Daniela y Kit de Diagnóstico
+### Componente 15: Herramientas de diagnóstico LAN
 
 * **Objetivo:** Dejar preparadas todas las herramientas para la sesión presencial de conexión y prueba del clúster entre los dos equipos físicos.
-* **Decisión de Conectividad:** Se descartó el uso de Tailscale para la demostración presencial; la conexión se realizará directamente a través de la red local (LAN) compartida (Wi-Fi o cable Ethernet).
+* **Decisión de Conectividad:** Las pruebas de tres nodos usaron la LAN doméstica.
 * **Kit de Pruebas Creado en `tests/lan-k3s/`:**
   1. `diagnostico-edgar.sh`: Diagnóstico exhaustivo del host Ubuntu de Edgar (CPU, RAM, disco, IPs, rutas, puertos 6443/10250/8472, cgroups y swap).
   2. `diagnostico-daniela.sh`: Diagnóstico del entorno Ubuntu WSL2 de Daniela (versión de kernel, systemd activo, cgroups v2, memoria, red eth0 y gateway).
@@ -316,7 +316,7 @@ Durante la validación sobre las dos máquinas virtuales del anfitrión principa
 1. **Fase 5 GitOps con FluxCD `v2.5.1` (`PASS` real en `catalog-server-1`):**
    - 4 controladores en `flux-system` desplegados y verificados (`flux check`: `all checks passed`, `56–70 MiB` RAM en `catalog-server-1`).
    - Reconciliación automática `v1` (`4fcbc691`) → `v2` (`e309c1f4`) → `rollback v1` (`98884c6b`) verificada en `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt`.
-2. **Simulaciones Aisladas de Resiliencia y Recolector (`SIMULADO_PASS` — ejecución real en 3 nodos: `PENDIENTE` viernes 27/11):**
+2. **Simulaciones Aisladas de Resiliencia y Recolector (`SIMULADO_PASS`):**
    - `scripts/k3s-resiliencia-bloque13.sh` (`849` líneas, modo `0700`) y `tests/lan-k3s/capturar-evidencias-viernes.sh` (`786` líneas, modo `0700`) superaron con `rc=0` las 4 suites aisladas con mocks (`HOME`/`PATH`/`KUBECONFIG`/`TMPDIR` temporales sin acceso al clúster real): sesiones únicas inmutables (`0400`), 13 casos E2E de sustitución de UID/maestro Redis/señales `130`/`143`/`EXIT`, auditoría cerrada pre-`drain`/`emptyDir` + `--autorizar-drain` + verificación `kubectl` tras `uncordon`, y compatibilidad `PASS`/`PENDIENTE`/`ERROR` del recolector.
-3. **Paquete USB Offline y Red Universitaria (`PASS` estático/SHA-256; cambio de red y 3 nodos: `PENDIENTE` viernes 27/11):**
+3. **Paquete USB Offline y Red Universitaria (`PASS` estático/SHA-256):**
    - `results/paquete-daniela-usb/` verificado (`13/13 SHA256SUMS OK`, `0` credenciales), `scripts/k3s-arranque-verificacion.sh` probado en lectura (`ARRANQUE: OK`) con soporte CIDR `/16`–`/24`, `scripts/k3s-bloque11.sh` sin IP doméstica fija de respaldo, y automatización de evidencias con `scripts/k3s-viernes-evidencias-git.sh`.

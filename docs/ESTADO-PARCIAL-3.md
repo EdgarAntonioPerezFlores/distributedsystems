@@ -1,14 +1,14 @@
 # Estado del tercer parcial · corte del 21 de noviembre de 2026
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+Este corte histórico precede al [cierre de tres nodos en la LAN doméstica](RESULTADOS.md#cierre-k3s).
 
-**Entrega prevista: 30 de noviembre.** [Implementación y despliegue](MIGRACION-K3S.md) · [criterios, caos y restauración](VALIDACION-K3S.md) · [PR de la migración](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/2).
+[Implementación y despliegue](MIGRACION-K3S.md) · [criterios, caos y restauración](VALIDACION-K3S.md) · [PR de la migración](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/2).
 
 ## Referencia Compose y pruebas pendientes
 
 La recuperación dejó tres Galera Primary/Synced con 12 productos por nodo y tres reseñas MongoDB verificadas. La última muestra tenía 33 contenedores activos, 1.42 GiB Docker y una caché Redis vacía con quórum Sentinel. El segundo inventario del anfitrión de Edgar registró 6.18 GiB de RAM disponible y el de Daniela, 1.89 GiB. El reparto de dos servidores virtuales en el equipo de Edgar y uno en el de Daniela queda condicionado al margen de los dos anfitriones. [Capacidad](CAPACIDAD-K3S.md) · [Recuperación](RECUPERACION-COMPOSE-2026-11-21.md).
 
-Edgar comprobó desde su Windows la entrada HTTP de Compose. [Respuestas JSON y captura del navegador](evidencias/2026-11-21/windows-compose/README.md). El despliegue universitario de K3s sigue sin verificarse. Para la entrega del 30/11 se requieren las evidencias de aceptación de la [guía de validación](VALIDACION-K3S.md).
+Edgar comprobó desde su Windows la entrada HTTP de Compose. [Respuestas JSON y captura del navegador](evidencias/2026-11-21/windows-compose/README.md).
 
 En la revisión local se validaron 35 servicios Compose, la sintaxis de Bash y Node, la lectura de los YAML y las dependencias de Flux en dev y prod. GitHub Actions completó la validación nativa de Terraform y de los manifiestos demo, dev y prod en main. Queda pendiente la prueba de Daniela por HTTPS contra Traefik una vez desplegado K3s. [Platform CI #13](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/44985685601).
 

@@ -2,7 +2,7 @@
 
 [Estado real de cumplimiento, evidencias y motivos de los pendientes](docs/CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md). Esta matriz distingue el alcance desplegado de los componentes solo preparados y de las fases todavía no verificadas.
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](docs/DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+El clúster operativo usa [despliegue directo con Helm y Kustomize](docs/DESPLIEGUE-DIRECTO.md). FluxCD se usa en una demostración aislada.
 
 
 This plan complements [ToDo.md](./ToDo.md). It describes how to move the
@@ -113,7 +113,7 @@ flowchart LR
 
 ### Phase 5 – GitOps with FluxCD
 
-**No requerida por indicación del profesor, 23/11/2026.**
+**Fase opcional.**
 Use cases to implement:
 - [ ] **Cluster bootstrap**: `clusters/<env>/` holds Flux `GitRepository` and
   `Kustomization` objects; Terraform only bootstraps Flux itself.

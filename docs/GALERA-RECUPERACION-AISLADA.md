@@ -1,13 +1,12 @@
 # Ensayo de recuperación aislada de Galera
 
-**Universidad del Caribe · Sistemas Distribuidos · 23 de noviembre de 2026**
+**Universidad del Caribe · Sistemas Distribuidos**
 
-> [!CAUTION]
-> **Ninguna operación de este documento modifica los volúmenes originales de producción.**
-> Los volúmenes `distributed-ha-lab_galera{1,2,3}-data` y los respaldos en
-> `backups/galera-resguardo/`, `backups/galera23-*/` y `$HOME/respaldo-galera/`
-> permanecen **intactos**. El bootstrap de cualquier contenedor sobre volúmenes
-> de producción requiere autorización explícita del operador.
+**Ninguna operación de este documento modifica los volúmenes originales de producción.**
+Los volúmenes `distributed-ha-lab_galera{1,2,3}-data` y los respaldos en
+`backups/galera-resguardo/`, `backups/galera23-*/` y `$HOME/respaldo-galera/`
+permanecen **intactos**. El bootstrap de cualquier contenedor sobre volúmenes
+de producción requiere autorización explícita del operador.
 
 ---
 
@@ -24,10 +23,9 @@ Tres copias independientes verificadas con SHA-256:
 | `backups/galera23-20261121T213923Z-oFgSzye2/galera{2,3}.tar.gz` | Copia datada con operacion.txt | ✅ Verificado por SHA256SUMS interno |
 | `backups/galera23-20261121T213923Z-oFgSzye2/galera{2,3}.sql` | Volcado lógico SQL | Presente — no regenerar sin autorización |
 
-> [!NOTE]
-> Las sumas de `galera-resguardo` y de `$HOME/respaldo-galera` difieren entre sí.
-> Ambas son copias legítimas tomadas en momentos distintos. La copia datada (`oFgSzye2`)
-> tiene su propio `SHA256SUMS` verificado por el script de cierre ordenado.
+Las sumas de `galera-resguardo` y de `$HOME/respaldo-galera` difieren entre sí.
+Ambas son copias legítimas tomadas en momentos distintos. La copia datada (`oFgSzye2`)
+tiene su propio `SHA256SUMS` verificado por el script de cierre ordenado.
 
 **Sumas SHA-256 verificadas el 23/11/2026:**
 
@@ -61,12 +59,11 @@ seqno:   186
 safe_to_bootstrap: 0
 ```
 
-> [!IMPORTANT]
-> `safe_to_bootstrap: 0` es el estado esperado después de un cierre ordenado cuando el
-> clúster tenía más de un miembro activo. **No indica corrupción.** El nodo con `seqno: 186`
-> es el candidato a semilla para la recuperación. El valor 0 en `safe_to_bootstrap` evita
-> un bootstrap accidental si se reinicia solo un nodo; debe establecerse a 1 manualmente
-> y solo en el nodo semilla, antes del bootstrap.
+`safe_to_bootstrap: 0` es el estado esperado después de un cierre ordenado cuando el
+clúster tenía más de un miembro activo. **No indica corrupción.** El nodo con `seqno: 186`
+es el candidato a semilla para la recuperación. El valor 0 en `safe_to_bootstrap` evita
+un bootstrap accidental si se reinicia solo un nodo; debe establecerse a 1 manualmente
+y solo en el nodo semilla, antes del bootstrap.
 
 ### 1.3 Estado de los contenedores Galera (sin reiniciar)
 
@@ -129,9 +126,8 @@ volúmenes originales. Se usan volúmenes nuevos y una red Docker aislada sin sa
 
 ### 3.2 Procedimiento
 
-> [!WARNING]
-> Las fases A y B son **solo lectura o escritura en volúmenes nuevos**. No modifican
-> producción. La Fase C (bootstrap del contenedor de ensayo) requiere autorización.
+Las fases A y B son **solo lectura o escritura en volúmenes nuevos**. No modifican
+producción. La Fase C (bootstrap del contenedor de ensayo) requiere autorización.
 
 #### Fase A — Preparar volúmenes de ensayo a partir de las copias en frío
 

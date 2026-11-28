@@ -2,7 +2,7 @@
 
 ## K3s · topología operativa
 
-Tres nodos forman la malla Flannel y CoreDNS. `catalog-server-1` aloja el plano de control. Los dos agentes son `k3s-agent-edgar` y `catalog-agent-daniela`; este último está en WSL2 de la laptop sustituta.
+Tres nodos forman la malla Flannel y CoreDNS. `catalog-server-1` aloja el plano de control. Los dos agentes son `k3s-agent-edgar` y `catalog-agent-daniela`; este último está en WSL2 de la laptop nueva de Edgar, usada como sustituta de la de Daniela en las pruebas de la LAN doméstica.
 
 ```mermaid
 flowchart LR

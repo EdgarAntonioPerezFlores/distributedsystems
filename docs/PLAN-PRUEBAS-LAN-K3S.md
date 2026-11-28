@@ -1,30 +1,29 @@
-# Plan Operativo de Pruebas Presenciales K3s en Red Local (LAN)
+# Recuperación del clúster K3s en LAN
 
-> **Auditoría LAN del 23 de noviembre.** Para el encuentro rigen los bloqueos, límites de capacidad y verificaciones de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Las validaciones previas corresponden a sus revisiones históricas.
+Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano · Sistemas Distribuidos
 
-**Universidad del Caribe · Sistemas Distribuidos**
-**Autores:** Edgar Antonio Pérez Flores y Ana Daniela Fernandes Altamirano  
-**Objetivo:** Guía de ejecución paso a paso para la sesión presencial de conexión, despliegue y pruebas del clúster de tres nodos.
+Usa la [guía de encendido](GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) para operar la instalación existente. Este procedimiento conserva los pasos de reconstrucción para una recuperación que los requiera. Consulta el [plan de recuperación y cambio de red](PLAN-RECUPERACION-PRESENTACION.md) y la [auditoría de capacidad y red](AUDITORIA-LAN-K3S.md).
 
-> [!IMPORTANT]
-> Esta guía se ejecuta **únicamente cuando ambas computadoras estén conectadas a la misma red local física**. La ruta Helm y el instalador actuales necesitan Internet. Para trabajar sin conexión hace falta preparar y ensayar un paquete completo. No utiliza Tailscale ni túneles externos.
+Esta guía se ejecuta **únicamente cuando ambas computadoras estén conectadas a la misma red local física**. La ruta Helm y el instalador actuales necesitan Internet. Para trabajar sin conexión hace falta preparar y ensayar un paquete completo. No utiliza Tailscale ni túneles externos.
 
 ---
 
-## 1. Inventario de Hardware y Asignación de Roles
+## 1. Equipos y roles observados
 
-| Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | IP LAN Esperada |
+La validación de tres nodos se realizó en la LAN doméstica. La laptop nueva de Edgar sustituyó a la de Daniela.
+
+| Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | Dirección LAN |
 |---|---|---|---|---|
-| **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 26.04.1 LTS, 15 GiB RAM, 4 vCPU) | **Nodo 1 (`catalog-server-1`, Control Plane)** | `192.168.1.88` (en casa) / DHCP en LAN universitaria |
-| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D (Ubuntu 26.04.1 LTS, 2 GiB RAM, 1 vCPU) | **Nodo 2 (`k3s-agent-edgar`, Agente Local)** | `192.168.1.91` (en casa) / IP propia enrutable en LAN |
-| **Laptop Daniela** | Windows 11 Host | Ubuntu 24.04.5 LTS en WSL2 (Kernel 6.6.87.2, 7.4 GiB RAM) | **Nodo 3 (`catalog-agent-daniela`, Agente Remoto)** | Determinada por WSL2 / Windows LAN (Pendiente) |
-| **Laptop Daniela** | Windows 11 Host | PowerShell 7.2+ (cliente HTTPS) | **Cliente de Pruebas HTTPS y Carga** | IP LAN de Windows de Daniela |
+| **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 26.04.1 LTS, 15 GiB RAM, 4 vCPU) | **Nodo 1 (`catalog-server-1`, Control Plane)** | `192.168.1.88` (prueba en casa) |
+| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D (Ubuntu 26.04.1 LTS, 2 GiB RAM, 1 vCPU) | **Nodo 2 (`k3s-agent-edgar`, Agente Local)** | `192.168.1.91` (prueba en casa) |
+| **Laptop nueva de Edgar (sustituta)** | Windows 11 | Ubuntu en WSL2 | **Nodo 3 (`catalog-agent-daniela`, agente)** | Consultar la InternalIP del nodo |
+| **Laptop nueva de Edgar (sustituta)** | Windows 11 | PowerShell (cliente HTTPS) | **Cliente de pruebas HTTPS y carga** | IP LAN del Windows anfitrión |
 
-> [!NOTE]
-> **Estado verificado antes de la sesión presencial (Bloques 1 al 9 completados con PASS en los 2 nodos de Edgar):**
-> - Los nodos `catalog-server-1` (`192.168.1.88`) y `k3s-agent-edgar` (`192.168.1.91`) ya tienen K3s `v1.33.5+k3s1` instalado y `Ready`, junto con `MetalLB v0.14.9`, `cert-manager v1.17.2`, `Traefik Helm 34.4.1`, `ClusterIssuer/lab-ca-issuer`, `catalog-demo` (HTTPS `200` en VIP `192.168.1.50`), y los operadores `MariaDB Operator v0.38.1`, `MongoDB Community Operator v0.13.0` y `RabbitMQ Cluster Operator v2.12.1`.
-> - Las imágenes `catalog-api:local-verify` (`12d5fa1e1f14`, `342MB`, `1000:1000`) y `catalog-web:local-verify` (`92228c107624`, `95MB`, `101:101`) fueron construidas y verificadas localmente (incluyendo `tests/events.test.mjs` con `2/2 pass` usando `amqplib` real y `nginx -t`).
-> - Al cambiar de la red doméstica a la red universitaria, **no se debe reinstalar K3s**: se utiliza `scripts/k3s-actualizar-ip-lan.sh` (`server`, `kubeconfig`, `agent`, `vip`) para actualizar las direcciones IP de los nodos existentes antes de unir el tercer nodo (`catalog-agent-daniela`). Si la red universitaria bloquea ARP/L2 de MetalLB, `svc/traefik` expone NodePorts de respaldo (`80:30367/TCP` y `443:32711/TCP`).
+**Estado verificado antes de incorporar el tercer nodo (Bloques 1 al 9 completados con PASS en los 2 nodos de Edgar):**
+
+- Los nodos `catalog-server-1` (`192.168.1.88`) y `k3s-agent-edgar` (`192.168.1.91`) ya tienen K3s `v1.33.5+k3s1` instalado y `Ready`, junto con `MetalLB v0.14.9`, `cert-manager v1.17.2`, `Traefik Helm 34.4.1`, `ClusterIssuer/lab-ca-issuer`, `catalog-demo` (HTTPS `200` en VIP `192.168.1.50`), y los operadores `MariaDB Operator v0.38.1`, `MongoDB Community Operator v0.13.0` y `RabbitMQ Cluster Operator v2.12.1`.
+- Las imágenes `catalog-api:local-verify` (`12d5fa1e1f14`, `342MB`, `1000:1000`) y `catalog-web:local-verify` (`92228c107624`, `95MB`, `101:101`) fueron construidas y verificadas localmente (incluyendo `tests/events.test.mjs` con `2/2 pass` usando `amqplib` real y `nginx -t`).
+- Al cambiar de la red doméstica a la red universitaria, **no se debe reinstalar K3s**: se utiliza `scripts/k3s-actualizar-ip-lan.sh` (`server`, `kubeconfig`, `agent`, `vip`) para actualizar las direcciones IP de los nodos existentes conservando el tercer nodo (`catalog-agent-daniela`). Si la red universitaria bloquea ARP/L2 de MetalLB, `svc/traefik` expone NodePorts de respaldo (`80:30367/TCP` y `443:32711/TCP`).
 
 ---
 
@@ -42,7 +41,7 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 
 ---
 
-## 3. Protocolo de Ejecución Paso a Paso
+## 3. Reconstrucción y validación
 
 ---
 
@@ -65,8 +64,8 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 * **Anotar:** La IP LAN de Edgar: `IP_EDGAR=_________________`
 * **Qué hacer si falla:** Si los puertos 6443 están ocupados, verificar con `ss -tulpn | grep 6443` qué proceso lo utiliza.
 
-#### Paso 0.3: Diagnóstico de Windows 11 de Daniela
-* **Equipo:** Laptop Daniela
+#### Paso 0.3: Diagnóstico de Windows 11 de la laptop sustituta
+* **Equipo:** Laptop sustituta
 * **Terminal:** Windows PowerShell (ejecutar como Administrador)
 * **Comando:**
   ```powershell
@@ -74,10 +73,10 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
   .\Diagnostico-Daniela.ps1
   ```
 * **Resultado Esperado:** Muestra edición de Windows 11, RAM disponible (>4 GiB), estado de WSL2 y adaptadores de red.
-* **Anotar:** La IP LAN de Windows de Daniela: `IP_DANIELA_WIN=_________________`
+* **Anotar:** La IP LAN de Windows de la laptop sustituta: `IP_DANIELA_WIN=_________________`
 
-#### Paso 0.4: Diagnóstico de Ubuntu WSL2 de Daniela
-* **Equipo:** Laptop Daniela
+#### Paso 0.4: Diagnóstico de Ubuntu WSL2 de la laptop sustituta
+* **Equipo:** Laptop sustituta
 * **Terminal:** Terminal de Ubuntu en WSL2
 * **Comando:**
   ```bash
@@ -88,7 +87,7 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 * **Anotar:** La IP de WSL2: `IP_DANIELA_WSL=_________________`
 
 #### Paso 0.5: Comprobación de Conectividad Bidireccional
-* **Equipo:** Laptop Daniela (WSL2)
+* **Equipo:** Laptop sustituta (WSL2)
 * **Comando:**
   ```bash
   bash probar-conectividad-lan.sh $IP_EDGAR server
@@ -107,7 +106,7 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
 
 Seguir los criterios y la secuencia de [la auditoría LAN](AUDITORIA-LAN-K3S.md). Autorizar la instalación únicamente después de demostrar el aislamiento del segundo entorno y las rutas entre las tres IP de nodo. El perfil presencial se encuentra en `infra/terraform-lan`. El perfil original de tres servidores se conserva en `infra/terraform`.
 
-1. En cada Linux comprobar IP e interfaz, claves públicas del host SSH por canal presencial, systemd, machine-id distinto, cgroups v2 y disco persistente. Desde el administrador verificar SSH con clave y sudo no interactivo a los tres equipos. Comprobar que SSH a la IP de Daniela abre Ubuntu WSL. Reservar las direcciones en DHCP. El perfil instala software dentro de Linux; preparar los entornos por separado.
+1. En cada Linux comprobar IP e interfaz, claves públicas del host SSH por canal presencial, systemd, machine-id distinto, cgroups v2 y disco persistente. Desde el administrador verificar SSH con clave y sudo no interactivo a los tres equipos. Comprobar que SSH a la IP de la laptop sustituta abre Ubuntu WSL. Reservar las direcciones en DHCP. El perfil instala software dentro de Linux; preparar los entornos por separado.
 2. Desde la raíz del checkout, en Bash, preparar un directorio privado de estado exclusivo del piloto. En futuras sesiones reutilizar el mismo directorio y revisar los cambios de código antes de actualizar su copia.
 
 ```bash
@@ -169,7 +168,7 @@ terraform show -no-color presencial.tfplan
   * Se genera la Autoridad Certificadora `lab-ca` en el clúster.
   * Se emite el certificado TLS de servidor `catalog-tls` firmado por `lab-ca`.
 
-#### Paso 3.2: Exportar el Certificado Raíz para Daniela
+#### Paso 3.2: Exportar el Certificado Raíz para el cliente Windows
 * **Equipo:** Laptop Edgar
 * **Comando:**
   ```bash
@@ -181,14 +180,13 @@ terraform show -no-color presencial.tfplan
   ```
 * **Suma SHA-256 verificada del certificado actual (`CN=Laboratorio Sistemas Distribuidos CA`):**
   `911f03a28b127a8a252bd05a0bed7bfb1923468639a22edd11b41fa22bd238e7`
-* **Acción:** Copiar `/tmp/lab-ca.crt` a la laptop de Daniela mediante memoria USB o transferencia local.
+* **Acción:** Copiar `/tmp/lab-ca.crt` a la laptop sustituta mediante memoria USB o transferencia local.
 
 ---
 
 ### Fase 3.5 (Mejora Voluntaria): Demostración GitOps con FluxCD (Fase 5 Reincorporada por Decisión del Equipo)
 
-> [!NOTE]
-> El 23 de noviembre de 2026 el profesor indicó que la Fase 5 (GitOps con FluxCD) ya no era obligatoria. El equipo decidió reincorporarla voluntariamente tras verificar `10 GiB` de RAM disponibles en `catalog-server-1`. Los 4 controladores de FluxCD (`v2.5.1`) se fijan a `catalog-server-1` (`nodeSelector`) para no consumir memoria en `k3s-agent-edgar` ni en `catalog-agent-daniela`, y no reconcilian automáticamente las bases de datos del Bloque 11 ni reemplazan Traefik, MetalLB o cert-manager.
+El equipo incorporó la demostración opcional con FluxCD tras verificar `10 GiB` de RAM disponibles en `catalog-server-1`. Los 4 controladores de FluxCD (`v2.5.1`) se fijan a `catalog-server-1` (`nodeSelector`) para no consumir memoria en `k3s-agent-edgar` ni en `catalog-agent-daniela`, y no reconcilian automáticamente las bases de datos del Bloque 11 ni reemplazan Traefik, MetalLB o cert-manager.
 
 * **Comandos (con autorización del operador):**
   ```bash
@@ -207,10 +205,10 @@ terraform show -no-color presencial.tfplan
 
 ---
 
-### Fase 4: Configuración del Cliente Windows de Daniela
+### Fase 4: Configuración del Cliente Windows de la laptop sustituta
 
 #### Paso 4.1: Configurar resolución DNS local (`hosts`)
-* **Equipo:** Laptop Daniela
+* **Equipo:** Laptop sustituta
 * **Terminal:** Bloc de Notas (Ejecutar como Administrador)
 * **Archivo:** `C:\Windows\System32\drivers\etc\hosts`
 * **Línea a agregar:**
@@ -224,7 +222,7 @@ terraform show -no-color presencial.tfplan
   Debe resolver a la VIP asignada a Traefik.
 
 #### Paso 4.2: Importar la CA de Laboratorio en el Almacén de Windows
-* **Equipo:** Laptop Daniela
+* **Equipo:** Laptop sustituta
 * **Terminal:** Windows PowerShell (como Administrador)
 * **Comando:**
   ```powershell
@@ -289,8 +287,8 @@ terraform show -no-color presencial.tfplan
 
 ### Fase 6: Pruebas Funcionales y Medición de Rendimiento
 
-#### Paso 6.1: Ejecutar Pruebas Funcionales desde Windows de Daniela
-* **Equipo:** Laptop Daniela
+#### Paso 6.1: Ejecutar Pruebas Funcionales desde Windows de la laptop sustituta
+* **Equipo:** Laptop sustituta
 * **Terminal:** PowerShell 7.2+
 * **Comando:**
   ```powershell
@@ -330,8 +328,8 @@ terraform show -no-color presencial.tfplan
 ### Aceptación después de un reinicio normal autorizado
 
 1. Antes del apagado guardar la salida del recolector, nombres y UID de PVC/PV, réplicas sanas, SKU y conteo SQL, identificadores de reseñas en Mongo y estado de Sentinel. Usar exclusivamente los datos de ensayo del clúster. Guardar la respuesta HTTPS del catálogo y hora UTC.
-2. Ensayar primero un agente por vez con los demás equipos encendidos. Registrar cuando vuelve el nodo, se recuperan los pods y quedan listos los endpoints. Tras un reinicio de Windows, arrancar VirtualBox y sus VMs o iniciar la distribución WSL de Daniela. Registrar si hubo intervención manual. Dentro de cada entorno comprobar `systemctl is-enabled` y `systemctl is-active` para k3s o k3s-agent. Una unidad habilitada dentro de Linux requiere que Windows haya iniciado el entorno.
-3. Repetir verificar-cluster.sh, recolectar-evidencias.sh y el cliente HTTPS desde Daniela. Comparar PVC vinculados, contenido SQL/Mongo, recuperación de las réplicas Redis y catálogo. Distinguir claves de caché con caducidad de registros persistentes. Si se autoriza después el ensayo del servidor, registrar la interrupción del plano de control y el tiempo hasta recuperar la salud profunda. El almacenamiento local depende del retorno del mismo nodo y disco.
+2. Ensayar primero un agente por vez con los demás equipos encendidos. Registrar cuando vuelve el nodo, se recuperan los pods y quedan listos los endpoints. Tras un reinicio de Windows, arrancar VirtualBox y sus VMs o iniciar la distribución WSL de la laptop sustituta. Registrar si hubo intervención manual. Dentro de cada entorno comprobar `systemctl is-enabled` y `systemctl is-active` para k3s o k3s-agent. Una unidad habilitada dentro de Linux requiere que Windows haya iniciado el entorno.
+3. Repetir verificar-cluster.sh, recolectar-evidencias.sh y el cliente HTTPS desde Windows en la laptop sustituta. Comparar PVC vinculados, contenido SQL/Mongo, recuperación de las réplicas Redis y catálogo. Distinguir claves de caché con caducidad de registros persistentes. Si se autoriza después el ensayo del servidor, registrar la interrupción del plano de control y el tiempo hasta recuperar la salud profunda. El almacenamiento local depende del retorno del mismo nodo y disco.
 
 ### Comprobación UDP presencial previa a K3s
 

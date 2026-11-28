@@ -1,9 +1,9 @@
 # Pruebas del catálogo desde Windows
 
-**Alcance vigente · Fase 5 — No requerida por indicación del profesor, 23/11/2026.** [Despliegue directo con Helm y Kustomize](DESPLIEGUE-DIRECTO.md). Las referencias a Flux documentan el plan anterior.
+Esta guía cubre acceso remoto por Tailscale. Las [mediciones del cierre K3s](RESULTADOS.md#cierre-k3s) se hicieron en la LAN doméstica desde la laptop sustituta.
 
 
-La prueba local de Edgar ya tiene [comandos y resultados de Compose](evidencias/2026-11-21/windows-compose/README.md). Para la prueba de K3s, Ana Daniela necesita el ZIP de esta entrega, la IPv4 real de la VIP que anuncia MetalLB, la IPv4 Tailscale del Ubuntu que la enruta y el certificado público de confianza entregado por Edgar. Confirmar con él la huella SHA-256 por otro canal. La prueba mantiene el nombre catalog.lab.test en HTTPS, SNI y Host. Una IP de Tailscale por sí sola no hace que Traefik escuche allí.
+La prueba local de Edgar ya tiene [comandos y resultados de Compose](evidencias/2026-11-21/windows-compose/README.md). Para una prueba remota de K3s, el equipo cliente necesita una copia del repositorio, la IPv4 real de la VIP que anuncia MetalLB, la IPv4 Tailscale del Ubuntu que la enruta y el certificado público de confianza entregado por Edgar. Confirmar con él la huella SHA-256 por otro canal. La prueba mantiene el nombre catalog.lab.test en HTTPS, SNI y Host. Una IP de Tailscale por sí sola no hace que Traefik escuche allí.
 
 ## Preparación
 
@@ -46,7 +46,7 @@ $sha = Read-Host 'SHA de 40 caracteres aplicado por Flux'
 $marca = Read-Host 'Marca esperada v1 o v2'
 & $s @p -Prueba gitops -Revision $sha -Marca $marca -AdministradorSSH $admin
 ```
-Para la octava prueba, ejecutar primero con el Wi-Fi habitual. Después de la primera ejecución, cambiar únicamente el Windows de Daniela a un punto de acceso móvil. Mantener Ubuntu y el router de subred en la LAN del laboratorio.
+Para la octava prueba, ejecutar primero con el Wi-Fi habitual. Después de la primera ejecución, cambiar únicamente el equipo Windows cliente a un punto de acceso móvil. Mantener Ubuntu y el router de subred en la LAN del laboratorio.
 ```powershell
 & $s @p -Prueba otra-red -Red 'Wi-Fi habitual'
 # Cambiar la red de Windows antes de continuar

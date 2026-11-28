@@ -1,6 +1,6 @@
 # Viabilidad de k3d como alternativa al clúster K3s de tres nodos
 
-**Universidad del Caribe · Sistemas Distribuidos · 23 de noviembre de 2026**
+**Universidad del Caribe · Sistemas Distribuidos**
 **Repositorio:** `checkout-k3s` — rama `main`, commit `3e9706c`
 
 ---
@@ -33,9 +33,8 @@ anfitrión (esta VM Ubuntu / i5-9300H)
 | Docker Engine | 29.8.0 (Snap) |
 | k3d instalado | No (pendiente de autorización) |
 
-> [!NOTE]
-> El Compose activo (Galera detenido, resto Up) ocupa ~1.7 GiB de RAM y ~36 GiB en disco.
-> Los respaldos Galera no se modifican en ningún escenario de este análisis.
+El Compose activo (Galera detenido, resto Up) ocupa ~1.7 GiB de RAM y ~36 GiB en disco.
+Los respaldos Galera no se modifican en ningún escenario de este análisis.
 
 ---
 
@@ -60,11 +59,10 @@ Con este margen cabría desplegar la capa de aplicaciones ligera
 (web×3 + API×3 ≈ 672 MiB de request declarado) y Redis Sentinel (≈ 750 MiB),
 **sin** operadores de base de datos ni RabbitMQ completo.
 
-> [!IMPORTANT]
-> Con los operadores MariaDB + MongoDB + RabbitMQ activos (estimados en 6–9 GiB
-> adicionales), la suma supera la RAM disponible y causaría OOM o paginación.
-> Para la demo con datos: usar el Compose existente como capa de datos y solo la
-> capa de aplicación en k3d, o reducir réplicas al mínimo.
+Con los operadores MariaDB + MongoDB + RabbitMQ activos (estimados en 6–9 GiB
+adicionales), la suma supera la RAM disponible y causaría OOM o paginación.
+Para la demo con datos: usar el Compose existente como capa de datos y solo la
+capa de aplicación en k3d, o reducir réplicas al mínimo.
 
 ### 3.2 CPU
 
@@ -101,10 +99,9 @@ k3d más la demo web.
 | Facilidad de setup | ✅ Un comando, sin VMs | ⚠️ Requiere provisionar hosts |
 | Recursos adicionales requeridos | ✅ Un solo equipo disponible | ❌ Requiere 2–3 equipos/VMs |
 
-> [!WARNING]
-> k3d **no demuestra alta disponibilidad a nivel de host físico**. Si el criterio de
-> evaluación incluye la tolerancia a la pérdida de un servidor físico o la separación
-> de los planos de control en máquinas distintas, k3d no cumple ese requisito por sí solo.
+k3d **no demuestra alta disponibilidad a nivel de host físico**. Si el criterio de
+evaluación incluye la tolerancia a la pérdida de un servidor físico o la separación
+de los planos de control en máquinas distintas, k3d no cumple ese requisito por sí solo.
 
 ---
 
@@ -164,45 +161,7 @@ coordinación con el equipo. El código preparado funciona sin cambios en hardwa
 
 ---
 
-## 7. Pregunta académica recomendada al profesor
-
-Antes de decidir entre k3d y hardware separado, se sugiere consultar:
-
-> _"El requisito establece tres nodos K3s. Con un solo equipo disponible, tenemos dos opciones:
-> (a) k3d con tres nodos lógicos en contenedores Docker sobre este equipo, que demuestra
-> scheduling multi-nodo, PodDisruptionBudget y failover de pod pero no tolerancia a fallo
-> de host físico; o (b) esperar acceso a un segundo equipo para distribuir nodos reales.
-> ¿Es k3d suficiente para la entrega del 30 de noviembre o se requieren máquinas físicas
-> separadas?"_
-
-La recomendación técnica es avanzar con el **Escenario A (k3d)** para preparar todos los
-manifiestos, scripts y validaciones. Si el profesor autoriza k3d, el despliegue es inmediato.
-Si requiere hardware separado, el mismo código funciona sin cambios.
-
----
-
-## 8. Pasos para instalar k3d (pendientes de autorización)
-
-```bash
-# 1. Instalar k3d (un binario, sin modificar el sistema)
-curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
-
-# 2. Crear clúster de 3 nodos servidor (sin agentes adicionales)
-k3d cluster create catalog \
-  --servers 3 \
-  --k3s-arg "--disable=traefik@server:0" \
-  --port "8443:443@loadbalancer" \
-  --port "8080:80@loadbalancer" \
-  --image rancher/k3s:v1.32.5-k3s1
-
-# 3. Verificar tres nodos Ready
-kubectl get nodes -o wide
-```
-
-> [!CAUTION]
-> No ejecutar hasta recibir autorización. Descarga ~300 MiB de imagen y crea el clúster.
-
----
+La topología usada para la entrega está en [Arquitectura](ARQUITECTURA.md). Una evaluación adicional de k3d descargaría aproximadamente 300 MiB de imagen y crearía un clúster de ensayo.
 
 ## Referencias
 
