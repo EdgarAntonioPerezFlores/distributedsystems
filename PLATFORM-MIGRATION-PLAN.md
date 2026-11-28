@@ -92,7 +92,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
 - [x] Deploy data tier via operators: MariaDB Operator (Galera) with
   MaxScale/ProxySQL, MongoDB Community Operator (replica set), Redis
   Sentinel/operator, RabbitMQ Cluster Operator.
-- [ ] Add NetworkPolicies (default-deny, explicit allows per tier).
+- [x] Add NetworkPolicies (default-deny, explicit allows per tier).
 
 ### Phase 3 – Queues
 - [x] Deploy RabbitMQ (3 replicas, quorum queues, persistent volumes).

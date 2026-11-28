@@ -209,3 +209,174 @@ spec:
           app: otel
     ports:
     - port: 4318
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: galera-isolation
+  namespace: catalog
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: galera
+      app.kubernetes.io/name: mariadb
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: galera
+          app.kubernetes.io/name: mariadb
+    ports:
+    - port: 3306
+    - port: 4567
+    - port: 4568
+    - port: 4444
+    - port: 5555
+    - port: 5566
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: sql-proxy
+          app.kubernetes.io/name: maxscale
+    - podSelector:
+        matchLabels:
+          app: api
+    - podSelector:
+        matchLabels:
+          app: worker
+    - podSelector:
+        matchLabels:
+          app: seed
+    ports:
+    - port: 3306
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: operators
+    ports:
+    - port: 3306
+    - port: 5555
+    - port: 5566
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sql-proxy-isolation
+  namespace: catalog
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: sql-proxy
+      app.kubernetes.io/name: maxscale
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: sql-proxy
+          app.kubernetes.io/name: maxscale
+    ports:
+    - port: 8989
+  - from:
+    - podSelector:
+        matchLabels:
+          app: api
+    - podSelector:
+        matchLabels:
+          app: worker
+    - podSelector:
+        matchLabels:
+          app: seed
+    ports:
+    - port: 3306
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: operators
+    ports:
+    - port: 3306
+    - port: 8989
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reviews-isolation
+  namespace: catalog
+spec:
+  podSelector:
+    matchLabels:
+      app: reviews-svc
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: reviews-svc
+    - podSelector:
+        matchLabels:
+          app: api
+    - podSelector:
+        matchLabels:
+          app: worker
+    - podSelector:
+        matchLabels:
+          app: seed
+    - podSelector:
+        matchLabels:
+          name: mongodb-kubernetes-operator
+    ports:
+    - port: 27017
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: broker-isolation
+  namespace: catalog
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: rabbitmq
+      app.kubernetes.io/name: broker
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/part-of: rabbitmq
+          app.kubernetes.io/name: broker
+    ports:
+    - port: 4369
+    - port: 5672
+    - port: 15672
+    - port: 25672
+  - from:
+    - podSelector:
+        matchLabels:
+          app: api
+    - podSelector:
+        matchLabels:
+          app: worker
+    - podSelector:
+        matchLabels:
+          app: seed
+    ports:
+    - port: 5672
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: rabbitmq-system
+    ports:
+    - port: 5672
+    - port: 15672
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: observability
+    ports:
+    - port: 15692
