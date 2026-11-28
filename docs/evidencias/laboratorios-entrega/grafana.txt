@@ -1,0 +1,2 @@
+Firefox real: 161.0
+red-consultas: vista real Firefox; 503, http_response_status_code

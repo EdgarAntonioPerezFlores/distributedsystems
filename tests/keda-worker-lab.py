@@ -54,7 +54,7 @@ def main():
     credential = b64encode(f"fixture:{password}".encode()).decode()
     secret = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "fixture"},
               "stringData": {"password": password,
-                             "url": f"amqp://fixture:{password}@broker:5672/%2F"}}
+                             "url": f"amqp://fixture:{password}@broker.{NAMESPACE}.svc.cluster.local:5672/%2F"}}
 
     def env_secret(name, key):
         return {"name": name, "valueFrom": {"secretKeyRef": {"name": "fixture", "key": key}}}
@@ -97,7 +97,13 @@ def main():
             for queue in ("reviews.created", "catalog.changed", "catalog.refresh"):
                 rabbit_api("PUT", f"queues/%2F/{queue}", {"durable": True})
             kube("apply", "-f", str(ROOT / "deploy/experiments/keda-worker/scaledobject.yaml"))
-            kube("wait", "--for=condition=Ready", "scaledobject/worker-queues", "--timeout=60s")
+            try:
+                kube("wait", "--for=condition=Ready", "scaledobject/worker-queues", "--timeout=60s")
+            except subprocess.CalledProcessError as error:
+                state = json.loads(field("scaledobject", "worker-queues"))["status"]
+                print("ScaledObject:", [(c["type"], c["status"], c.get("reason"))
+                                        for c in state.get("conditions", [])], flush=True)
+                raise RuntimeError("El ScaledObject no quedó Ready") from error
             for index in range(12):
                 published = rabbit_api("POST", "exchanges/%2F/amq.default/publish",
                                        {"properties": {}, "routing_key": "reviews.created",

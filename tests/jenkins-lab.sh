@@ -63,7 +63,12 @@ done
 curl --silent --show-error --fail "$url/job/k3s-local-validation/lastBuild/consoleText"
 [[ $result == *SUCCESS* ]]
 if [[ -n ${1:-} ]]; then
-  timeout 25 firefox --headless --window-size=1440,1000 --screenshot "$1" \
-    "$url/job/k3s-local-validation/lastBuild/console" >"$work/firefox.log" 2>&1 || \
-    echo 'PNG omitido: Firefox no terminó la captura'
+  view="$url/job/k3s-local-validation/lastBuild/console"
+  if [[ -n ${JENKINS_CAPTURE_TOOL:-} ]]; then
+    "$JENKINS_CAPTURE_TOOL" "$view" "$1"
+  else
+    timeout 25 firefox --headless --window-size=1440,1000 --screenshot "$1" \
+      "$view" >"$work/firefox.log" 2>&1 || true
+  fi
+  [[ -s $1 ]] || echo 'PNG omitido: Firefox no produjo un archivo'
 fi
