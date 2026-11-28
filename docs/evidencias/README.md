@@ -23,6 +23,7 @@
 - **Cierre final (1.1, 1.2, 4.3)** · [Validación local de módulos Terraform y OIDC](cierre-final/infra-1.1-1.2-4.3.txt).
 - **Cierre final (7.1–7.3)** · [Wazuh aislado: FIM real, SCA y logtest](cierre-final/wazuh-7.1-7.3.txt).
 - **Cierre final (8.1, 8.2)** · [Estado de Compose, comparativa y límites de resiliencia](cierre-final/corte-8.1-8.2.txt).
+- **Cierre final (Lote 1 · 7.4, 7.6)** · [Namespace PSA, manifiestos y pruebas Redis/MariaDB mínimo privilegio](cierre-final/lote1-seguridad-lab.txt).
 
 ## Sesión K3s
 

@@ -1,0 +1,40 @@
+# Manifiestos de referencia para privilegios mínimos (no aplicados en vivo sin ventana de rotación)
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: User
+metadata:
+  name: catalog-api
+  namespace: catalog
+spec:
+  mariaDbRef:
+    name: galera
+  passwordSecretKeyRef:
+    name: catalog-api-db
+    key: password
+  maxUserConnections: 40
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Grant
+metadata:
+  name: catalog-api-least-priv
+  namespace: catalog
+spec:
+  mariaDbRef:
+    name: galera
+  privileges:
+    - SELECT
+    - INSERT
+    - UPDATE
+  database: catalog
+  table: "*"
+  username: catalog-api
+  host: "%"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cache-acl-least-priv
+  namespace: catalog
+data:
+  users.acl: |
+    user catalog-api on >REPLACE_IN_SECRET ~catalog:* +get +set +del +expire +ping +info -flushall -config
+    user sentinel-probe on >REPLACE_IN_SECRET +ping +info +role -@all
