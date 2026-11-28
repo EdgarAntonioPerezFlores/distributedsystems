@@ -12,7 +12,7 @@ Capturas reales de Firefox 161 en la LAN de casa, tomadas el 28 de noviembre de 
 
 ## Comparación de cobertura
 
-El repositorio de referencia separa unidad/lint, Compose, K3s local, clúster de equipo, desempeño y resiliencia. Su índice visual corresponde a Compose y k3d. Aquí se conservan esas categorías y se distinguen el catálogo de tres nodos, las pruebas aisladas y las que requieren acceso físico. Las mediciones K3s de Windows conservan 29/30 con HTTP 503 y las dos repeticiones 30/30. Las muestras Compose y K3s no forman un benchmark pareado.
+El repositorio de referencia separa unidad/lint, Compose, K3s local, clúster de equipo, desempeño y resiliencia. Su índice visual corresponde a Compose y k3d. Aquí se conservan esas categorías y se distinguen el catálogo de tres nodos, las pruebas aisladas y las que requieren acceso físico. Las mediciones K3s de Windows conservan 29/30 con HTTP 503 y las dos repeticiones 30/30. La comprobación previa en Compose devolvió HTTP 503 tanto en salud como en productos. No se inició carga comparativa. [Preflight](compose.txt). Las muestras históricas no forman un benchmark pareado.
 
 [Inventario de pruebas de referencia](https://github.com/CarlosDanielQuePerez/Distributed-three-tier-store-demo/blob/7aa436efe18bafa571e452e3e5ca76193a00ffee/docs/PRUEBAS.md) · [Índice visual de referencia](https://github.com/CarlosDanielQuePerez/Distributed-three-tier-store-demo/blob/7aa436efe18bafa571e452e3e5ca76193a00ffee/docs/evidencias/README.md)
 
