@@ -1,0 +1,3 @@
+PASS: alerta firing recibida para rabbit-proof-backlog
+PASS: alerta firing recibida para rabbit-proof-unacked
+PASS: alerta firing recibida para rabbit-proof-consumer

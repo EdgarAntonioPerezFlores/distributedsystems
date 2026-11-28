@@ -1,0 +1,4 @@
+  SUCCESS
+
+prom/prometheus:v3.5.0 test rules
+Tres expresiones originales verificadas con estado sano, acumulación de 120 mensajes, un ACK retenido y mensajes sin consumidor.
