@@ -1,0 +1,34 @@
+name: Auditoria estatica de arranque offline
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/k3s-offline-audit.py
+      - tests/test_k3s_offline_audit.py
+      - scripts/k3s-precargar-imagenes.sh
+      - scripts/k3s-arranque-verificacion.sh
+      - .github/workflows/auditoria-offline.yml
+  pull_request:
+    paths:
+      - scripts/k3s-offline-audit.py
+      - tests/test_k3s_offline_audit.py
+      - scripts/k3s-precargar-imagenes.sh
+      - scripts/k3s-arranque-verificacion.sh
+      - .github/workflows/auditoria-offline.yml
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pruebas de auditor (sin K3s ni secretos)
+        run: python3 -m unittest discover -s tests -p test_k3s_offline_audit.py -v
+      - name: Validacion de sintaxis de scripts seguros
+        run: |
+          python3 -m py_compile scripts/k3s-offline-audit.py
+          bash -n scripts/k3s-precargar-imagenes.sh
+          bash -n scripts/k3s-arranque-verificacion.sh
