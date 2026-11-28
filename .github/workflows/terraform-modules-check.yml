@@ -1,0 +1,40 @@
+name: Terraform - cuatro modulos (validacion sin apply)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/terraform/**
+      - .github/workflows/terraform-modules-check.yml
+  pull_request:
+    paths:
+      - infra/terraform/**
+      - .github/workflows/terraform-modules-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Verificar formato y cuatro modulos
+        run: |
+          terraform -chdir=infra/terraform fmt -check -recursive
+          for module in network k3s-nodes storage flux-bootstrap; do
+            test -s "infra/terraform/modules/$module/main.tf"
+          done
+      - name: Modulos principales sin aplicar
+        working-directory: infra/terraform
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate -no-color
+      - name: Modulo Flux sin permisos Git ni Kubernetes
+        working-directory: infra/terraform/modules/flux-bootstrap
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate -no-color
