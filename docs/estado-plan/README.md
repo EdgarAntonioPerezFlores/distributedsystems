@@ -73,7 +73,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/README.m
 | 5.1 Bootstrap GitRepository y Kustomization | Parcial | GitRepository y Kustomization verificados con Git local y GitHub. Falta bootstrap de Flux mediante Terraform. |
 | 5.2 Promoción dev a prod | Pendiente | promoción dev→prod y aprobación PR no comprobadas. |
 | 5.3 Automatización de imágenes Flux | Parcial | El overlay de producción ya tiene marcadores vinculados a sus ImagePolicy. Kustomize produjo la misma salida con y sin ellos. La prueba de lectura de GHCR encontró cero etiquetas estables compatibles con la política en ambas imágenes. Siguen pendientes el ensayo con etiquetas compatibles, los controladores aislados y una fuente Git con escritura limitada. |
-| 5.4 Orden dependsOn entre componentes | Pendiente | orden completo dependsOn para todas las capas no verificado. |
+| 5.4 Orden dependsOn entre componentes | Parcial | Los manifiestos `clusters/dev/stages.yaml` y `clusters/prod/stages.yaml` declaran el orden operators → data → queues → apps → observability. El script `scripts/check-plan-integrity.py` comprueba esa secuencia y los paths, pero falta validarla con Flux en un clúster aislado. |
 | 5.5 Detección de drift y rollback | Realizado | El demo aislado tiene rollback Git v2→v1 comprobado. Tras cambiar manualmente las réplicas de 1 a 2, Flux volvió a 1 sin reconciliación manual. |
 | 5.6 Gestión de secretos SOPS/External Secrets | Pendiente | SOPS o External Secrets no se verificaron como gestión de secretos para Flux. |
 | 5.7 Notificaciones Flux | Pendiente | avisos automáticos Flux a Slack o GitHub no comprobados. |
@@ -167,3 +167,14 @@ El HTTP 503 en la consulta de productos quedó registrado con su traza. La sonda
 ## Punto de continuación
 
 La última comprobación de cierre del catálogo está en los registros de esta sección. Los ensayos que afectan al entorno principal quedan sujetos a un procedimiento de recuperación comprobado. La promoción automática requiere etiquetas elegibles, controladores Flux de imágenes y un destino Git de escritura aislado. El backend de Terraform requiere cuenta, rol OIDC y un destino de estado con bloqueo. Para completar OpenTelemetry falta una traza de escritura de reseña que enlace navegador, ingreso, API, cola, worker y MongoDB. Wazuh permanente y etcd distribuido requieren recursos y hosts independientes de los ya ocupados.
+
+## Continuación sin permisos de nube
+
+Se prepararon dos comprobaciones que no modifican el clúster:
+
+- `python3 scripts/check-plan-integrity.py`: verifica las 49 casillas y sus explicaciones, la portada del segundo parcial, el diagrama original y las dependencias Flux declaradas en `dev` y `prod`. El workflow `integridad-documental.yml` las ejecuta con permisos de lectura y sin conexión a las VM.
+- `kubectl get pv -o json | python3 scripts/k3s-pv-inventory.py`: inventaría, desde el equipo que ya tenga acceso a Kubernetes, los PV de `catalog` por nodo. **No crea respaldos ni verifica su recuperación**. La salida debe guardarse localmente y revisarse antes de apagar agentes o retirar WSL2.
+
+Las funciones que necesitan credenciales o recursos externos no se declaran terminadas: backend remoto de Terraform con bloqueo, autenticación OIDC, promoción GitOps con permisos de escritura, Wazuh completo en K3s y tres servidores distribuidos. Tampoco se ejecutó la prueba de caída completa del agente porque siguen sin comprobarse las copias de sus volúmenes y el acceso al hipervisor.
+
+Estos cambios son de código, configuración declarativa y documentación; no equivalen a pruebas de salud posteriores sobre el clúster principal.
