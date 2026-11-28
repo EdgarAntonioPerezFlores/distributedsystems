@@ -12,7 +12,7 @@ Evidencia principal: [consultar registros](../evidencias/README.md).
 
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
-| 0.1 Imágenes web/API y endpoints de salud | Parcial | imágenes no-root y sondas probadas; falta confirmar imágenes mínimas e inmutables en todos los despliegues. |
+| 0.1 Imágenes web/API y endpoints de salud | Realizado | Las imágenes versionadas en GHCR tienen bases Alpine y compilación por etapas. Verificamos los UID no-root en OCI y los endpoints de salud ya probados. El perfil local conserva sus etiquetas de laboratorio. |
 | 0.2 Configuración API por variables de entorno | Realizado | La API usa configuración externa en ConfigMap/Secret. |
 | 0.3 Registro GHCR y política de etiquetas | Realizado | GHCR y el esquema de etiquetas quedaron elegidos; la publicación de imágenes está probada. |
 
@@ -49,7 +49,7 @@ Evidencia principal: [consultar registros](../MATRIZ-PRUEBAS-PRESENCIALES.md).
 | 3.1 RabbitMQ de tres réplicas con colas quorum | Realizado | RabbitMQ operó con tres miembros, volúmenes y colas quorum. |
 | 3.2 Worker y código publicador | Realizado | La API publica eventos y un worker procesa mensajes en el laboratorio. |
 | 3.3 Esquemas, exchanges, colas y DLQ en Git | Realizado | Los esquemas y recursos de mensajería están versionados. |
-| 3.4 Alertas de cola, consumo y DLQ | Parcial | Se recibió una alerta con datos reales de DLQ y otras tres con casos sintéticos de acumulación, ACK retenido y ausencia de consumidor. Promtool comprobó las expresiones originales. Falta provocar los tres casos con un broker aislado conectado al recolector. |
+| 3.4 Alertas de cola, consumo y DLQ | Realizado | El broker aislado produjo acumulación, ausencia de consumidor y ACK retenido. Promtool evaluó las expresiones publicadas con los conteos observados. Las notificaciones se verificaron antes con el receptor aislado y la DLQ real. |
 | 3.5 Escalado por cola con KEDA | Opcional | KEDA queda fuera del alcance ensayado. |
 
 ## Fase 4 — GitHub Actions
@@ -59,7 +59,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/ci-regis
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
 | 4.1 Workflow CI para PR | Realizado | El workflow CI y escaneo Trivy tuvieron una ejecución exitosa documentada. |
-| 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Parcial | GHCR, cosign y SBOM configurados y publicación exitosa; no se probó el commit automático de etiqueta GitOps. |
+| 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Parcial | Publicación y firmas verificadas. Descargamos los SBOM SPDX de API y web y comprobamos sus digests y su asociación con los manifiestos. El commit automático de la etiqueta GitOps queda pendiente. |
 | 4.3 Autenticación OIDC | Parcial | OIDC previsto en Terraform, sin autenticación real hacia proveedor verificada. |
 | 4.4 Terraform plan/aplicación controlada | Parcial | workflow plan/apply preparado; faltan ejecución real en PR y comprobación de controles de protección. |
 | 4.5 Alternativa Jenkins | Opcional | el proyecto usa GitHub Actions y no requiere Jenkins. |
@@ -74,7 +74,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/README.m
 | 5.2 Promoción dev a prod | Pendiente | promoción dev→prod y aprobación PR no comprobadas. |
 | 5.3 Automatización de imágenes Flux | Parcial | El overlay de producción ya tiene marcadores vinculados a sus ImagePolicy. Kustomize produjo la misma salida con y sin ellos. La prueba de lectura de GHCR encontró cero etiquetas estables compatibles con la política en ambas imágenes. Siguen pendientes el ensayo con etiquetas compatibles, los controladores aislados y una fuente Git con escritura limitada. |
 | 5.4 Orden dependsOn entre componentes | Pendiente | orden completo dependsOn para todas las capas no verificado. |
-| 5.5 Detección de drift y rollback | Parcial | rollback Git v2→v1 comprobado; no se probó por separado la corrección automática de drift manual. |
+| 5.5 Detección de drift y rollback | Realizado | El demo aislado tiene rollback Git v2→v1 comprobado. Tras cambiar manualmente las réplicas de 1 a 2, Flux volvió a 1 sin reconciliación manual. |
 | 5.6 Gestión de secretos SOPS/External Secrets | Pendiente | SOPS o External Secrets no se verificaron como gestión de secretos para Flux. |
 | 5.7 Notificaciones Flux | Pendiente | avisos automáticos Flux a Slack o GitHub no comprobados. |
 
@@ -85,9 +85,9 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/observab
 | Requisito | Estado | Qué se realizó y por qué queda pendiente |
 |---|---|---|
 | 6.1 LGTM con Helm/Flux | Parcial | Grafana, Loki, Tempo, Mimir y OTel quedaron Ready en el overlay del laboratorio y respondieron consultas. No se probó su gestión por Helm/Flux ni su persistencia completa entre recreaciones. |
-| 6.2 Instrumentación completa OpenTelemetry | Parcial | Tempo correlacionó Nginx con la API y consultas SQL/MongoDB en una petición HTTP 200. Una traza separada de un HTTP 503 incluyó un span de publicación AMQP y spans del worker. El SDK servido por el catálogo propagó y exportó una traza desde un entorno de navegador simulado. Falta comprobarlo en un navegador real y seguir una escritura completa de reseña. |
+| 6.2 Instrumentación completa OpenTelemetry | Parcial | Tempo correlacionó Nginx con la API y consultas SQL/MongoDB en una petición HTTP 200. Una traza separada de un HTTP 503 incluyó un span de publicación AMQP y spans del worker. Firefox ejecutó el SDK servido por el catálogo. Tempo correlacionó la misma traza de una consulta HTTP 200 entre navegador, Nginx y API. Falta seguir una escritura completa de reseña y reemplazar la traza personalizada donde siga en uso. |
 | 6.3 Agente y gateway OTel y exportación | Parcial | Agente y gateway Ready. Tempo y Loki devolvieron datos y Mimir devolvió métricas RabbitMQ. Falta verificar la cobertura completa y la continuidad de la ingesta. |
-| 6.4 Dashboards y alertas operativas | Parcial | Dashboard de seis paneles disponible, reglas evaluadas y alerta DLQ recibida. Quedan pendientes paneles de caché, Galera y saturación, y la entrega de las demás alertas. |
+| 6.4 Dashboards y alertas operativas | Parcial | Dashboard de seis paneles disponible y alertas RabbitMQ verificadas. Quedan pendientes los paneles de caché, Galera y saturación. |
 | 6.5 SLO y alertas burn-rate | Realizado | Grafana evalúa disponibilidad de 99,9 % y un objetivo de 99 % de peticiones de API dentro de 250 ms. Las reglas alertan a 14,4 veces el presupuesto en ventanas de 5 min y 1 h. Promtool verificó tráfico sano, un incidente sostenido y ausencia de tráfico. |
 | 6.6 Nagios externo como monitor K3s | Parcial | Nagios anterior monitoriza Compose; no se probó monitoreo externo continuo de K3s. |
 
@@ -103,7 +103,7 @@ Evidencia principal: [consultar registros](../evidencias/entrega-ha/README.md).
 | 7.4 Hardening PSA, FS, RBAC y CIS | Parcial | contenedores no-root, FS de solo lectura y RBAC configurados; faltan PSA restricted y CIS/kube-bench completos. |
 | 7.5 TLS en ingress mediante cert-manager | Realizado | La entrada HTTPS usa cert-manager; mTLS entre servicios sigue siendo opcional. |
 | 7.6 Privilegios mínimos y gestión de secretos | Parcial | usuarios y Secrets disponibles, sin gestión integral SOPS/External Secrets probada. |
-| 7.7 Autenticación y rate limiting de API | Parcial | hay autenticación y límites de ingreso configurados, pero no hay matriz completa de pruebas de políticas. |
+| 7.7 Autenticación y rate limiting de API | Parcial | El ingreso devolvió 401 a un POST anónimo hacia una ruta de comprobación. La configuración activa muestra throttle seguido de writer-auth. Falta verificar HTTP 429 con carga en un destino aislado. |
 | 7.8 Seguridad de cadena de suministro | Parcial | Trivy ejecutado y firmas API/web de GHCR verificadas con Cosign. Quedan pendientes la admisión por firma en el clúster y Dependabot. |
 
 ## Fase 8 — Corte y validación
@@ -115,7 +115,7 @@ Evidencia principal: [consultar registros](../evidencias/entrega-ha/README.md).
 | 8.1 Corte gradual Compose a K3s por DNS | Parcial | Compose y K3s coexistieron, pero no hubo corte gradual por DNS ponderado. |
 | 8.2 Resiliencia de pods y pérdida de nodo | Parcial | Cinco pruebas de fallo de servicios aprobaron. El quórum etcd se probó en laboratorio separado, no en el catálogo. La caída completa de `k3s-agent-edgar` requiere copia recuperable de seis PV locales y acceso probado a VirtualBox para encender la VM. |
 | 8.3 Pruebas de restauración de backups | Realizado | Restauración aislada: 12 productos SQL, 5 reseñas Mongo y definiciones de 9 colas RabbitMQ. No se respaldaron mensajes. |
-| 8.4 Runbooks de incidentes y recuperación | Parcial | hay guías, pero faltan ensayos de pérdida total de nodo, backlog e incidente de seguridad. |
+| 8.4 Runbooks de incidentes y recuperación | Realizado | El índice de operación cubre despliegue, rollback, pérdida de nodo, backlog e incidentes de seguridad. Se verificaron las consultas de diagnóstico. Los ensayos de intervención siguen separados. |
 | 8.5 Retirar HAProxy/Keepalived de la ruta K3s | Realizado | La entrada del catálogo K3s ya no usa HAProxy/Keepalived; Compose se conserva como histórico. |
 
 ## Límites y forma de continuar
@@ -144,3 +144,26 @@ El HTTP 503 en la consulta de productos quedó registrado con su traza. La sonda
 - **HTTP 503.** Tempo registró HTTP 503 tanto en Nginx como en la API y solo indicó `error.type=503`. Los spans de publicación y del worker no muestran una causa para ese fallo. La sonda final devolvió SQL, MongoDB y Redis sanos. RabbitMQ confirmó que el nodo consultado estaba en ejecución. [Traza original](../evidencias/continuacion-rabbit/http-503.txt) · [Salud final](../evidencias/continuacion-rabbit/catalogo-final.txt).
 - **Red y Flux.** Las sondas TCP validaron las rutas observadas sin autenticarse ni escribir en los servicios. La consulta de GHCR se hizo fuera del clúster. [Matriz de conexiones](../evidencias/continuacion-rabbit/red.txt) · [Etiquetas elegibles](../evidencias/continuacion-rabbit/flux.txt).
 - **CI/CD.** GitHub Actions ejecutó `medicion-web.yml` en un runner alojado con su propio clúster k3d y concluyó con éxito en el commit `90da59e`. [Ejecución remota](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46125807459) · [Registro](../evidencias/continuacion-rabbit/workflow.txt).
+
+
+## Verificaciones de cierre
+
+- **Imágenes y SBOM.** API y web se publicaron con etiqueta por SHA, usuarios 1000 y 101 y bases Alpine. Las capas comprimidas suman 70,5 MiB para API y 25,3 MiB para web. Los SBOM SPDX-2.3 enumeran 242 y 109 paquetes. Se verificaron contra los digests y sujetos declarados en GHCR. [Configuración OCI](../evidencias/cierre-49/imagenes-runtime.txt) · [SBOM](../evidencias/cierre-49/sbom.txt).
+- **RabbitMQ.** Un broker Docker desechable en loopback recibió 120 mensajes confirmados en una cola quorum, primero sin consumidor y luego con uno que retuvo un ACK. Las expresiones de alerta se ejecutaron fuera del clúster con esos valores observados. La entrega de notificaciones está registrada por separado. [Broker y reglas](../evidencias/cierre-49/rabbitmq-controlado.txt) · [Webhook](../evidencias/continuacion-rabbit/notificaciones.txt) · [DLQ](../evidencias/alertas-slo/dlq.txt).
+- **Catálogo y seguridad.** El POST de prueba sin credenciales recibió 401. La sonda HTTPS de salud y las consultas de solo lectura de Kubernetes y RabbitMQ confirmaron tres nodos Ready y 20 PVC Bound. [Autenticación](../evidencias/cierre-49/seguridad.txt) · [Salud final](../evidencias/cierre-49/catalogo-final.txt).
+- **OpenTelemetry en navegador.** Firefox 161 ejecutó los archivos del catálogo mediante un proxy temporal de loopback que validaba el TLS del ingreso. La primera consulta de productos devolvió 503. El reintento devolvió 200, exportó OTLP con HTTP 200 y produjo una traza que abarca navegador, Nginx y API. El primer 503 no tiene causa confirmada. [Sesión Firefox](../evidencias/cierre-49/firefox-otel.txt).
+- **Deriva de Flux.** Cambiamos únicamente el Deployment de demostración `catalog-gitops-github`. En 22 segundos, Flux repuso la réplica declarada en Git. [Registro](../evidencias/cierre-49/flux-deriva.txt) · [Rollback Git](../evidencias/ampliacion-k3s/gitops-rollback.txt).
+
+## Guías de operación
+
+| Escenario | Procedimiento |
+|---|---|
+| Despliegue | Revisar el contexto y renderizar los manifiestos antes de cualquier cambio. Usar los pasos de [despliegue directo](../DESPLIEGUE-DIRECTO.md) y la [guía de arranque y salud](../GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) para los servicios existentes. |
+| Rollback | Identificar la revisión anterior y registrar la revisión actual. En el demo GitOps usar `git revert`, comprobar el SHA aplicado y la versión servida. Para las cargas del catálogo, usar el procedimiento del perfil de despliegue directo y verificar endpoints y salud antes de declarar recuperación. [GitOps](../GITOPS-FLUXCD.md) · [Despliegue directo](../DESPLIEGUE-DIRECTO.md). |
+| Pérdida de nodo | Consultar nodos Ready, distribución de réplicas y asignación de los PV. Recuperar el mismo nodo y disco según el [plan de recuperación](../PLAN-RECUPERACION-PRESENTACION.md). Comprobar quórum y datos después del retorno. Para un ensayo del agente Edgar se requiere copia recuperable de sus seis PV y acceso probado a VirtualBox. |
+| Backlog | Ejecutar `kubectl -n catalog exec broker-server-0 -c rabbitmq -- rabbitmqctl -q list_queues name messages_ready messages_unacknowledged consumers`. Si crecen los pendientes con consumidores en cero, comprobar `kubectl -n catalog get deploy worker` y revisar sus logs localmente. Si crecen los ACK pendientes o la DLQ, registrar el inicio y comparar el estado del worker y de la base antes de autorizar reintentos. Mantener las colas como evidencia y verificar que la acumulación baje junto con una sonda sana. [Lectura de colas](../evidencias/cierre-49/rabbitmq-lectura.txt). |
+| Incidente de seguridad | Registrar UTC, síntomas, revisión desplegada y alcance. Consultar `kubectl -n catalog get events --field-selector type=Warning -o name` y conservar logs de ingreso y alertas en privado. Si se confirma exposición de credenciales, acordar su rotación y la contención con el operador, comprobar TLS, permisos y salud, y publicar únicamente evidencia revisada. [Gestión de secretos](../SECRETOS-K3S.md). |
+
+## Punto de continuación
+
+La última comprobación de cierre del catálogo está en los registros de esta sección. Los ensayos que afectan al entorno principal quedan sujetos a un procedimiento de recuperación comprobado. La promoción automática requiere etiquetas elegibles, controladores Flux de imágenes y un destino Git de escritura aislado. El backend de Terraform requiere cuenta, rol OIDC y un destino de estado con bloqueo. Para completar OpenTelemetry falta una traza de escritura de reseña que enlace navegador, ingreso, API, cola, worker y MongoDB. Wazuh permanente y etcd distribuido requieren recursos y hosts independientes de los ya ocupados.

@@ -66,7 +66,7 @@ flowchart LR
 Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron otros requisitos](docs/estado-plan/README.md). Las casillas sin marcar incluyen avances parciales explicados allí.
 
 ### Phase 0 – Prerequisites
-- [ ] Containerize with versioned, non-root, minimal images for `web` and
+- [x] Containerize with versioned, non-root, minimal images for `web` and
   `application`; add `/healthz` and `/readyz` endpoints to the API.
 - [x] Make the API configuration 12-factor (env vars only, no hardcoded hosts).
 - [x] Decide registry (GHCR) and image tagging (`sha-<commit>` + semver).
@@ -99,7 +99,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
 - [x] Add a `worker/` service; add publisher code to
   [index.js](./application/index.js).
 - [x] Define exchanges, queues, DLQs, and message schemas in version control.
-- [ ] Add queue depth, consumer lag, and DLQ alerts.
+- [x] Add queue depth, consumer lag, and DLQ alerts.
 - [ ] Autoscale workers on queue depth (KEDA, optional).
 
 ### Phase 4 – CI/CD with GitHub Actions
@@ -125,7 +125,7 @@ Use cases to implement:
   `ImageUpdateAutomation` to update tags in Git.
 - [ ] **Dependency ordering**: `dependsOn` chain — operators → data tier →
   queues → apps → observability configs.
-- [ ] **Drift correction & rollback**: manual `kubectl` changes are reverted;
+- [x] **Drift correction & rollback**: manual `kubectl` changes are reverted;
   rollback is `git revert`.
 - [ ] **Secrets**: SOPS (age) or External Secrets with Flux decryption.
 - [ ] **Notifications**: Flux `Provider`/`Alert` to Slack/GitHub commit status.
@@ -172,7 +172,7 @@ Use cases to implement:
 - [ ] Port the [resilience-lab](./resilience-lab/README.md) scenarios to
   Kubernetes (pod/node kill via Chaos Mesh or Litmus) and verify SLOs.
 - [x] Test backup/restore for MariaDB, MongoDB, and RabbitMQ definitions.
-- [ ] Write runbooks: deploy, rollback, node loss, queue backlog, security
+- [x] Write runbooks: deploy, rollback, node loss, queue backlog, security
   incident.
 - [x] Decommission HAProxy/Keepalived containers from the production path.
 

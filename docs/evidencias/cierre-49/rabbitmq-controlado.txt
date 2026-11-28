@@ -1,0 +1,4 @@
+normal: ready=0 unacked=0 consumers=0
+backlog sin consumidor: ready=120 unacked=0 consumers=0
+consumidor con ACK retenido: ready=119 unacked=1 consumers=1
+SUCCESS
