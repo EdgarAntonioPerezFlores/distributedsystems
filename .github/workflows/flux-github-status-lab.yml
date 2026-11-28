@@ -1,0 +1,136 @@
+name: Flux GitHub status - prueba aislada
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/flux-github-status-lab.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  statuses: write
+concurrency:
+  group: flux-status-lab
+  cancel-in-progress: false
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar rama temporal sin modificar main
+        env:
+          LAB_BRANCH: flux-status-lab-${{ github.run_id }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$LAB_BRANCH"
+          git commit --allow-empty -m 'test(flux): fuente Git temporal para status'
+          echo "LAB_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git push origin "HEAD:refs/heads/$LAB_BRANCH"
+      - name: Instalar K3s y Flux efimeros
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/k3d-install.sh
+          TAG=v5.8.3 bash /tmp/k3d-install.sh
+          curl -fsSL https://github.com/fluxcd/flux2/releases/download/v2.5.1/flux_2.5.1_linux_amd64.tar.gz -o /tmp/flux.tar.gz
+          mkdir -p /tmp/flux-cli
+          tar -xzf /tmp/flux.tar.gz -C /tmp/flux-cli flux
+          sudo install -m 0755 /tmp/flux-cli/flux /usr/local/bin/flux
+          k3d cluster create flux-status --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik@server:*' --wait
+          flux install --components=source-controller,kustomize-controller,notification-controller
+          kubectl -n flux-system rollout status deploy/source-controller --timeout=240s
+          kubectl -n flux-system rollout status deploy/kustomize-controller --timeout=240s
+          kubectl -n flux-system rollout status deploy/notification-controller --timeout=240s
+          kubectl create namespace flux-order-lab
+      - name: Crear Provider y Alert con token efimero del workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kubectl -n flux-system create secret generic github-status-lab --from-literal=token="$GH_TOKEN"
+          cat <<'YAML' | kubectl apply -f -
+          apiVersion: notification.toolkit.fluxcd.io/v1beta3
+          kind: Provider
+          metadata:
+            name: github-status-lab
+            namespace: flux-system
+          spec:
+            type: github
+            address: https://github.com/EdgarAntonioPerezFlores/distributedsystems
+            secretRef:
+              name: github-status-lab
+          ---
+          apiVersion: notification.toolkit.fluxcd.io/v1beta3
+          kind: Alert
+          metadata:
+            name: github-status-lab
+            namespace: flux-system
+          spec:
+            providerRef:
+              name: github-status-lab
+            eventSeverity: info
+            eventSources:
+              - kind: Kustomization
+                name: github-status-demo
+          YAML
+      - name: Aplicar demo Git y esperar notificacion GitHub
+        env:
+          LAB_BRANCH: flux-status-lab-${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat <<YAML | kubectl apply -f -
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: GitRepository
+          metadata:
+            name: github-status-demo
+            namespace: flux-system
+          spec:
+            interval: 1m
+            url: https://github.com/EdgarAntonioPerezFlores/distributedsystems.git
+            ref:
+              branch: $LAB_BRANCH
+          ---
+          apiVersion: kustomize.toolkit.fluxcd.io/v1
+          kind: Kustomization
+          metadata:
+            name: github-status-demo
+            namespace: flux-system
+          spec:
+            interval: 1m
+            retryInterval: 20s
+            timeout: 5m
+            prune: true
+            sourceRef:
+              kind: GitRepository
+              name: github-status-demo
+            path: ./deploy/experiments/flux-order/apps
+            targetNamespace: flux-order-lab
+            wait: true
+          YAML
+          kubectl -n flux-system wait --for=condition=Ready gitrepository/github-status-demo --timeout=240s
+          kubectl -n flux-system wait --for=condition=Ready kustomization.kustomize.toolkit.fluxcd.io/github-status-demo --timeout=300s
+          test "$(kubectl -n flux-order-lab get cm stage-apps -o jsonpath='{.data.stage}')" = apps
+          kubectl -n flux-system annotate kustomization.kustomize.toolkit.fluxcd.io/github-status-demo "reconcile.fluxcd.io/requestedAt=$(date +%s)" --overwrite
+          for _ in $(seq 1 36); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/commits/$LAB_COMMIT/statuses" --jq '[.[] | select(.state == "success")] | length' 2>/dev/null || echo 0)
+            if [[ "$n" =~ ^[0-9]+$ ]] && (( n > 0 )); then
+              echo "PASS: Flux publico estado success sobre commit GitHub temporal"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "ERROR: Flux no produjo un GitHub commit status success verificable" >&2
+          exit 1
+      - name: Diagnostico breve
+        if: failure()
+        run: |
+          if kubectl config current-context >/dev/null 2>&1; then
+            kubectl -n flux-system get providers,alerts,gitrepositories,kustomizations || true
+            kubectl -n flux-system logs deploy/notification-controller --tail=30 || true
+          fi
+      - name: Borrar rama temporal
+        if: always()
+        env:
+          LAB_BRANCH: flux-status-lab-${{ github.run_id }}
+        run: |
+          if git ls-remote --exit-code --heads origin "$LAB_BRANCH" >/dev/null 2>&1; then
+            git push origin --delete "$LAB_BRANCH"
+          fi
