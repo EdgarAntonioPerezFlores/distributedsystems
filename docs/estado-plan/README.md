@@ -60,7 +60,7 @@ Evidencia principal: [consultar registros](../evidencias/ampliacion-k3s/ci-regis
 |---|---|---|
 | 4.1 Workflow CI para PR | Realizado | El workflow CI y escaneo Trivy tuvieron una ejecución exitosa documentada. |
 | 4.2 Workflow release, GHCR, firma, SBOM y GitOps | Realizado | `release.yml` construyó y publicó API/web en GHCR con firma Cosign, SBOM y etiquetas SHA y semver. La [ejecución aprobada](https://github.com/EdgarAntonioPerezFlores/distributedsystems/actions/runs/46165306426) también generó un commit automático que actualiza ambas etiquetas en `deploy/overlays/prod/kustomization.yaml` de la rama `catalog-promotion-12`. El [PR #3](https://github.com/EdgarAntonioPerezFlores/distributedsystems/pull/3) está en borrador y NO se aplicó a producción; GitHub Actions carece de permisos para abrir PR automáticamente. |
-| 4.3 Autenticación OIDC | Parcial | OIDC previsto en Terraform, sin autenticación real hacia proveedor verificada. |
+| 4.3 Autenticación OIDC | Parcial | En laboratorio aislado se verificó un proveedor OIDC (`/.well-known/openid-configuration`, `/jwks.json`, firma RSA `RS256`) y una API protegida: sin token o token expirado/alterado devuelve HTTP 401, rol lector devuelve HTTP 403 y rol escritor válido devuelve HTTP 200. Falta federar identidad OIDC real con proveedor cloud/GitHub en producción. [Registro OIDC](../evidencias/cierre-final/oidc-4.3.txt). |
 | 4.4 Terraform plan/aplicación controlada | Parcial | El workflow valida main protegida y revisores de catalog-apply antes de asignar el runner y de solicitar credenciales. Cuatro pruebas verificaron la guarda. Falta configurar el entorno protegido y ejecutar el ciclo real de PR y aprobación. [Registro](../evidencias/reconciliacion-galera/terraform-guard.txt). |
 | 4.5 Alternativa Jenkins | Realizado | Jenkins ejecutó en un nodo local aislado un job sobre el checkout, con tres validaciones de sintaxis y la comprobación de las 49 casillas. GitHub Actions conserva sus flujos. [Registro](../evidencias/laboratorios-entrega/jenkins.txt). |
 
@@ -158,11 +158,11 @@ El HTTP 503 en la consulta de productos quedó registrado con su traza. La sonda
 
 | Escenario | Procedimiento |
 |---|---|
-| Despliegue | Revisar el contexto y renderizar los manifiestos antes de cualquier cambio. Usar los pasos de [despliegue directo](../DESPLIEGUE-DIRECTO.md) y la [guía de arranque y salud](../GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) para los servicios existentes. |
-| Rollback | Identificar la revisión anterior y registrar la revisión actual. En el demo GitOps usar `git revert`, comprobar el SHA aplicado y la versión servida. Para las cargas del catálogo, usar el procedimiento del perfil de despliegue directo y verificar endpoints y salud antes de declarar recuperación. [GitOps](../GITOPS-FLUXCD.md) · [Despliegue directo](../DESPLIEGUE-DIRECTO.md). |
-| Pérdida de nodo | Consultar nodos Ready, distribución de réplicas y asignación de los PV. Recuperar el mismo nodo y disco según el [plan de recuperación](../PLAN-RECUPERACION-PRESENTACION.md). Comprobar quórum y datos después del retorno. Para un ensayo del agente Edgar se requiere copia recuperable de sus seis PV y acceso probado a VirtualBox. |
+| Despliegue | Revisar el contexto y renderizar los manifiestos antes de cualquier cambio; las guías operativas detalladas se mantienen en privado. |
+| Rollback | Identificar la revisión anterior y registrar la revisión actual. En el demo GitOps usar `git revert`, comprobar el SHA aplicado y la versión servida. [GitOps](../GITOPS-FLUXCD.md). |
+| Pérdida de nodo | Consultar nodos Ready, distribución de réplicas y asignación de los PV; recuperar el mismo nodo y disco manteniendo los procedimientos internos en privado. |
 | Backlog | Ejecutar `kubectl -n catalog exec broker-server-0 -c rabbitmq -- rabbitmqctl -q list_queues name messages_ready messages_unacknowledged consumers`. Si crecen los pendientes con consumidores en cero, comprobar `kubectl -n catalog get deploy worker` y revisar sus logs localmente. Si crecen los ACK pendientes o la DLQ, registrar el inicio y comparar el estado del worker y de la base antes de autorizar reintentos. Mantener las colas como evidencia y verificar que la acumulación baje junto con una sonda sana. [Lectura de colas](../evidencias/cierre-49/rabbitmq-lectura.txt). |
-| Incidente de seguridad | Registrar UTC, síntomas, revisión desplegada y alcance. Consultar `kubectl -n catalog get events --field-selector type=Warning -o name` y conservar logs de ingreso y alertas en privado. Si se confirma exposición de credenciales, acordar su rotación y la contención con el operador, comprobar TLS, permisos y salud, y publicar únicamente evidencia revisada. [Gestión de secretos](../SECRETOS-K3S.md). |
+| Incidente de seguridad | Registrar UTC, síntomas, revisión desplegada y alcance. Consultar `kubectl -n catalog get events --field-selector type=Warning -o name` y conservar logs de ingreso y alertas en privado. Si se confirma exposición de credenciales, acordar su rotación y la contención con el operador, comprobar TLS, permisos y salud, y publicar únicamente evidencia revisada. |
 
 ## Punto de continuación
 
@@ -183,7 +183,7 @@ Estos cambios son de código, configuración declarativa y documentación; no eq
 
 Comprobamos las dos rutas HTTPS en la red de casa. El script detectó la IP LAN y la VIP, consultó SQL, MongoDB y Redis, comprobó RabbitMQ y leyó productos. Una reseña de prueba quedó visible una sola vez tras dos envíos con la misma clave. El inventario mantuvo los 20 volúmenes distribuidos 7/7/6. [Comandos y resultados](../evidencias/arranque-lunes/README.md).
 
-La simulación de direcciones se hizo sin escribir configuración. Falta el ensayo con la red universitaria y los dos equipos. El arranque completo queda pendiente hasta disponer de copias recuperables de los PV y de acceso al hipervisor. MongoDB usa imágenes que pueden requerir el registro externo si se recrean sus contenedores. [Guía de encendido y contingencia](../GUIA-EJECUCION-UNIVERSIDAD-30NOV.md).
+La simulación de direcciones se hizo sin escribir configuración. Falta el ensayo con la red universitaria y los dos equipos. El arranque completo queda pendiente hasta disponer de copias recuperables de los PV y de acceso al hipervisor. MongoDB usa imágenes que pueden requerir el registro externo si se recrean sus contenedores.
 
 ## Avances de código verificados en GitHub Actions, sin alterar K3s
 

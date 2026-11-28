@@ -20,19 +20,16 @@ Para la entrega K3s implementamos la actualización de plataforma indicada en el
 - [Implementación de K3s](docs/AVANCES-IMPLEMENTACION-K3S.md).
 - [Estado de los requisitos del plan](docs/estado-plan/README.md).
 - [Documentación y evidencias de las pruebas](docs/evidencias/README.md).
-- [Plan de cierre de los 49 requisitos](docs/OPERACION-CIERRE-49.md).
 - [Auditoría de preparación sin Internet (solo lectura)](docs/AUDITORIA-OFFLINE.md).
 
 El diagrama y las instrucciones de Compose que aparecen a continuación corresponden al segundo parcial.
 
 ## Empieza aquí
 
-1. [Guía Ubuntu/VirtualBox y conexión del compañero](docs/GUIA-UBUNTU.md).
-2. [Arquitectura y decisiones, con trazabilidad ToDo 2.1–2.3 y todo el punto 3](docs/ARQUITECTURA.md).
-3. [Pruebas paso a paso: TEST-PLAN puntos 1–5](docs/PRUEBAS.md).
-4. [Operación, backup y recuperación](docs/OPERACION.md).
-5. [Resultados observados, con evidencias y pendientes](docs/RESULTADOS.md).
-6. **[Resumen listo para la entrega y lo que falta](docs/ENTREGA.md).**
+1. [Arquitectura y decisiones, con trazabilidad ToDo 2.1–2.3 y todo el punto 3](docs/ARQUITECTURA.md).
+2. [Pruebas paso a paso: TEST-PLAN puntos 1–5](docs/PRUEBAS.md).
+3. [Resultados observados, con evidencias y pendientes](docs/RESULTADOS.md).
+4. **[Resumen listo para la entrega y lo que falta](docs/ENTREGA.md).**
 
 ## Diagrama
 
@@ -67,7 +64,7 @@ bash scripts/runtime-validate.sh
 
 Abrir `http://localhost` en Ubuntu o `http://IP_UBUNTU` desde el compañero. No compartir VIPs Docker como dirección remota.
 
-**No usar `docker compose down -v` para reiniciar.** Para datos existentes y apagado completo seguir [el runbook](docs/OPERACION.md). No subir `.env`, claves o backups. Las credenciales se generan localmente.
+**No usar `docker compose down -v` para reiniciar.** No subir `.env`, claves o backups. Las credenciales se generan localmente.
 
 ## Prueba externa mínima
 
