@@ -1,0 +1,62 @@
+name: Kyverno firma OCI - prueba aislada
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/kyverno-signature-lab.yml
+      - deploy/platform/policies/verify-images.yaml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar clúster temporal y controlador Kyverno
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/v5.8.3/install.sh -o /tmp/install-k3d.sh
+          TAG=v5.8.3 bash /tmp/install-k3d.sh
+          k3d cluster create kyverno-signature --servers 1 --agents 0 --image rancher/k3s:v1.33.5-k3s1 --k3s-arg '--disable=traefik@server:*' --wait
+          helm repo add kyverno https://kyverno.github.io/kyverno/
+          helm repo update kyverno
+          helm upgrade --install kyverno kyverno/kyverno --version 3.4.4 --namespace kyverno --create-namespace --wait --timeout 480s --set backgroundController.enabled=false --set cleanupController.enabled=false --set reportsController.enabled=false
+          kubectl -n kyverno rollout status deploy/kyverno-admission-controller --timeout=240s
+          kubectl create namespace catalog
+      - name: Activar politica real solo en clúster temporal
+        run: |
+          kubectl apply -f deploy/platform/policies/verify-images.yaml
+          kubectl wait clusterpolicy/catalog-signed-images --for=condition=Ready --timeout=180s
+          kubectl get clusterpolicy catalog-signed-images -o wide
+      - name: Admitir imagen firmada y bloquear imagen sin firma
+        run: |
+          cat > "$RUNNER_TEMP/signed.yaml" <<'YAML'
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: signed-api
+            namespace: catalog
+            labels: {app: api}
+          spec:
+            automountServiceAccountToken: false
+            containers:
+              - name: api
+                image: ghcr.io/edgarantonioperezflores/distributedsystems-api:1.0.12
+                imagePullPolicy: IfNotPresent
+          YAML
+          echo 'Probando admision de imagen firmada:'
+          kubectl create --dry-run=server -f "$RUNNER_TEMP/signed.yaml" -o name
+          sed -e 's/name: signed-api/name: unsigned-api/' -e 's/:1\.0\.12/:unsigned-definitely-no-signature/' "$RUNNER_TEMP/signed.yaml" > "$RUNNER_TEMP/unsigned.yaml"
+          if kubectl create --dry-run=server -f "$RUNNER_TEMP/unsigned.yaml" -o name > "$RUNNER_TEMP/denial.out" 2>&1; then
+            echo 'FAIL: se admitio imagen sin firma' >&2
+            exit 1
+          fi
+          grep -Eiq 'signature|verify|denied|policy|admission|image' "$RUNNER_TEMP/denial.out"
+          echo 'PASS: imagen firmada admitida; imagen sin firma rechazada por Kyverno'
+      - name: Diagnostico reducido
+        if: failure()
+        run: |
+          kubectl get clusterpolicy catalog-signed-images -o yaml | tail -n 55 || true
+          kubectl -n kyverno get pods || true
+          kubectl -n kyverno logs deploy/kyverno-admission-controller --tail=60 || true
