@@ -236,12 +236,34 @@ metadata:
   name: mimir-config
   namespace: observability
 data:
-  mimir.yaml: "activity_tracker:\n  filepath: /data/activity.log\nblocks_storage:\n\
-    \  bucket_store:\n    sync_dir: /data/sync\n  tsdb:\n    dir: /data/tsdb\ncommon:\n\
-    \  storage:\n    backend: filesystem\n    filesystem:\n      dir: /data/objects\n\
-    compactor:\n  data_dir: /data/compactor\ningester:\n  ring:\n    replication_factor:\
-    \ 1\nmultitenancy_enabled: false\nserver:\n  http_listen_port: 9009\nstore_gateway:\n\
-    \  sharding_ring:\n    replication_factor: 1\n"
+  mimir.yaml: |
+    activity_tracker:
+      filepath: /data/activity.log
+    blocks_storage:
+      bucket_store:
+        sync_dir: /data/sync
+      tsdb:
+        dir: /data/tsdb
+    common:
+      storage:
+        backend: filesystem
+        filesystem:
+          dir: /data/objects
+    compactor:
+      data_dir: /data/compactor
+    ingester:
+      ring:
+        replication_factor: 1
+    multitenancy_enabled: false
+    server:
+      http_listen_port: 9009
+    store_gateway:
+      sharding_ring:
+        replication_factor: 1
+    ruler_storage:
+      backend: filesystem
+      filesystem:
+        dir: /data/rules
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -279,6 +301,10 @@ spec:
         args:
         - -config.file=/conf/mimir.yaml
         - -target=all
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 9009
         resources:
           requests:
             cpu: 100m

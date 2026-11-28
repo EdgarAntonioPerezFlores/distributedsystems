@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lgtm-ingest-only
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels:
+      app: lgtm
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: otel
+      ports:
+        - protocol: TCP
+          port: 4317

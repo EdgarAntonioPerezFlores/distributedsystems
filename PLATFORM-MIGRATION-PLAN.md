@@ -65,9 +65,9 @@ flowchart LR
 
 | Estado | Requisitos |
 |---|---:|
-| ✅ Realizados | 13 |
+| ✅ Realizados | 14 |
 | 🟡 Con avances parciales | 23 |
-| ⛔ Limitados por infraestructura o dependencias | 5 |
+| ⛔ Limitados por infraestructura o dependencias | 4 |
 | ⬜ Pendientes | 6 |
 | ➖ Opcionales | 2 |
 | **Total** | **49** |
@@ -140,7 +140,7 @@ flowchart LR
 Use cases to implement:
 - 🟡 **PARCIAL** — **Cluster bootstrap**: `clusters/<env>/` holds Flux `GitRepository` and
   `Kustomization` objects; Terraform only bootstraps Flux itself.
-  **= Parcial: GitRepository/Kustomization local verificados, pero no bootstrap Flux mediante Terraform.**
+  **= Parcial: GitRepository y Kustomization verificados con Git local y GitHub. Falta bootstrap de Flux mediante Terraform.**
 - ⬜ **PENDIENTE** — **Environment promotion**: `dev` tracks `main`; `prod` tracks tags or a
   `release` branch, with PR approval as the promotion gate.
   **= Pendiente: promoción dev→prod y aprobación PR no comprobadas.**
@@ -159,9 +159,9 @@ Use cases to implement:
   **= Pendiente: avisos automáticos Flux a Slack o GitHub no comprobados.**
 
 ### Phase 6 – Observability (OpenTelemetry + LGTM)
-- ⛔ **LIMITACIÓN TÉCNICA** — Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)
+- 🟡 **PARCIAL** — Deploy `grafana/lgtm`-style stack via Helm (Loki, Tempo, Mimir, Grafana)
   managed by Flux; Alloy or the OTel Collector as the gateway.
-  **= Limitación de recursos: LGTM tiene manifiestos, pero no existe prueba final del stack completo en ejecución.**
+  **= Parcial: LGTM, Mimir y OTel funcionan en el overlay de laboratorio. Falta gestionarlos con Helm y Flux.**
 - 🟡 **PARCIAL** — Instrument with OpenTelemetry:
   - Node.js API: `@opentelemetry/sdk-node` auto-instrumentation (HTTP, Redis,
     MySQL, MongoDB, AMQP) with context propagation through RabbitMQ message
@@ -172,10 +172,10 @@ Use cases to implement:
   **= Parcial: instrumentación preparada sin traza end-to-end de navegador, Nginx, Node.js, RabbitMQ y datos.**
 - 🟡 **PARCIAL** — OTel Collector as DaemonSet (agent) + Deployment (gateway): OTLP in;
   traces → Tempo, metrics → Mimir, logs → Loki. Add `k8sattributes` processor.
-  **= Parcial: OTel Collector agent/gateway configurado; no se probó el flujo OTLP→Tempo/Mimir/Loki completo.**
+  **= Parcial: Agente y gateway Ready. Tempo y Loki devolvieron datos y Mimir devolvió métricas RabbitMQ. Falta verificar la cobertura completa y la continuidad de la ingesta.**
 - 🟡 **PARCIAL** — Dashboards: RED metrics per service, cache hit rate, Galera cluster
   health, RabbitMQ depth, node/pod saturation. Alerts via Grafana/Alertmanager.
-  **= Limitación de observabilidad: los paneles y alertas están configurados, no demostrados en funcionamiento.**
+  **= Parcial: dashboard de seis paneles disponible y métricas RabbitMQ verificadas. Faltan alertas, caché, Galera y saturación.**
 - ⬜ **PENDIENTE** — Define SLOs (e.g. p95 latency, availability) and burn-rate alerts.
   **= Pendiente: falta medir SLO y alertas de burn-rate.**
 - 🟡 **PARCIAL** — Nagios: keep as an **external** black-box monitor (HTTP, TLS expiry,
@@ -206,7 +206,7 @@ Use cases to implement:
   **= Parcial: hay autenticación y límites de ingreso configurados, pero no hay matriz completa de pruebas de políticas.**
 - 🟡 **PARCIAL** — Supply chain: Trivy in CI, cosign signature verification (Kyverno
   policy), Dependabot.
-  **= Parcial: Trivy ejecutado, cosign y Kyverno preparados; faltan validación de firmas en clúster y Dependabot.**
+  **= Parcial: Trivy ejecutado y firmas API/web de GHCR verificadas con Cosign. Quedan pendientes la admisión por firma en el clúster y Dependabot.**
 
 ### Phase 8 – Cutover and validation
 - 🟡 **PARCIAL** — Run Compose and K3s in parallel; shift traffic gradually via DNS weights.
@@ -214,8 +214,8 @@ Use cases to implement:
 - 🟡 **PARCIAL** — Port the [resilience-lab](./resilience-lab/README.md) scenarios to
   Kubernetes (pod/node kill via Chaos Mesh or Litmus) and verify SLOs.
   **= Limitación de quórum y PVC: 5/6 escenarios aprobados; falta caída total de nodo y medición de SLO.**
-- 🟡 **PARCIAL** — Test backup/restore for MariaDB, MongoDB, and RabbitMQ definitions.
-  **= Parcial por seguridad de datos: respaldos SHA-256 verificados sin restauración aislada.**
+- ✅ **REALIZADO** — Test backup/restore for MariaDB, MongoDB, and RabbitMQ definitions.
+  **= Realizado en contenedores aislados: 12 productos, 5 reseñas y definiciones de 9 colas quorum. Las definiciones excluyen mensajes.**
 - 🟡 **PARCIAL** — Write runbooks: deploy, rollback, node loss, queue backlog, security
   incident.
   **= Parcial: hay guías, pero faltan ensayos de pérdida total de nodo, backlog e incidente de seguridad.**
