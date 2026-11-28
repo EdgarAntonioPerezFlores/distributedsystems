@@ -1,0 +1,3 @@
+PASS Mimir disponible por túnel de control
+PASS web llega al gateway OTLP 4317
+PASS web no puede acceder directamente a Mimir 9009 en el mismo namespace del gateway

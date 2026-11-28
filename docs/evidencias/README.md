@@ -4,7 +4,7 @@
 
 ## Capturas del cierre por fase
 
-- **Reconciliación y controles de entrega** · [Galera, Terraform, promoción y preflight](reconciliacion-galera/README.md).
+- **Reconciliación y controles de entrega** · [Galera, promoción y preflight](reconciliacion-galera/README.md), [guarda Terraform](reconciliacion-galera/guard-actions.png), [CIS aislado](reconciliacion-galera/cis-actions.png) y [UI del OCI publicado](reconciliacion-galera/ui-oci-firefox.png).
 
 - **Recuperación de Galera y observabilidad** · [Galera 3/3 en Grafana](recuperacion-galera/grafana-galera.png), [traza completa en Tempo](recuperacion-galera/tempo-nueva.png), [UI con IDs OpenTelemetry](recuperacion-galera/ui-trace-id.png) y [registros](recuperacion-galera/README.md).
 

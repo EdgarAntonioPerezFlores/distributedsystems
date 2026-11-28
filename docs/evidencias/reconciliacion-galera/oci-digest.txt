@@ -1,0 +1,1 @@
+ghcr.io/edgarantonioperezflores/distributedsystems-web@sha256:d4b2e08518507139b3df30df66ff0b845bc8f44d0d9161f009b83a3388d80422
