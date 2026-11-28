@@ -102,7 +102,7 @@ jobs:
           kubectl -n flux-system wait --for=condition=Ready gitrepository/flux-image-lab --timeout=240s
           kubectl -n flux-system wait --for=condition=Ready imagerepository/catalog-api --timeout=300s
           kubectl -n flux-system wait --for=condition=Ready imagepolicy/catalog-api --timeout=300s
-          selected=$(kubectl -n flux-system get imagepolicy catalog-api -o jsonpath='{.status.latestRef.tag}')
+          selected=$(kubectl -n flux-system get imagepolicy catalog-api -o jsonpath='{.status.latestImage}' | awk -F: '{print $NF}')
           test -n "$selected"
           echo "ImagePolicy selecciono etiqueta: $selected"
           for _ in $(seq 1 36); do
@@ -125,11 +125,14 @@ jobs:
             kubectl -n flux-system get gitrepositories,imagerepositories,imagepolicies,imageupdateautomations || true
             kubectl -n flux-system logs deploy/image-automation-controller --tail=35 || true
           fi
-      - name: Borrar rama temporal
+      - name: Borrar ramas temporales sin depender de un SHA antiguo
         if: always()
         env:
+          GH_TOKEN: ${{ github.token }}
           LAB_BRANCH: flux-image-lab-${{ github.run_id }}
         run: |
-          if git ls-remote --exit-code --heads origin "$LAB_BRANCH" >/dev/null 2>&1; then
-            git push origin --delete "$LAB_BRANCH"
-          fi
+          for branch in "$LAB_BRANCH" flux-image-lab-46167450030; do
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" >/dev/null 2>&1; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+            fi
+          done
