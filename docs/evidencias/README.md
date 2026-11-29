@@ -27,6 +27,8 @@
 - **Auditoría final de PV** · [Medición de 21 PV, elegibilidad y estado K3s](cierre-final/auditoria-pv-21.txt).
 - **Respaldo y recuperación aislada** · [Copias cifradas, SHA-256, cobertura PV y salud de entrega](cierre-final/respaldo-cifrado-restaurado.txt).
 - **Verificación de entrega del 29/11** · [Plan aislado, GHCR, Wazuh, ACL, cobertura PV y salud](cierre-final/verificacion-entrega-29nov.txt).
+- **Sonda Terraform 4.4 en main** · [Plan y aprobación real de catalog-apply](cierre-final/terraform-sonda-aprobada-4.4.md).
+- **Reevaluación de entrega** · [Evidencia y condiciones de cierre de siete requisitos](cierre-final/reevaluacion-entrega.md).
 - **Protección Terraform (4.4)** · [API autenticada, guarda y comprobación del workflow](cierre-final/terraform-gate-autenticada-4.4.txt).
 - **Entrega y controles** · [Arranque, HTTPS VIP/NodePort e inventario PV](cierre-final/salud-entrega.txt) · [Preflight Compose histórico (8.1)](cierre-final/compose-preflight-8.1.txt) · [GitHub, aprobación y HA](cierre-final/github-gates.txt).
 - **K3s y seguridad** · [Wazuh → webhook → Loki → Grafana (7.3)](cierre-final/wazuh-grafana-7.3.txt) · [OIDC y RBAC del API server (4.3)](cierre-final/k3s-oidc-rbac-4.3.txt) · [Auditoría K3s en Wazuh (7.2)](cierre-final/wazuh-auditoria-k3s-7.2.txt) · [Ensayo del feed Wazuh (7.2)](cierre-final/wazuh-feed-7.2.txt) · [Red Docker con Terraform (1.1)](cierre-final/terraform-bridge-1.1.txt).

@@ -32,3 +32,12 @@ Se levantó un K3s v1.33.5 efímero, sin agentes, montajes del host ni puertos p
 Se reforzó la sonda local para ejecutar la guarda de `catalog-apply` antes del plan aislado. Se comprobó el orden, los permisos de lectura del plan y que el job de revisión conserva `permissions: {}` por defecto y ejecuta únicamente `echo`. Se reutilizó el plan local anterior de 1 alta, 0 cambios y 0 bajas. La sonda también prepara un plan aislado en el PR y lo deja en el resumen del job. El job de revisión permanece exclusivo de main protegida mediante ejecución manual. La espera de revisión del entorno queda pendiente hasta incorporar la sonda. No se despachó ningún apply.
 
 El laboratorio quedó retirado. La comprobación final confirmó ARRANQUE OK, 3 Ready, Galera 3 Primary Synced, RabbitMQ, HTTPS VIP y 21/21 PVC Bound.
+
+
+## Ajustes de admisión probados en K3s efímero
+
+El modo `--candidate` de [la prueba de operadores](../../../scripts/k3s-psa-operators-lab.sh) prepara las muestras con `RuntimeDefault` donde falta perfil, `allowPrivilegeEscalation: false`, `runAsNonRoot: true` y `capabilities.drop: [ALL]` o equivalente. Conserva los UID, las capacidades añadidas y los tipos de volumen. El alcance de los ajustes es solo la muestra en memoria. El laboratorio usa una cuenta efímera sin automontaje de token y se retira al terminar.
+
+El primer arranque encontró la cuenta `default` aún sin crear en el namespace efímero. Se corrigió creando de forma explícita la cuenta de la prueba. Con K3s v1.33.5 y PSA `restricted`, el dry-run admitió **19/19** muestras corregidas: Galera 3, MongoDB 3, Redis 3, RabbitMQ 3, MaxScale 2 y cinco muestras de controladores. El ensayo base de 3/19 se conserva.
+
+Faltan las pruebas de arranque y operación de cada carga con su UID, la raíz de solo lectura y permisos mínimos. Siguen pendientes los ajustes efectivos de PID, seccomp y tokens. Se mantuvieron intactos Galera, los PVC y la configuración productiva. **7.4 queda Parcial.**
