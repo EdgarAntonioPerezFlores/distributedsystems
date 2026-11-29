@@ -66,7 +66,7 @@ Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nuev
 | CI: pruebas, Terraform, kubeconform, Trivy | **Implementado y ejecutado previamente:** [ci.yml](../.github/workflows/ci.yml); ver enlace a ejecución en [resultados](RESULTADOS.md). |
 | Release: GHCR, cosign y SBOM | **Configurado con publicación exitosa previa:** [release.yml](../.github/workflows/release.yml). Se verificaron las firmas de API y web en GHCR con Cosign. Falta exigir firmas en la admisión del clúster. |
 | Commit automático de nuevas etiquetas en ruta GitOps | **Pendiente:** publicar imágenes no equivale a actualizar y reconciliar automáticamente el catálogo desde GitHub. |
-| OIDC, plan en PR, apply desde main protegido | **Parcial/preparado:** [terraform.yml](../.github/workflows/terraform.yml) contempla OIDC, runner y entorno de aprobación; faltan evidencias de ejecución y controles reales del entorno protegido. |
+| OIDC, plan en PR, apply desde main protegido | **Parcial:** [la API autenticada confirmó main protegida y la revisión obligatoria de `catalog-apply`](evidencias/cierre-final/terraform-gate-autenticada-4.4.txt). La guarda reforzada rechaza la omisión administrativa. Faltan el plan real comentado en un PR, una prueba inocua de bloqueo en GitHub Actions y la federación OIDC cloud. |
 
 ### Fase 5 — FluxCD (mejora voluntaria)
 
