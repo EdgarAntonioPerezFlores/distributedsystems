@@ -1,5 +1,7 @@
 # Cumplimiento del plan de migración de plataforma
 
+> **Registro histórico de la implementación.** Las tablas de este documento conservan resultados de etapas anteriores. Para la evaluación de la entrega, consultar el [estado final de los 49 requisitos](estado-plan/README.md) (39 realizados y 10 parciales). Las evidencias de esta página se mantienen como antecedentes; cuando un estado difiera, prevalece la matriz final.
+
 Comparamos los requisitos del [plan de migración](../PLATFORM-MIGRATION-PLAN.md) con lo que implementamos y lo que conseguimos probar. En las tablas indicamos cuándo un componente quedó solo configurado y qué pruebas faltan.
 
 Probamos K3s en la red de casa con **un servidor y dos agentes**. La laptop nueva de Edgar sustituyó a la de Daniela y alojó temporalmente `catalog-agent-daniela` en WSL2. Probamos FluxCD como fase opcional, según lo acordado con el profesor, usando un repositorio Git local.
