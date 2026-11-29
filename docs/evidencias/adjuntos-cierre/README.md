@@ -20,7 +20,7 @@ Las capturas registran tres hosts Galera en estado DOWN, servicios críticos y u
 
 ## Incidencia de pantalla en la laptop original
 
-Durante el proyecto se observaron franjas y cambios de color en la pantalla del equipo original. La causa queda indeterminada. La cuarta fotografía del paquete permanece privada porque contiene rutas personales legibles.
+Durante la ejecución y las pruebas del proyecto, la pantalla de la laptop original presentó franjas y cambios de color que dificultaron su uso. Continuamos trabajando mediante conexiones remotas y adaptamos las pruebas a los equipos disponibles. No pudimos determinar la causa del fallo ni comprobar que el software lo hubiera provocado. La cuarta fotografía del paquete permanece privada porque contiene rutas personales legibles.
 
 ![Pantalla con franjas y cambios de color](incidencia-pantalla/01-pantalla-franjas-y-color.jpg)
 
