@@ -15,7 +15,10 @@ def permitted(ref, protected, environment):
     branches = environment.get("deployment_branch_policy") or {}
     if environment.get("name") != "catalog-apply" or not reviewers:
         raise ValueError("catalog-apply requiere revisores y evitar autoaprobación")
-    if branches.get("protected_branches") is not True:
+    if environment.get("can_admins_bypass") is not False:
+        raise ValueError("catalog-apply debe impedir que administradores omitan revisión")
+    if (branches.get("protected_branches") is not True
+            or branches.get("custom_branch_policies") is not False):
         raise ValueError("catalog-apply debe admitir únicamente ramas protegidas")
 
 
