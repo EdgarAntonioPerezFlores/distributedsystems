@@ -19,6 +19,14 @@
 - **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).
 - **Comprobación previa al lunes** · [Salud, red, respaldos, caché y captura NodePort](preflight-lunes/README.md).
 - **Promoción Flux (5.2)** · [Reconciliación de main/release y git revert en ConfigMaps aislados](cierre-final/flux-promocion-5.2.txt).
+- **CIS 1.12 y PSA Restricted** · [Agentes, tokens, operadores y sonda protegida](cierre-final/cis-1.12-psa-operadores.md).
+- **CIS 1.11 en K3s v1.33** · [Auditoría diferencial, evidencia efectiva y WARN](cierre-final/cis-k3s-1.11.md).
+- **Rollback de imágenes** · [GHCR, firmas, render y ensayo web](cierre-final/rollback-imagenes-1.0.11.txt).
+- **Cierre por prioridades** · [Sondas HTTPS, diagnóstico de Galera y validación diferencial Mimir](cierre-final/cierre-prioridades-29nov.txt).
+- **Ventana de respaldos** · [Bloques Mimir, bases RDB y diagnóstico del flujo Galera](cierre-final/ventana-respaldo-29nov.txt).
+- **Auditoría final de PV** · [Medición de 21 PV, elegibilidad y estado K3s](cierre-final/auditoria-pv-21.txt).
+- **Respaldo y recuperación aislada** · [Copias cifradas, SHA-256, cobertura PV y salud de entrega](cierre-final/respaldo-cifrado-restaurado.txt).
+- **Verificación de entrega del 29/11** · [Plan aislado, GHCR, Wazuh, ACL, cobertura PV y salud](cierre-final/verificacion-entrega-29nov.txt).
 - **Protección Terraform (4.4)** · [API autenticada, guarda y comprobación del workflow](cierre-final/terraform-gate-autenticada-4.4.txt).
 - **Entrega y controles** · [Arranque, HTTPS VIP/NodePort e inventario PV](cierre-final/salud-entrega.txt) · [Preflight Compose histórico (8.1)](cierre-final/compose-preflight-8.1.txt) · [GitHub, aprobación y HA](cierre-final/github-gates.txt).
 - **K3s y seguridad** · [Wazuh → webhook → Loki → Grafana (7.3)](cierre-final/wazuh-grafana-7.3.txt) · [OIDC y RBAC del API server (4.3)](cierre-final/k3s-oidc-rbac-4.3.txt) · [Auditoría K3s en Wazuh (7.2)](cierre-final/wazuh-auditoria-k3s-7.2.txt) · [Ensayo del feed Wazuh (7.2)](cierre-final/wazuh-feed-7.2.txt) · [Red Docker con Terraform (1.1)](cierre-final/terraform-bridge-1.1.txt).

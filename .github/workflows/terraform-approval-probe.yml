@@ -1,0 +1,44 @@
+name: Terraform - sonda inocua de revisión
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/terraform-approval-probe.yml
+      - scripts/terraform-review-plan-lab.sh
+
+permissions: {}
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar que catalog-apply exige revisión humana
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check-terraform-apply.py
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - name: Preparar plan local sin backend remoto
+        run: bash scripts/terraform-review-plan-lab.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+  review:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected
+    needs: plan
+    environment: catalog-apply
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo 'GitHub liberó este job inocuo después de la revisión del entorno.'
+        shell: bash
