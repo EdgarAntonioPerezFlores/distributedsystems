@@ -6,3 +6,9 @@ Indexer no listo durante el límite: HTTP 000
 Segundo ensayo con mayor margen de arranque:
 Indexer accesible en loopback: HTTP 401
 El HTTP 401 confirma acceso HTTPS sin autenticación al indexer. No se observó una actualización completa del feed ni resultados CVE dentro del límite.
+
+Último intento de cierre: Docker confirmó la caché de Wazuh 4.14.11.
+El host conserva fs.inotify.max_user_instances=128, el límite documentado
+cuando falló la base del escáner. Se reutilizó la evidencia del HTTP 403 de
+CTI. Sin cambio autorizado de host ni acceso al feed, no se reinició la pila.
+Ingesta automática y detección CVE siguen pendientes.

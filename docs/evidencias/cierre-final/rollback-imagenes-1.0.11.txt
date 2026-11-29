@@ -16,3 +16,9 @@ PASS RabbitMQ check_running
 PASS HTTPS VIP portada, SQL/MongoDB/Redis y 10 productos
 ARRANQUE: OK
 21/21 PVC Bound, incluida la observabilidad.
+
+Última verificación de requisitos previos: la API de GitHub confirmó que el
+PR #3 sigue abierto, en borrador y sin fusión. Su diff conserva API y web
+1.0.12. Se reutilizaron las firmas, los digests y la reversión web 1.0.11 ya
+verificados. Quedan la aprobación y una referencia recuperable de las cargas
+vigentes, además de reconciliación de producción. Sin despliegue ni cambios al PR.

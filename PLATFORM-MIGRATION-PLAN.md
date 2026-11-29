@@ -110,7 +110,7 @@ Puedes consultar [qué se hizo, qué quedó parcial y por qué no se completaron
   image automation do it).
 - [ ] Use OIDC to cloud/registry; no long-lived credentials in repo secrets
   where avoidable.
-- [ ] `terraform plan` comment on PRs; `apply` only from protected `main` with
+- [x] `terraform plan` comment on PRs; `apply` only from protected `main` with
   manual approval.
 - [x] Optional Jenkins alternative is out of scope unless a self-hosted
   requirement appears.
