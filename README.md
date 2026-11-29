@@ -9,29 +9,38 @@
 - Edgar Antonio Perez Flores
 - Ana Daniela Fernandes Altamirano
 
-Proyecto académico basado en [tuxtter/distributedsystems](https://github.com/tuxtter/distributedsystems), con mejoras de MongoDB, Redis y acceso a Galera. El servidor corre en Ubuntu dentro de VirtualBox; el compañero genera tráfico desde otra computadora.
-
-**Antecedente del segundo parcial (Docker Compose):** los tres entregables base (**diagrama JPG, documentación Markdown y configuraciones/IaC**) están incorporados en `main`. Se verificaron 3 Galera, 3 MongoDB, quórum Redis Sentinel, balanceo web/API, replicación SQL, pruebas funcionales, carga local y recuperación de `web1`. **Nagios ya tiene tres capturas reales** (24 hosts UP → 23 UP/1 DOWN → 24 UP, 30 servicios OK). Quedan pendientes las pruebas de carga externa, failover completo y Chaos Engineering del plan ampliado; no son resultados que deban darse por hechos. Todo corre en una VM, no en producción. **[Consulta primero el resumen de entrega](docs/ENTREGA.md).**
+Proyecto académico basado en [tuxtter/distributedsystems](https://github.com/tuxtter/distributedsystems). En el segundo parcial trabajamos con Docker Compose y, para esta entrega, migramos el catálogo a K3s.
 
 ## Implementación de la migración a K3s
 
-Para la entrega K3s implementamos la actualización de plataforma indicada en el [plan de migración del profesor](PLATFORM-MIGRATION-PLAN.md). El catálogo pasó de Docker Compose a K3s; los cambios, las pruebas y los puntos que quedaron pendientes están documentados en:
+Seguimos el [plan de migración del profesor](PLATFORM-MIGRATION-PLAN.md). En las pruebas realizadas en casa levantamos un servidor K3s y dos agentes. El catálogo funcionó por HTTPS mediante Traefik y MetalLB, con Galera, MongoDB, Redis y RabbitMQ. También probamos FluxCD, observabilidad y controles de seguridad; algunos ensayos se hicieron en laboratorios separados para no afectar el catálogo.
 
-- [Implementación de K3s](docs/AVANCES-IMPLEMENTACION-K3S.md).
-- [Estado de los requisitos del plan](docs/estado-plan/README.md).
-- [Documentación y evidencias de las pruebas](docs/evidencias/README.md).
-- [Auditoría de preparación sin Internet (solo lectura)](docs/AUDITORIA-OFFLINE.md).
+Al cierre quedaron **39 de 49 requisitos realizados y 10 parciales**. En la matriz explicamos el alcance de cada prueba y los motivos por los que no completamos los demás puntos. La última comprobación registrada dio tres nodos Ready, Galera Primary/Synced con tres miembros y 21 volúmenes persistentes Bound. No equivale a una prueba de arranque sin Internet ni a una validación en la red de la universidad.
 
-Grafana recuperó de Loki una alerta real generada por una regla personalizada de Wazuh y enviada por webhook en el laboratorio. [Registro de extremo a extremo](docs/evidencias/cierre-final/wazuh-grafana-7.3.txt).
+### Documentación de la entrega
 
-El diagrama y las instrucciones de Compose que aparecen a continuación corresponden al segundo parcial.
+- [Estado final de los 49 requisitos](docs/estado-plan/README.md): referencia principal para evaluar el cumplimiento.
+- [Implementación de K3s](docs/AVANCES-IMPLEMENTACION-K3S.md): arquitectura, componentes y antecedentes.
+- [Evidencias y capturas](docs/evidencias/README.md): resultados de las pruebas y registros.
+- [Guía de arranque y comprobación](docs/GUIA-EJECUCION-UNIVERSIDAD-30NOV.md) y [auditoría de imágenes para trabajar sin Internet](docs/AUDITORIA-OFFLINE.md).
 
-## Empieza aquí
+### Incidencia de pantalla
 
-1. [Arquitectura y decisiones, con trazabilidad ToDo 2.1–2.3 y todo el punto 3](docs/ARQUITECTURA.md).
-2. [Pruebas paso a paso: TEST-PLAN puntos 1–5](docs/PRUEBAS.md).
-3. [Resultados observados, con evidencias y pendientes](docs/RESULTADOS.md).
-4. **[Resumen listo para la entrega y lo que falta](docs/ENTREGA.md).**
+Durante la ejecución y las pruebas del proyecto, la laptop original presentó franjas y cambios de color en la pantalla, lo que dificultó seguir trabajando directamente en ella. Continuamos las pruebas mediante conexiones remotas y utilizamos la laptop nueva de Edgar en lugar de la de Daniela durante las comprobaciones en casa. La causa del fallo de pantalla no se determinó.
+
+[Fotografías de la incidencia y capturas de las pruebas](docs/evidencias/adjuntos-cierre/README.md#incidencia-de-pantalla-en-la-laptop-original).
+
+## Antecedentes del segundo parcial: Docker Compose
+
+Conservamos el diagrama original, los archivos de configuración y los resultados del laboratorio anterior. Las tres capturas de Nagios muestran la detección y recuperación de web1; los registros permiten distinguir el estado de los hosts del estado de los servicios.
+
+- [Arquitectura y decisiones](docs/ARQUITECTURA.md).
+- [Pruebas paso a paso](docs/PRUEBAS.md).
+- [Resultados observados](docs/RESULTADOS.md).
+- [Resumen histórico de entrega](docs/ENTREGA.md).
+- [Capturas originales de Nagios](docs/evidencias/nagios-parcial2/README.md).
+
+Las instrucciones y el diagrama siguientes corresponden a Docker Compose, no al arranque del catálogo K3s.
 
 ## Diagrama
 
@@ -84,12 +93,12 @@ En pruebas de Galera usa `/api/products/cheapest?nocache=1` para no ocultar el f
 - Markdown de arquitectura, guía de red, operación y pruebas.
 - `docker-compose.yml`, Dockerfiles, configuraciones HAProxy/Keepalived/MongoDB/Redis y cambios de API.
 - Scripts de pruebas remotas, JMeter `.jmx`, fallos y evidencias.
-- [Resumen de entrega](docs/ENTREGA.md) con referencias a las pruebas realizadas y pendientes.
-- [Galería de Nagios](docs/evidencias/README.md): tres PNG publicados y documentados.
+- [Resumen histórico de entrega](docs/ENTREGA.md) con referencias a las pruebas realizadas y pendientes.
+- [Galería de Nagios](docs/evidencias/nagios-parcial2/README.md): tres PNG publicados y documentados.
 - `docs/RESULTADOS.md`: confirmar nombres/recursos/mediciones de la VM antes de presentar la entrega.
 
-## Limitación fundamental
+## Limitación del laboratorio Compose
 
 Los contenedores permiten demostrar resiliencia frente a fallos individuales. Una VM y un entry proxy siguen siendo puntos únicos de fallo. Una caída del host interrumpe todo el servicio. Para HA de infraestructura se requieren hosts independientes; eso queda fuera de esta práctica local.
 
-El README original se conserva en [README-UPSTREAM.md](README-UPSTREAM.md); algunos comandos/nombres de ese documento y del TEST-PLAN original corresponden a la arquitectura anterior. Para ejecutar y validar la rama `main`, seguir los documentos en `docs/`.
+El README original se conserva en [README-UPSTREAM.md](README-UPSTREAM.md); algunos comandos/nombres de ese documento y del TEST-PLAN original corresponden a la arquitectura anterior. Para ejecutar el entorno vigente de K3s, seguir la guía enlazada al inicio.
