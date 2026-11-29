@@ -4,9 +4,9 @@ En este archivo anotamos los avances de cada fase del [plan de migración](../..
 
 El catálogo se probó en K3s con un servidor y dos agentes. Además, hicimos pruebas de Wazuh y de tres miembros etcd en laboratorios separados. Esas pruebas no forman parte del clúster principal. La caída completa de un agente del catálogo tampoco se llegó a ejecutar.
 
-Las salidas y registros se pueden consultar en la [matriz de cumplimiento](../CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md), las [pruebas de K3s](../evidencias/ampliacion-k3s/README.md) y las [pruebas de Wazuh y etcd](../evidencias/entrega-ha/README.md).
+Las salidas y registros se pueden consultar en el [registro histórico de cumplimiento](../CUMPLIMIENTO-PLATFORM-MIGRATION-PLAN.md), las [pruebas de K3s](../evidencias/ampliacion-k3s/README.md) y las [pruebas de Wazuh y etcd](../evidencias/entrega-ha/README.md).
 
-El corte de entrega registra **39 de 49 requisitos realizados**. La [reevaluación](../evidencias/cierre-final/reevaluacion-entrega.md) recoge las condiciones que impiden cerrar siete de los diez parciales.
+Al cierre quedaron **39 de 49 requisitos realizados y 10 parciales (79.59 % de cumplimiento estricto)**. Esta matriz es la referencia final; los documentos históricos conservan las pruebas de etapas anteriores. La [reevaluación](../evidencias/cierre-final/reevaluacion-entrega.md) recoge las condiciones que impiden cerrar siete de los diez parciales.
 
 ## Fase 0 — Prerrequisitos
 
