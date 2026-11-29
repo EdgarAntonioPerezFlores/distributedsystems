@@ -1,0 +1,43 @@
+#!/var/ossec/framework/python/bin/python3
+"""Forward the minimum Wazuh alert fields to a configured webhook."""
+import json
+import sys
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class RejectRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def main():
+    alert_file, api_key, url = sys.argv[1:4]
+    endpoint = urlsplit(url)
+    local = endpoint.scheme == "http" and endpoint.hostname in {"127.0.0.1", "::1"}
+    if not endpoint.hostname or endpoint.username or endpoint.password or (
+        endpoint.scheme != "https" and not local
+    ):
+        raise ValueError("Webhook requires HTTPS or HTTP on loopback")
+    with open(alert_file, encoding="utf-8") as source:
+        alert = json.load(source)
+    rule = alert["rule"]
+    payload = {
+        "id": alert["id"],
+        "timestamp": alert["timestamp"],
+        "rule": {"id": str(rule["id"]), "level": rule["level"], "description": rule["description"]},
+    }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    request = Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
+    with build_opener(RejectRedirects()).open(request, timeout=5) as response:
+        if not 200 <= response.status < 300:
+            raise ValueError("Webhook rejected alert")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        sys.exit(f"Webhook delivery failed ({type(exc).__name__})")

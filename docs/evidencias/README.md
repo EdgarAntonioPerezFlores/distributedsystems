@@ -18,6 +18,9 @@
 - **CI/CD y escalado** · [Jenkins](laboratorios-entrega/jenkins.png), [KEDA](laboratorios-entrega/keda-actions.png) y [registros](laboratorios-entrega/README.md).
 - **Recuperación** · [Auditoría offline](mision-final/offline.txt) y [comparación de cobertura y capturas pendientes](mision-final/README.md).
 - **Comprobación previa al lunes** · [Salud, red, respaldos, caché y captura NodePort](preflight-lunes/README.md).
+- **Promoción Flux (5.2)** · [Reconciliación de main/release y git revert en ConfigMaps aislados](cierre-final/flux-promocion-5.2.txt).
+- **Entrega y controles** · [Arranque, HTTPS VIP/NodePort e inventario PV](cierre-final/salud-entrega.txt) · [Preflight Compose histórico (8.1)](cierre-final/compose-preflight-8.1.txt) · [GitHub, aprobación y HA](cierre-final/github-gates.txt).
+- **K3s y seguridad** · [Wazuh → webhook → Loki → Grafana (7.3)](cierre-final/wazuh-grafana-7.3.txt) · [OIDC y RBAC del API server (4.3)](cierre-final/k3s-oidc-rbac-4.3.txt) · [Auditoría K3s en Wazuh (7.2)](cierre-final/wazuh-auditoria-k3s-7.2.txt) · [Ensayo del feed Wazuh (7.2)](cierre-final/wazuh-feed-7.2.txt) · [Red Docker con Terraform (1.1)](cierre-final/terraform-bridge-1.1.txt).
 - **Cierre final (2.5)** · [NetworkPolicies por capa en producción](cierre-final/netpol-2.5.txt).
 - **Cierre final (7.4)** · [Hardening PSA, RBAC y postura K3s](cierre-final/hardening-7.4.txt).
 - **Cierre final (7.6)** · [Auditoría de privilegios y dry-run Grant mínimo](cierre-final/privilegios-7.6.txt).

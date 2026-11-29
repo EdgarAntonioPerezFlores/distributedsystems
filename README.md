@@ -22,6 +22,8 @@ Para la entrega K3s implementamos la actualización de plataforma indicada en el
 - [Documentación y evidencias de las pruebas](docs/evidencias/README.md).
 - [Auditoría de preparación sin Internet (solo lectura)](docs/AUDITORIA-OFFLINE.md).
 
+Grafana recuperó de Loki una alerta real generada por una regla personalizada de Wazuh y enviada por webhook en el laboratorio. [Registro de extremo a extremo](docs/evidencias/cierre-final/wazuh-grafana-7.3.txt).
+
 El diagrama y las instrucciones de Compose que aparecen a continuación corresponden al segundo parcial.
 
 ## Empieza aquí

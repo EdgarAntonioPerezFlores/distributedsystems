@@ -154,8 +154,10 @@ Use cases to implement:
   dedicated namespace; Wazuh agents as a DaemonSet on every node.
 - [ ] Enable FIM, vulnerability detection, rootcheck, Kubernetes/container and
   audit-log ingestion; forward K3s audit logs to Wazuh.
-- [ ] Integrate Wazuh alerts with Grafana/Slack; tune rules and active
-  response conservatively.
+- [x] Integrate Wazuh alerts with Grafana/Slack; tune rules and active
+  response conservatively. Wazuh delivered a custom-rule alert to a webhook,
+  and Grafana queried the same alert from Loki. Active response is disabled
+  in the tested configuration.
 - [ ] Cluster hardening: Pod Security Admission `restricted`, non-root
   containers, read-only root FS, RBAC least privilege, CIS benchmark via
   kube-bench.
