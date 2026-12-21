@@ -14,14 +14,14 @@ La validación de tres nodos se realizó en la LAN doméstica. La laptop nueva d
 
 | Equipo Físico | Sistema Operativo | Entorno de Ejecución | Rol K3s Asignado | Dirección LAN |
 |---|---|---|---|---|
-| **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 26.04.1 LTS, 15 GiB RAM, 4 vCPU) | **Nodo 1 (`catalog-server-1`, Control Plane)** | `192.168.1.88` (prueba en casa) |
-| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D (Ubuntu 26.04.1 LTS, 2 GiB RAM, 1 vCPU) | **Nodo 2 (`k3s-agent-edgar`, Agente Local)** | `192.168.1.91` (prueba en casa) |
+| **Laptop Edgar** | Windows 10/11 Host | VM VirtualBox `sistemas` (Ubuntu 26.04.1 LTS, 15 GiB RAM, 4 vCPU) | **Nodo 1 (`catalog-server-1`, Control Plane)** | `192.0.2.88` (prueba en casa) |
+| **Laptop Edgar** | Windows | VM VirtualBox `k3s-agent-edgar` en D (Ubuntu 26.04.1 LTS, 2 GiB RAM, 1 vCPU) | **Nodo 2 (`k3s-agent-edgar`, Agente Local)** | `192.0.2.91` (prueba en casa) |
 | **Laptop nueva de Edgar (sustituta)** | Windows 11 | Ubuntu en WSL2 | **Nodo 3 (`catalog-agent-daniela`, agente)** | Consultar la InternalIP del nodo |
 | **Laptop nueva de Edgar (sustituta)** | Windows 11 | PowerShell (cliente HTTPS) | **Cliente de pruebas HTTPS y carga** | IP LAN del Windows anfitrión |
 
 **Estado verificado antes de incorporar el tercer nodo (Bloques 1 al 9 completados con PASS en los 2 nodos de Edgar):**
 
-- Los nodos `catalog-server-1` (`192.168.1.88`) y `k3s-agent-edgar` (`192.168.1.91`) ya tienen K3s `v1.33.5+k3s1` instalado y `Ready`, junto con `MetalLB v0.14.9`, `cert-manager v1.17.2`, `Traefik Helm 34.4.1`, `ClusterIssuer/lab-ca-issuer`, `catalog-demo` (HTTPS `200` en VIP `192.168.1.50`), y los operadores `MariaDB Operator v0.38.1`, `MongoDB Community Operator v0.13.0` y `RabbitMQ Cluster Operator v2.12.1`.
+- Los nodos `catalog-server-1` (`192.0.2.88`) y `k3s-agent-edgar` (`192.0.2.91`) ya tienen K3s `v1.33.5+k3s1` instalado y `Ready`, junto con `MetalLB v0.14.9`, `cert-manager v1.17.2`, `Traefik Helm 34.4.1`, `ClusterIssuer/lab-ca-issuer`, `catalog-demo` (HTTPS `200` en VIP `192.0.2.50`), y los operadores `MariaDB Operator v0.38.1`, `MongoDB Community Operator v0.13.0` y `RabbitMQ Cluster Operator v2.12.1`.
 - Las imágenes `catalog-api:local-verify` (`12d5fa1e1f14`, `342MB`, `1000:1000`) y `catalog-web:local-verify` (`92228c107624`, `95MB`, `101:101`) fueron construidas y verificadas localmente (incluyendo `tests/events.test.mjs` con `2/2 pass` usando `amqplib` real y `nginx -t`).
 - Al cambiar de la red doméstica a la red universitaria, **no se debe reinstalar K3s**: se utiliza `scripts/k3s-actualizar-ip-lan.sh` (`server`, `kubeconfig`, `agent`, `vip`) para actualizar las direcciones IP de los nodos existentes conservando el tercer nodo (`catalog-agent-daniela`). Si la red universitaria bloquea ARP/L2 de MetalLB, `svc/traefik` expone NodePorts de respaldo (`80:30367/TCP` y `443:32711/TCP`).
 
@@ -60,7 +60,7 @@ Antes de iniciar, comprobar que el firewall de ambos sistemas permita el tráfic
   cd "$REPO_ROOT"
   bash tests/lan-k3s/diagnostico-edgar.sh
   ```
-* **Resultado Esperado:** Imprime versión del SO, vCPUs, RAM disponible (>8 GiB), estado libre de los puertos 6443 y 8472, y la IP LAN asignada (ejemplo en `enp0s9`: `192.168.1.X`).
+* **Resultado Esperado:** Imprime versión del SO, vCPUs, RAM disponible (>8 GiB), estado libre de los puertos 6443 y 8472, y la IP LAN asignada (ejemplo en `enp0s9`: `192.0.2.X`).
 * **Anotar:** La IP LAN de Edgar: `IP_EDGAR=_________________`
 * **Qué hacer si falla:** Si los puertos 6443 están ocupados, verificar con `ss -tulpn | grep 6443` qué proceso lo utiliza.
 
@@ -200,7 +200,7 @@ El equipo incorporó la demostración opcional con FluxCD tras verificar `10 GiB
   ```
 * **Resultado Verificado en Etapa 1 (`PASS`):**
   * Controladores FluxCD `v2.5.1` instalados en `catalog-server-1` (`56–70 MiB` RAM) y verificados con `flux check` (`✔ all checks passed`).
-  * Reconciliación automática verificada a través de los 3 commits en Gitea Smart HTTP: `4fcbc691` (`Versión gitops-demo-v1`) → `e309c1f4` (`Versión gitops-demo-v2`) → `98884c6b` (`Revert` a `Versión gitops-demo-v1`). Evidencia en `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt`.
+  * Reconciliación automática verificada a través de los 3 commits en Gitea Smart HTTP: `4fcbc691` (`Versión gitops-demo-v1`) → `e309c1f4` (`Versión gitops-demo-v2`) → `98884c6b` (`Revert` a `Versión gitops-demo-v1`). Evidencia en `docs/evidencias/06-fluxcd-gitops-reconciliacion.md`.
   * Consultar también `docs/GUIA-EJECUCION-UNIVERSIDAD-30NOV.md` y `docs/MATRIZ-PRUEBAS-PRESENCIALES.md`.
 
 ---

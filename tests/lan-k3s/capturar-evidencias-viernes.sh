@@ -79,10 +79,9 @@ if [[ ! -s "$CA_FILE" ]]; then
   else kubectl -n cert-manager get secret lab-ca-key-pair -o jsonpath='{.data.tls\.crt}' 2>/dev/null | base64 -d >| "$CA_FILE" && chmod 0644 "$CA_FILE" || true; fi
 fi
 
-VIP="${LAB_VIP:-$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo 192.168.1.50)}"
-[[ -z "$VIP" ]] && VIP="192.168.1.50"
+VIP="${LAB_VIP:-$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)}"
 INGRESS_PORT=443; INGRESS_IP="$VIP"; INGRESS_URL="https://catalog.lab.test"; INGRESS_MODO="VIP MetalLB (${VIP}:443)"
-if ! nc -z -w 2 "$VIP" 443 >/dev/null 2>&1; then
+if [[ -z "$VIP" ]] || ! nc -z -w 2 "$VIP" 443 >/dev/null 2>&1; then
   srv_ip="$(kubectl get node catalog-server-1 -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}' 2>/dev/null || true)"
   np="$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.ports[?(@.port==443)].nodePort}' 2>/dev/null || echo 32711)"
   if [[ -n "$srv_ip" ]] && nc -z -w 2 "$srv_ip" "$np" >/dev/null 2>&1; then

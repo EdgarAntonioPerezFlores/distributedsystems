@@ -32,7 +32,7 @@ Cada VIP debe estar en una sola pareja activa. Los backends web/API deben estar 
 CLIENTE (cambiar la IP):
 
 ```bash
-export BASE=http://192.168.1.80
+export BASE=http://192.0.2.80
 mkdir -p results
 python3 tests/functional.py "$BASE" | tee results/functional.txt
 for i in $(seq 1 12); do curl -sS -D - "$BASE/api/products/cheapest" -o /dev/null; done | tee results/headers.txt
@@ -101,7 +101,7 @@ siege -b -c 20 -t 10M "$BASE/api/products/cheapest" 2>&1 | tee results/siege-10m
 Se incluye `tests/catalogo.jmx` listo para usar. Instala Java compatible y Apache JMeter desde [su sitio oficial](https://jmeter.apache.org/) y ejecuta, sustituyendo la IP:
 
 ```bash
-jmeter -n -t tests/catalogo.jmx -Jhost=192.168.1.80 -Jport=80 -Jusers=20 -Jramp=10 -Jduration=600 -l results/carga.jtl -e -o results/reporte-carga
+jmeter -n -t tests/catalogo.jmx -Jhost=192.0.2.80 -Jport=80 -Jusers=20 -Jramp=10 -Jduration=600 -l results/carga.jtl -e -o results/reporte-carga
 ```
 
 Para SQL sin caché añade `-Jpath=/api/products/cheapest?nocache=1`; en shells con expansión de comodines pon ese argumento entre comillas. `host` solo lleva la IP, sin `http://`. El plan comprueba HTTP 200; la prueba funcional valida datos. Para modificarlo en la GUI abre el archivo. Si prefieres construir tu propio plan, en la GUI crea **Test Plan → Thread Group → HTTP Request**, servidor `IP_VM`, puerto `80` (o `8080` con NAT), protocolo `http`, método GET, ruta `/api/products/cheapest`. Configura 20 threads, ramp-up 10 s, loop continuo, scheduler/duración 600 s. Añade una Response Assertion del código HTTP `200` y, si corresponde, una JSON Assertion de la estructura de catálogo. Guarda `catalogo.jmx` en `tests/`.

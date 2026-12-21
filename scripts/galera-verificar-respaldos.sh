@@ -3,7 +3,7 @@
 # No inicia, detiene ni modifica contenedores ni volúmenes.
 set -euo pipefail
 
-compose_dir="${CATALOG_COMPOSE_DIR:-/home/ed/distributedsystems}"
+compose_dir="${CATALOG_COMPOSE_DIR:-$HOME/distributedsystems}"
 
 echo "============================================================"
 echo "  Verificación No Destructiva de Respaldos Galera"
@@ -21,11 +21,11 @@ cca22ed0081dfc61a1c3bd79c1f3b3214fc14db67a379b9b352d3a398effbc6c  galera2.tar.gz
 EOF
 )
 
-if [[ -d /home/ed/respaldo-galera ]]; then
+if [[ -d "$HOME/respaldo-galera" ]]; then
   echo ""
-  echo "[2/3] Comprobando sumas SHA-256 en /home/ed/respaldo-galera..."
+  echo "[2/3] Comprobando sumas SHA-256 en $HOME/respaldo-galera..."
   (
-    cd /home/ed/respaldo-galera
+    cd "$HOME/respaldo-galera"
     sha256sum -c <<'EOF'
 56b415db1f83416ea82e7b0dba7c20b2e55cc6313b6aab968ec940a70a351152  galera1.tar.gz
 b948a148b011b447bd8eeaf333ae1517ae4f9b5968c93aa2ad7be9417b2b0907  galera2.tar.gz

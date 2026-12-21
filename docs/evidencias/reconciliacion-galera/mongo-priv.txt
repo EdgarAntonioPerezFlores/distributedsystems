@@ -1,2 +1,0 @@
-PASS MongoDB lector: solo lectura de product_reviews; otra colección y escritura rechazadas
-PASS MongoDB escritor: insert y upsert idempotente; borrado, índices y otra colección rechazados

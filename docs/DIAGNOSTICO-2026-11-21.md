@@ -12,7 +12,7 @@ Los cuatro Keepalived alcanzaron 26 reinicios; cada proceso sale con código 0 t
 
 ## Actualización de las 16:13:58 (UTC−05:00)
 
-La terminal de Ubuntu registró 26 imágenes (6.937 GB), 40 contenedores (29 activos según docker system df), 30 volúmenes (2.916 GB) y 548.6 MB de caché. Hay 10 GiB de RAM disponibles y 127 GiB libres en el sistema de archivos principal. La ruta por defecto preferida sale por enp0s3 (10.0.2.15, métrica 100); la red 192.168.1.0/24 llega directamente por enp0s9 (192.168.1.88). El modo de cada adaptador se confirma en VirtualBox.
+La terminal de Ubuntu registró 26 imágenes (6.937 GB), 40 contenedores (29 activos según docker system df), 30 volúmenes (2.916 GB) y 548.6 MB de caché. Hay 10 GiB de RAM disponibles y 127 GiB libres en el sistema de archivos principal. La ruta por defecto preferida sale por enp0s3 (10.0.2.15, métrica 100); la red 192.0.2.0/24 llega directamente por enp0s9 (192.0.2.88). El modo de cada adaptador se confirma en VirtualBox.
 
 Galera1, galera-check1, web1 y Nagios figuran con salida 255. Galera2 y Galera3 están en health: starting. Los cuatro Keepalived reinician con salida 0. MongoDB y Redis tienen tres contenedores healthy cada uno. Las tres API y dos frontends están en ejecución. Quedan por medir respuesta HTTP, rol de cada miembro MongoDB, quórum de Sentinel y componente primario de Galera.
 

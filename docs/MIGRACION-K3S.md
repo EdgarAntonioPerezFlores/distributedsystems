@@ -41,7 +41,7 @@ Tres servidores Ubuntu con K3s/etcd; MetalLB asigna una IP LAN a Traefik. Traefi
 4. Publicar imágenes desde el workflow **Publish lab images** en `main`. Permitir paquetes públicos para el laboratorio o configurar imagePullSecrets. Confirmar que los dos newTag de dev dicen sha-… y existen en GHCR. Si la publicación no pudo escribir en Git, actualizar esos newTag al SHA publicado por PR. Para el bootstrap de desarrollo usar `main`; `segundo-parcial` conserva Compose.
 5. Una vez disponibles cert-manager y MetalLB:
    ```bash
-   export LAB_VIP=192.168.1.240   # sustituir por la IP reservada
+   export LAB_VIP=192.0.2.240   # sustituir por la IP reservada
    bash scripts/k3s-prepare.sh
    flux get kustomizations -A
    kubectl -n catalog get pods,pvc,hpa,pdb,ingress -o wide
@@ -63,9 +63,9 @@ El script guarda AB completo, CSV, salud posterior, nodos, pods y uso de recurso
 | Plataforma y cliente | c / duración | Solicitudes | Req/s | p95 / p99 | Evidencia |
 |---|---:|---:|---:|---:|---|
 | Compose anterior, cliente en la VM | 20 / 600.002 s | 302663 | 504.44 | 87 / 134 ms | [Medición histórica; AB reportó cero fallidas](RESULTADOS.md) |
-| K3s/k3d, sólo web estática, un runner, sin keep-alive | 20 / 30.000 s | 190065 | 6335.50 | 5 / 8 ms | [AB completo](evidencias/k3s/web-c20-20261120.txt). 70930 fallidas por longitud; **no cumple integridad**. |
-| K3s/k3d, web estática con keep-alive y NodePort | 20 / 30.000 s | 663638 | 22121.24 | 2 / 3 ms | [AB y sonda](evidencias/k3s/web-c20-keepalive-20261120.txt). 0 fallidas, 100/100 respuestas 200 de longitud esperada. |
-| K3s/k3d, Nginx 1.30.7 instrumentado, NodePort con keep-alive | 20 / 30.000 s | 709035 | 23634.44 | 2 / 3 ms | [AB y verificación HTTP](evidencias/k3s/web-instrumentada-20261120.txt); cero fallidas y 100/100 sondas correctas. |
+| K3s/k3d, sólo web estática, un runner, sin keep-alive | 20 / 30.000 s | 190065 | 6335.50 | 5 / 8 ms | [AB completo](evidencias/k3s/web-c20-20261120.md). 70930 fallidas por longitud; **no cumple integridad**. |
+| K3s/k3d, web estática con keep-alive y NodePort | 20 / 30.000 s | 663638 | 22121.24 | 2 / 3 ms | [AB y sonda](evidencias/k3s/web-c20-keepalive-20261120.md). 0 fallidas, 100/100 respuestas 200 de longitud esperada. |
+| K3s/k3d, Nginx 1.30.7 instrumentado, NodePort con keep-alive | 20 / 30.000 s | 709035 | 23634.44 | 2 / 3 ms | [AB y verificación HTTP](evidencias/k3s/web-instrumentada-20261120.md); cero fallidas y 100/100 sondas correctas. |
 | K3s, cliente de la LAN | 20 / 600 s previstos | — | — | — | Pendiente de ejecución en las computadoras del equipo. |
 
 La medición aislada usa GET / sin pasar por API ni datos. No es comparable con la medición Compose del catálogo y no acredita HA entre computadoras. 6335.50 req/s incluye respuestas fallidas.

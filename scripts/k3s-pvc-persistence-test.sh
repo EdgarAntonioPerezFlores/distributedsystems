@@ -5,7 +5,7 @@ set -euo pipefail
 umask 077
 
 export PATH="$HOME/.local/bin:$PATH"
-: "${KUBECONFIG:=/home/ed/.kube/catalog-dev}"
+: "${KUBECONFIG:=$HOME/.kube/catalog-dev}"
 export KUBECONFIG
 
 echo "--- [0/3] Verificando ausencia de namespaces residuales pvc-verify-* ---"
@@ -193,7 +193,9 @@ kubectl delete namespace "$pvc_ns" --ignore-not-found --wait=true
 ! kubectl get namespace "$pvc_ns" >/dev/null 2>&1
 ns_created=0
 kubectl get nodes -o wide
-http_code=$(curl -sS -o /dev/null -w '%{http_code}' --cacert /tmp/lab-ca.crt --resolve "catalog.lab.test:443:192.168.1.50" "https://catalog.lab.test/")
+VIP="${LAB_VIP:-$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)}"
+: "${VIP:?No se pudo detectar la VIP de Traefik; define LAB_VIP con la dirección local.}"
+http_code=$(curl -sS -o /dev/null -w '%{http_code}' --cacert /tmp/lab-ca.crt --resolve "catalog.lab.test:443:${VIP}" "https://catalog.lab.test/")
 echo "Verificación HTTPS catalog-demo: HTTP $http_code"
 [[ "$http_code" == "200" ]]
 echo "PASS: Bloque 8 completado exitosamente."

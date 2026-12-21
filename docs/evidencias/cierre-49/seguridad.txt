@@ -1,3 +1,0 @@
-POST sin credenciales, ruta de comprobación: HTTP 401
-rateLimit average=1000 burst=2000
-throttle writer-auth

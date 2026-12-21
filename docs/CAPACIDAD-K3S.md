@@ -103,7 +103,7 @@ La pila presupuestada con margen exige **36.80–55.63 GiB de RAM agregada con W
 | Keepalived | 4 | 3.9 | 1.06 |
 | **Total** | **33** | **1708.7** | **31.56** |
 
-[Salida nominal de Docker](evidencias/capacidad-20261121/docker-stats-1715.txt).
+[Salida nominal de Docker](evidencias/capacidad-20261121/docker-stats-1715.md).
 
 ## Comprobación directa de las 19:27 UTC−05:00
 
@@ -157,7 +157,7 @@ El dimensionamiento anterior de 4 vCPU, 16 GiB y 100 GiB por servidor (base), o 
 
 ## Dos redes y un nombre TLS
 
-**Red interna.** El inventario real indica NAT en adaptador 1, puente Ethernet Realtek en 2 y puente Wi-Fi Intel en 3. En la última tabla de rutas de Ubuntu, enp0s3 tenía 10.0.2.15 y ruta predeterminada métrica 100; enp0s9 tenía 192.168.1.88 y la LAN 192.168.1.0/24, métrica 101. enp0s8 figuraba UP sin IPv4. En la lectura actual Linux informa enlace en las tres interfaces; falta validar IP efectiva, MAC, cable y switch desde los equipos candidatos. Dejar intacta la red actual. Para el nuevo clúster, preferir Ethernet puente en una LAN común con DHCP reservado por MAC o direcciones asignadas, NTP y una VIP libre fuera del pool. Probar Wi-Fi puente sólo si permite tráfico entre clientes y anuncia correctamente la VIP. NAT sirve para salida; repetir 10.0.2.15 en VMs NAT independientes no aporta tres endpoints alcanzables.
+**Red interna.** El inventario real indica NAT en adaptador 1, puente Ethernet Realtek en 2 y puente Wi-Fi Intel en 3. En la última tabla de rutas de Ubuntu, enp0s3 tenía 10.0.2.15 y ruta predeterminada métrica 100; enp0s9 tenía 192.0.2.88 y la LAN 192.0.2.0/24, métrica 101. enp0s8 figuraba UP sin IPv4. En la lectura actual Linux informa enlace en las tres interfaces; falta validar IP efectiva, MAC, cable y switch desde los equipos candidatos. Dejar intacta la red actual. Para el nuevo clúster, preferir Ethernet puente en una LAN común con DHCP reservado por MAC o direcciones asignadas, NTP y una VIP libre fuera del pool. Probar Wi-Fi puente sólo si permite tráfico entre clientes y anuncia correctamente la VIP. NAT sirve para salida; repetir 10.0.2.15 en VMs NAT independientes no aporta tres endpoints alcanzables.
 
 Por cada par de nodos validar API 6443/TCP, etcd 2379–2380/TCP, kubelet 10250/TCP, VXLAN 8472/UDP si se usa Flannel VXLAN y speakers MetalLB 7946/TCP+UDP. Comprobar además DNS entre pods y conectividad entre pods en distintos nodos; una conexión TCP no valida UDP. Seleccionar explícitamente la IP y la interfaz Flannel si hay varias NIC. El instalador fija `--node-ip` y desactiva ServiceLB; revisar `--flannel-iface` por host. Separar la VIP del ingreso de un endpoint estable de administración K3s, incluido en los SAN del certificado de la API. El instalador actual usa la IP del primer servidor para la unión; ensayar administración desde otro servidor si éste cae.
 
