@@ -1,11 +1,11 @@
 # Catálogo desde Windows PowerShell · 21 de noviembre de 2026
 
-**Plataforma:** Docker Compose en Ubuntu VirtualBox (`sistemas`). **Cliente:** Windows anfitrión, fuera de la VM, en la misma LAN. **Trayecto:** `192.168.1.70 → 192.168.1.88:80`, HTTP. Edgar reportó la ejecución y la apertura del catálogo en el navegador. Los dos archivos adjuntos conservan las respuestas exportadas por PowerShell. La hora exacta y las cabeceras HTTP no figuran en esos archivos.
+**Plataforma:** Docker Compose en Ubuntu VirtualBox (`sistemas`). **Cliente:** Windows anfitrión, fuera de la VM, en la misma LAN. **Trayecto:** `192.0.2.70 → 192.0.2.88:80`, HTTP. Edgar reportó la ejecución y la apertura del catálogo en el navegador. Los dos archivos adjuntos conservan las respuestas exportadas por PowerShell. La hora exacta y las cabeceras HTTP no figuran en esos archivos.
 
 | Comprobación | Resultado | Evidencia |
 |---|---|---|
 | Conexión TCP al puerto 80 | `TcpTestSucceeded : True` | Salida reportada por Edgar; captura pendiente |
-| Navegación a `http://192.168.1.88/` | El navegador de Windows abrió el catálogo | [Captura original del navegador](captura-catalogo-windows.png) |
+| Navegación a `http://192.0.2.88/` | El navegador de Windows abrió el catálogo | [Captura original del navegador](captura-catalogo-windows.png) |
 | `GET /api/health/deep` | SQL, MongoDB y caché respondieron `true` | [Respuesta de salud](salud-servicios.json) |
 | `GET /api/products/cheapest?nocache=1` | Consulta exitosa reportada; `Count=10`, diez SKU distintos entre ST-001 y ST-010, precios de 3.49 a 21.99 en orden ascendente | [Respuesta del catálogo](consulta-productos.json) |
 
@@ -16,8 +16,8 @@ La respuesta exportada del catálogo guarda las filas en `value` y los precios c
 Comandos equivalentes para reproducir las cuatro pruebas con las direcciones observadas. Si cambia la dirección del invitado, actualizar `$base` y el destino TCP.
 
 ```powershell
-$base = 'http://192.168.1.88'
-Test-NetConnection -ComputerName 192.168.1.88 -Port 80
+$base = 'http://192.0.2.88'
+Test-NetConnection -ComputerName 192.0.2.88 -Port 80
 Start-Process "$base/"
 Invoke-RestMethod "$base/api/health/deep"
 $consulta = Invoke-WebRequest -UseBasicParsing "$base/api/products/cheapest?nocache=1"
@@ -28,7 +28,7 @@ $consulta.Content | ConvertFrom-Json
 
 ## Captura del navegador de Windows
 
-![Catálogo de Docker Compose en 192.168.1.88, con las trazas de productos y reseñas](captura-catalogo-windows.png)
+![Catálogo de Docker Compose en 192.0.2.88, con las trazas de productos y reseñas](captura-catalogo-windows.png)
 
 La página muestra «Website node 3». La traza de productos registra una lectura fallida de caché, una consulta a Galera y una escritura en Redis. La consulta de PowerShell con `nocache=1` se documenta por separado en el JSON.
 

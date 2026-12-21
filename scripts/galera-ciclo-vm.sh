@@ -2,7 +2,7 @@
 # Cierre ordenado y arranque tras ese cierre para la VM sistemas.
 set -euo pipefail
 umask 077
-cd "${CATALOG_COMPOSE_DIR:-/home/ed/distributedsystems}"
+cd "${CATALOG_COMPOSE_DIR:-$HOME/distributedsystems}"
 project=distributed-ha-lab
 dir=${STATE_DIRECTORY:-/var/lib/catalogo-ciclo}
 mkdir -p "$dir"

@@ -263,7 +263,7 @@ PY
     : "${KUBECONFIG:?Define KUBECONFIG con la ruta del archivo kubeconfig privado}"
     [[ -n "$iface" ]] || { echo "Indica la nueva LAB_VIP" >&2; exit 2; }
     new_vip="$iface"
-    lan_cidr="${3:?Indica el CIDR de la subred LAN (ej. 192.168.1.0/24)}"
+    lan_cidr="${3:?Indica el CIDR de la subred LAN (ej. 192.0.2.0/24)}"
     test -f "$KUBECONFIG" && test -r "$KUBECONFIG" || { echo "Error: KUBECONFIG no existe o no es legible ($KUBECONFIG)" >&2; exit 1; }
     tmp_nodes=$(mktemp)
     chmod 600 "$tmp_nodes"

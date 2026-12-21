@@ -3,7 +3,7 @@
 # Uso: bash probar-conectividad-lan.sh <IP_DESTINO> [TIPO_NODO: server|agent]
 set -euo pipefail
 
-target_ip="${1:?Indica la IP del nodo destino (ejemplo: bash probar-conectividad-lan.sh 192.168.1.X)}"
+target_ip="${1:?Indica la IP del nodo destino (ejemplo: bash probar-conectividad-lan.sh 192.0.2.X)}"
 role="${2:-server}"
 
 echo "============================================================"

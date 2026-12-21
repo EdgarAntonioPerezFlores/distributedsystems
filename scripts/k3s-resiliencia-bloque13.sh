@@ -8,8 +8,8 @@ set -euo pipefail
 set -o noclobber
 : "${KUBECONFIG:?Defina KUBECONFIG}"
 ROOT="${CATALOG_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-VIP="${LAB_VIP:-$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo 192.168.1.50)}"
-[[ -z "$VIP" ]] && VIP="192.168.1.50"
+VIP="${LAB_VIP:-$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)}"
+: "${VIP:?No se pudo detectar la VIP de Traefik; define LAB_VIP con la dirección local.}"
 PROBE_PORT="${LAB_PORT:-443}"
 PROBE_HOST_IP="$VIP"
 AGENTE="${AGENTE:-k3s-agent-edgar}"

@@ -8,12 +8,12 @@ Antes de preparar e instalar FluxCD, se midió el consumo real de recursos en el
 
 | Métrica / Componente | Valor Medido Real (`free -h`, `kubectl top`, `docker stats`) | Análisis de Capacidad |
 |---|---|---|
-| **RAM Total en `catalog-server-1` (`192.168.1.88`)** | `15.11 GiB` (`15 GiB`) | Servidor K3s en Ubuntu 26.04.1 LTS (4 vCPU). |
+| **RAM Total en `catalog-server-1` (`192.0.2.88`)** | `15.11 GiB` (`15 GiB`) | Servidor K3s en Ubuntu 26.04.1 LTS (4 vCPU). |
 | **RAM Usada / Libre / Disponible en `catalog-server-1`** | Usada: `4.7 GiB` · Libre: `4.3 GiB` · **Disponible: `10 GiB`** (`0 B` Swap) | Más del `66%` de la memoria del servidor está disponible. |
 | **RAM Utilizada por los 27 Contenedores Docker Compose** | **`1501.94 MiB` (`1.47 GiB`)** | Los 27 contenedores originales están `Up`; los 3 de Galera permanecen `Exited` e intactos. |
 | **RAM Utilizada por Pods de Infraestructura K3s** | **`858 MiB`** (`coredns` 81Mi, `local-path` 54Mi, `metrics-server` 90Mi, `traefik` 197Mi, `metallb` 288Mi, `cert-manager` 225Mi, `demo-web` 4Mi) | Infraestructura base estabilizada. |
 | **RAM Utilizada por los 3 Operadores (MariaDB, MongoDB, RabbitMQ)** | **`227 MiB`** (`mariadb-operator` 3 pods = 105Mi, `mongodb-kubernetes-operator` = 59Mi, `rabbitmq-cluster-operator` = 63Mi) | Consumo ligero en espera de CRs de 3 réplicas. |
-| **Consumo en `k3s-agent-edgar` (`192.168.1.91`)** | CPU: `101m` (`10%`) · RAM: `808Mi` (`49%` de `2 GiB`) | Agente secundario de 1 vCPU y 2 GiB RAM. |
+| **Consumo en `k3s-agent-edgar` (`192.0.2.91`)** | CPU: `101m` (`10%`) · RAM: `808Mi` (`49%` de `2 GiB`) | Agente secundario de 1 vCPU y 2 GiB RAM. |
 | **Espacio Libre en Disco (`catalog-server-1`)** | **`118 GiB` libres** de `164 GiB` (`26%` usado en `/dev/sda2`) | Margen holgado para imágenes y artefactos Git de Flux. |
 | **Consumo Estimado vs. Real de FluxCD (4 controladores base)** | **Medido real (`kubectl top pods -n flux-system`):** **`56 MiB` RSS en total** (`helm-controller` 11Mi, `kustomize-controller` 13Mi, `notification-controller` 17Mi, `source-controller` 15Mi) y **`9m` CPU en total** (`2m`+`2m`+`2m`+`3m`) · (Requests reservados: `256 MiB` RAM / `100m` CPU; Límites: `1536 MiB` RAM / `2000m` CPU) | Representa solo **`0.55%`** de los `10 GiB` disponibles en `catalog-server-1`. |
 | **Margen Restante en el Clúster (tras instalar FluxCD)** | **`free -h`:** `10 GiB` disponibles (`5.0 GiB` usados, `3.1 GiB` libres, `7.0 GiB` buff/cache, `0 B` swap)<br>**`kubectl top nodes`:** `catalog-server-1` `813m` CPU (`20%`) / `8532Mi` RAM (`55%`); `k3s-agent-edgar` `90m` CPU (`9%`) / `809Mi` RAM (`49%`) | **Veredicto: INSTALADO Y VERIFICADO (`PASS`).** Al fijar los controladores de Flux a `catalog-server-1` mediante `nodeSelector`, **`k3s-agent-edgar` (2 GiB RAM) consume `0 MiB` adicionales**. *(Nota: La diferencia entre `free -h` y `kubectl top nodes` se debe a que `kubectl top` mide el WorkingSet de cgroups incluyendo caché activa, mientras que `free -h` descuenta la caché de páginas reclamable).* |
@@ -66,7 +66,7 @@ deploy/
 │   ├── promotion/flux-images.yaml   # (Políticas históricas ImageRepository/ImagePolicy)
 │   └── policies/flux-alert.yaml     # (Notificaciones históricas GitHub Provider/Alert)
 └── overlays/
-    ├── demo/                        # Demo HTTPS actual en catalog-demo (VIP 192.168.1.50, intacta)
+    ├── demo/                        # Demo HTTPS actual en catalog-demo (VIP 192.0.2.50, intacta)
     ├── gitops-demo/                 # Caso demostrativo aislado para FluxCD (namespace catalog-gitops-demo)
     │   ├── kustomization.yaml
     │   ├── workload.yaml
@@ -106,7 +106,7 @@ El 25 de noviembre de 2026 se ejecutaron y verificaron los 7 pasos en el namespa
 | **Pasos 3, 4 y 5: Actualización Automática (`v1 → v2`)** | `e309c1f4756a307d0d8715b608ccf25760a8694d`<br>(`feat(gitops-demo): update index page to v2`) | `main@sha1:e309c1f4` (`Ready=True`) | `main@sha1:e309c1f4` (`Ready=True`) | `<p id="gitops-version">Versión gitops-demo-v2</p>` | **VERIFICADO / PASS** |
 | **Pasos 6 y 7: Reversión Automática (`git revert → v1`)** | `98884c6b7fb87c3fffe8b550b302f2ce915216b4`<br>(`Revert "feat(gitops-demo): update index page to v2"`) | `main@sha1:98884c6b` (`Ready=True`) | `main@sha1:98884c6b` (`Ready=True`) | `<p id="gitops-version">Versión gitops-demo-v1</p>` | **VERIFICADO / PASS** |
 
-- **Evidencia guardada:** `docs/evidencias/06-fluxcd-gitops-reconciliacion.txt` (y logs de tareas `task-275.log` y `task-286.log`).
+- **Evidencia guardada:** `docs/evidencias/06-fluxcd-gitops-reconciliacion.md` (y logs de tareas `task-275.log` y `task-286.log`).
 
 ## 5. Procedimientos de Control, Suspensión y Reversión (Rollback)
 

@@ -23,12 +23,12 @@ elif [[ -s /tmp/lab-ca.crt ]]; then
   ca_opts+=(--cacert /tmp/lab-ca.crt)
 fi
 if [[ -z "$BASE_URL" ]]; then
-  vip_cand="${LAB_VIP:-192.168.1.50}"
+  vip_cand="${LAB_VIP:-}"
   if [[ -n "${KUBECONFIG:-}" ]] && command -v kubectl >/dev/null 2>&1; then
     vip_k8s="$(kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)"
-    [[ -n "${LAB_VIP:-}" ]] || vip_cand="${vip_k8s:-192.168.1.50}"
+    [[ -n "${LAB_VIP:-}" ]] || vip_cand="${vip_k8s:-}"
   fi
-  if nc -z -w 2 "$vip_cand" 443 >/dev/null 2>&1; then
+  if [[ -n "$vip_cand" ]] && nc -z -w 2 "$vip_cand" 443 >/dev/null 2>&1; then
     BASE_URL="https://catalog.lab.test"
     LAB_VIP="$vip_cand"
   elif [[ -n "${KUBECONFIG:-}" ]] && command -v kubectl >/dev/null 2>&1; then
@@ -46,7 +46,8 @@ host_only="${host_port%:*}"
 if [[ -n "${LAB_VIP:-}" ]]; then
   resolve_opts+=(--resolve "${host_port}:${LAB_VIP}")
 elif ! getent hosts "$host_only" >/dev/null 2>&1 && [[ "$host_only" == "catalog.lab.test" ]]; then
-  resolve_opts+=(--resolve "${host_port}:192.168.1.50")
+  echo "No se pudo resolver catalog.lab.test; define LAB_VIP con la dirección local o configura DNS." >&2
+  exit 2
 fi
 
 id=$(python3 -c 'import uuid; print(uuid.uuid4())')
